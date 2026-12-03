@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import './App.css'
 import { useGame } from './hooks/useGame'
+import AppHeader from './components/AppHeader'
+import Button from './components/Button'
 import StartScreen from './components/StartScreen'
 import GameScreen from './components/GameScreen'
 import ResultScreen from './components/ResultScreen'
@@ -44,14 +46,16 @@ function App() {
 
   return (
     <>
-      <div className="mode-toggle">
-        <button disabled={mode === 'single'} onClick={() => setMode('single')}>
-          Singleplayer
-        </button>
-        <button disabled={mode === 'multiplayer'} onClick={() => setMode('multiplayer')}>
-          Multiplayer
-        </button>
-      </div>
+      <AppHeader>
+        <div className="mode-toggle">
+          <Button variant="secondary" disabled={mode === 'single'} onClick={() => setMode('single')}>
+            Singleplayer
+          </Button>
+          <Button variant="secondary" disabled={mode === 'multiplayer'} onClick={() => setMode('multiplayer')}>
+            Multiplayer
+          </Button>
+        </div>
+      </AppHeader>
       {mode === 'single' ? <SinglePlayerApp /> : <MultiplayerApp />}
     </>
   )
