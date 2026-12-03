@@ -2,7 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import { useGame } from './hooks/useGame'
 import AppHeader from './components/AppHeader'
-import Button from './components/Button'
+import HomeScreen from './components/HomeScreen'
 import StartScreen from './components/StartScreen'
 import GameScreen from './components/GameScreen'
 import ResultScreen from './components/ResultScreen'
@@ -10,7 +10,7 @@ import SummaryScreen from './components/SummaryScreen'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
 
-type Mode = 'single' | 'multiplayer'
+type Mode = 'home' | 'single' | 'multiplayer'
 
 function SinglePlayerApp() {
   const game = useGame()
@@ -40,23 +40,26 @@ function SinglePlayerApp() {
 }
 
 function App() {
-  // A refresh must not drop a player out of a multiplayer match back onto the singleplayer tab:
+  // A refresh must not drop a player out of a multiplayer match back onto the home screen:
   // if they have a guest identity stored, that's where they were, so that's where to reopen.
-  const [mode, setMode] = useState<Mode>(() => (hasStoredMultiplayerIdentity() ? 'multiplayer' : 'single'))
+  const [mode, setMode] = useState<Mode>(() => (hasStoredMultiplayerIdentity() ? 'multiplayer' : 'home'))
+  const [joinCode, setJoinCode] = useState<string | null>(null)
 
   return (
     <>
-      <AppHeader>
-        <div className="mode-toggle">
-          <Button variant="secondary" disabled={mode === 'single'} onClick={() => setMode('single')}>
-            Singleplayer
-          </Button>
-          <Button variant="secondary" disabled={mode === 'multiplayer'} onClick={() => setMode('multiplayer')}>
-            Multiplayer
-          </Button>
-        </div>
-      </AppHeader>
-      {mode === 'single' ? <SinglePlayerApp /> : <MultiplayerApp />}
+      <AppHeader />
+      {mode === 'home' && (
+        <HomeScreen
+          onPlaySingle={() => setMode('single')}
+          onCreateLobby={() => setMode('multiplayer')}
+          onJoinLobby={(code) => {
+            setJoinCode(code)
+            setMode('multiplayer')
+          }}
+        />
+      )}
+      {mode === 'single' && <SinglePlayerApp />}
+      {mode === 'multiplayer' && <MultiplayerApp joinCode={joinCode} />}
     </>
   )
 }
