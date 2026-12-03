@@ -1,10 +1,23 @@
+import { useEffect, useRef } from 'react'
 import { useMultiplayer } from './useMultiplayer'
 import LobbyScreen from './LobbyScreen'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
 
-export default function MultiplayerApp() {
+interface Props {
+  joinCode: string | null
+}
+
+export default function MultiplayerApp({ joinCode }: Props) {
   const mp = useMultiplayer()
+  const joinAttempted = useRef(false)
+  const { identity, lobby, joinLobbyAction } = mp
+
+  useEffect(() => {
+    if (!joinCode || !identity || lobby || joinAttempted.current) return
+    joinAttempted.current = true
+    joinLobbyAction(joinCode)
+  }, [joinCode, identity, lobby, joinLobbyAction])
 
   return (
     <>

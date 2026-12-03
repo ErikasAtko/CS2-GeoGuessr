@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type TagVariant = 'default' | 'perfect' | 'great' | 'good' | 'poor' | 'miss' | 'soon'
+export type TagVariant = 'default' | 'accent' | 'perfect' | 'great' | 'good' | 'poor' | 'miss' | 'soon'
 
 interface Props {
   variant?: TagVariant
