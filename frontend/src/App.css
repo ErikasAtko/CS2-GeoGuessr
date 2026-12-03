@@ -24,10 +24,10 @@
 button {
   font: inherit;
   padding: 10px 20px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border);
   background: var(--accent-bg);
-  color: var(--text-h);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -54,8 +54,8 @@ button:disabled {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   display: block;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border);
   box-shadow: var(--shadow);
   transition: width 0.15s ease;
   z-index: 1;
@@ -98,8 +98,8 @@ button:disabled {
   height: 14px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  border: 2px solid white;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--text);
+  box-shadow: 0 0 4px var(--shadow-color);
 }
 
 .pin-guess {
@@ -107,7 +107,7 @@ button:disabled {
 }
 
 .pin-actual {
-  background: #2ecc71;
+  background: var(--tier-great);
 }
 
 .result-screen .minimap {
@@ -118,7 +118,7 @@ button:disabled {
   padding: 8px 16px;
   text-align: center;
   font-weight: 600;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--panel-border);
 }
 
 .summary-total {
@@ -138,7 +138,7 @@ button:disabled {
 .summary-table th,
 .summary-table td {
   padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--panel-border);
   text-align: left;
 }
 
@@ -155,16 +155,16 @@ button:disabled {
   justify-content: center;
   gap: 8px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--panel-border);
 }
 
 .lobby-screen input {
   font: inherit;
   padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-border);
   background: var(--accent-bg);
-  color: var(--text-h);
+  color: var(--text);
   margin-right: 8px;
 }
 
@@ -175,5 +175,5 @@ button:disabled {
 }
 
 .error-text {
-  color: #e74c3c;
+  color: var(--danger);
 }
