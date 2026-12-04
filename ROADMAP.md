@@ -62,6 +62,6 @@ Requirement coverage still needed:
 - [ ] Unit and integration test coverage of at least 80%
 - [ ] Entity Framework migrations used and run automatically
 - [ ] A CI pipeline gating every pull request: automated tests plus at least one extra gate
-- [ ] Live metrics or health/performance monitoring (OpenTelemetry or similar)
+- [x] Live metrics or health/performance monitoring (OpenTelemetry or similar)
 - [ ] Same PR review requirements as Alpha
 - [ ] Uniform coding style across the project

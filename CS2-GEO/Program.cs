@@ -4,8 +4,10 @@ using CS2_GEO.Endpoints;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
 using CS2_GEO.Hubs;
+using CS2_GEO.Observability;
 using CS2_GEO.Services;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +61,15 @@ builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddSingleton<LobbyGate>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 
+builder.Services.AddSingleton<GameMetrics>();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database");
+
+builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
+    .AddMeter(GameMetrics.MeterName)
+    .AddAspNetCoreInstrumentation()
+    .AddPrometheusExporter());
+
 var app = builder.Build();
 
 await app.InitializeDatabaseAsync();
@@ -66,6 +77,9 @@ await app.InitializeDatabaseAsync();
 app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.UseStaticFiles();
+
+app.MapHealthChecks("/health");
+app.MapPrometheusScrapingEndpoint("/metrics");
 
 app.MapMapsApi();
 app.MapRoundsApi();
