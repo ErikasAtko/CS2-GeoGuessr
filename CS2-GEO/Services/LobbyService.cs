@@ -4,11 +4,16 @@ using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Hubs;
+using CS2_GEO.Observability;
 using Microsoft.AspNetCore.SignalR;
 
 namespace CS2_GEO.Services;
 
-public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<MultiplayerHub> hub) : ILobbyService
+public class LobbyService(
+    ILobbyRepository lobbies,
+    LobbyGate gate,
+    IHubContext<MultiplayerHub> hub,
+    GameMetrics metrics) : ILobbyService
 {
     private const string JoinCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I - avoids ambiguity when read aloud
 
@@ -19,6 +24,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
 
         // One save that nothing else waits on, so the request's token can cancel it whole.
         var lobby = await lobbies.CreateAsync(hostPlayerId, GenerateJoinCode(), mapCode, roundCount, cancellationToken);
+        metrics.LobbyCreated();
 
         return new CreateLobbyResult(ToDto(lobby), null);
     }
