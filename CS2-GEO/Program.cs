@@ -72,6 +72,11 @@ builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
 
 var app = builder.Build();
 
+// Nothing else in the app depends on GameMetrics (its gauges are read straight from the
+// database, not updated from request code), so without this the DI container would never
+// construct it - and its observable instruments would never be registered at all.
+app.Services.GetRequiredService<GameMetrics>();
+
 await app.InitializeDatabaseAsync();
 
 app.UseExceptionHandler();
