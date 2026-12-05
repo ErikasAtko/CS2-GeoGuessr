@@ -1,32 +1,42 @@
 using System.Diagnostics.Metrics;
+using CS2_GEO.Data;
+using CS2_GEO.Data.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace CS2_GEO.Observability;
 
 /// <summary>
 /// The app's own metrics (besides the HTTP ones OpenTelemetry's ASP.NET Core instrumentation already
-/// emits): how many lobbies and matches are currently live. Registered as a singleton and updated right
-/// where lobbies/matches start and finish, instead of polling the database on every metrics scrape.
+/// emits): how many lobbies and matches are currently live, read straight from the database on every
+/// metrics scrape. Not updated from an in-memory counter: a counter touched only where
+/// lobbies/matches start and finish would lose track of anything already in progress before the app
+/// last restarted, or of a player resuming into an existing match instead of starting a fresh one
+/// (see "resume session on reload") - the database is the only place that's always accurate.
 /// </summary>
 public class GameMetrics
 {
     public const string MeterName = "CS2Geo";
 
-    private readonly UpDownCounter<int> _activeLobbies;
-    private readonly UpDownCounter<int> _activeMatches;
-
-    public GameMetrics(IMeterFactory meterFactory)
+    public GameMetrics(IMeterFactory meterFactory, IServiceScopeFactory scopeFactory)
     {
         var meter = meterFactory.Create(MeterName);
-        _activeLobbies = meter.CreateUpDownCounter<int>(
+        meter.CreateObservableGauge(
             "cs2geo.lobbies.active",
+            () => Count(scopeFactory, db => db.Lobbies.CountAsync(l => l.Status != LobbyStatus.Finished)),
             description: "Lobbies that have been created but have not finished.");
-        _activeMatches = meter.CreateUpDownCounter<int>(
+        meter.CreateObservableGauge(
             "cs2geo.matches.active",
+            () => Count(scopeFactory, db => db.Matches.CountAsync(m => m.Status == MatchStatus.InProgress)),
             description: "Matches currently in progress.");
     }
 
-    public void LobbyCreated() => _activeLobbies.Add(1);
-    public void LobbyFinished() => _activeLobbies.Add(-1);
-    public void MatchStarted() => _activeMatches.Add(1);
-    public void MatchFinished() => _activeMatches.Add(-1);
+    // The observable-instrument callback is synchronous (it's invoked from the metrics collection
+    // pipeline, not from request code), so a dedicated scope's DbContext is queried and blocked on
+    // here rather than threaded through as async.
+    private static int Count(IServiceScopeFactory scopeFactory, Func<GameDbContext, Task<int>> query)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        return query(db).GetAwaiter().GetResult();
+    }
 }
