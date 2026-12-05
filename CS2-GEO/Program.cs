@@ -68,7 +68,9 @@ builder.Services.AddHealthChecks()
 builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
     .AddMeter(GameMetrics.MeterName)
     .AddAspNetCoreInstrumentation()
-    .AddPrometheusExporter());
+    // GameMetrics' gauges read the database fresh on every call; the exporter's default
+    // response caching would otherwise serve a stale scrape to anyone polling faster than that.
+    .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
 
 var app = builder.Build();
 

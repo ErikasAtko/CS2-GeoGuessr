@@ -26,9 +26,11 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
         Assert.Contains("cs2geo_matches_active", body);
     }
 
-    // Exercises the actual counter wiring (LobbyService -> GameMetrics -> the exporter), not just
-    // that the endpoints exist: a regression that stopped incrementing the counter would otherwise
-    // still pass the test above.
+    // Exercises the gauge actually reading the database (not a stale or stuck value), not just that
+    // the endpoint exists: a regression that broke the query would otherwise still pass the test
+    // above. Checks "at least +1", not "exactly +1": the whole suite shares one database (see
+    // Cs2GeoApiFactory) and runs classes in parallel, so another test's own lobby can land in the
+    // same window - this counts every active lobby, by design, not just this test's own.
     [Fact]
     public async Task Metrics_AfterCreatingALobby_ActiveLobbiesCounterIncreases()
     {
@@ -38,7 +40,7 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
         await player.CreateLobbyAsync(rounds: 1);
 
         var after = await ActiveLobbiesAsync();
-        Assert.Equal(before + 1, after);
+        Assert.True(after >= before + 1, $"Expected at least {before + 1} active lobbies, but found {after}.");
     }
 
     private async Task<double> ActiveLobbiesAsync()
