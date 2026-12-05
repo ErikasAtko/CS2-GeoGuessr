@@ -4,8 +4,10 @@ using CS2_GEO.Endpoints;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
 using CS2_GEO.Hubs;
+using CS2_GEO.Observability;
 using CS2_GEO.Services;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,13 +61,32 @@ builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddSingleton<LobbyGate>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 
+builder.Services.AddSingleton<GameMetrics>();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database");
+
+builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
+    .AddMeter(GameMetrics.MeterName)
+    .AddAspNetCoreInstrumentation()
+    // GameMetrics' gauges read the database fresh on every call; the exporter's default
+    // response caching would otherwise serve a stale scrape to anyone polling faster than that.
+    .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
+
 var app = builder.Build();
+
+// Nothing else in the app depends on GameMetrics (its gauges are read straight from the
+// database, not updated from request code), so without this the DI container would never
+// construct it - and its observable instruments would never be registered at all.
+app.Services.GetRequiredService<GameMetrics>();
 
 await app.InitializeDatabaseAsync();
 
 app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.UseStaticFiles();
+
+app.MapHealthChecks("/health");
+app.MapPrometheusScrapingEndpoint("/metrics");
 
 app.MapMapsApi();
 app.MapRoundsApi();
