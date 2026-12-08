@@ -3,6 +3,7 @@ import { useGame } from '../hooks/useGame'
 import type { FinishedMatch } from '../lastMatch'
 import type { MapChoice } from '../mapChoice'
 import AppHeader from './AppHeader'
+import ErrorBanner from './ErrorBanner'
 import GameScreen from './GameScreen'
 import HeaderBackButton from './HeaderBackButton'
 import ResultScreen from './ResultScreen'
@@ -46,6 +47,7 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
           )}
         </AppHeader>
       )}
+      {game.failure && <ErrorBanner failure={game.failure} />}
       {screen === 'start' && !shownMatch && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
       {screen === 'result' && round && guess && result && (

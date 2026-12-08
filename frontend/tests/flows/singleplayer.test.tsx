@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import App from '../../src/App'
 import { loadLastMatch } from '../../src/lastMatch'
 import { dust2, fakeBackend, gameOn, guessResult, json, mirage, radarBox, summaryOf, summaryRound } from '../helpers'
@@ -119,25 +119,69 @@ describe('singleplayer, from the home screen to the summary', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Quit' }))
     expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
   })
+})
 
-  // Today a failed request is only logged to the console, so the player sees nothing happen.
-  // Lecture 11's "did it work?" fix would show a message here: change this test to expect it.
-  it('stays on the round when the guess cannot be sent', async () => {
-    fakeBackend({
+// Lecture 11, "did it work?": a request that fails must say so and offer a way on, instead of the
+// screen silently not changing.
+describe('singleplayer when the backend fails', () => {
+  async function onFirstRound(guessReply: Parameters<typeof fakeBackend>[0][string]) {
+    const fetchMock = fakeBackend({
       'GET /api/maps': [dust2],
       'GET /api/games/new': gameOn(dust2, 2),
-      'POST /api/rounds/100/guess': () => json(500, { title: 'Server Error' }),
+      'POST /api/rounds/100/guess': guessReply,
     })
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<App />)
-
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Start game' }))
+    await screen.findByText('1 / 2')
+    return fetchMock
+  }
+
+  it('says the guess was not sent, keeps the pin, and sends it again on "Try again"', async () => {
+    let calls = 0
+    const fetchMock = await onFirstRound(() => (++calls === 1 ? json(500, {}) : json(200, guessResult(4000))))
+
     await guessAt(20, 40)
 
-    await screen.findByText('1 / 2')
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(screen.queryByRole('button', { name: 'Next round' })).toBeNull()
-    expect(consoleError).toHaveBeenCalledOnce()
+    expect((await screen.findByRole('alert')).textContent).toContain('could not send your guess')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('heading', { name: '4,000' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    const guesses = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))
+    expect(guesses.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { x: 0.2, y: 0.4 },
+      { x: 0.2, y: 0.4 },
+    ])
+  })
+
+  it('tells a lost connection apart from a server error', async () => {
+    await onFirstRound(() => Promise.reject(new TypeError('Failed to fetch')))
+
+    await guessAt(20, 40)
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not reach the server')
+  })
+
+  it('sends one guess however fast Guess is clicked', async () => {
+    const fetchMock = await onFirstRound(guessResult(4000))
+
+    await guessAt(20, 40)
+    fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
+    await screen.findByRole('heading', { name: '4,000' })
+
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))).toHaveLength(1)
+  })
+
+  it('says the maps could not be loaded and loads them on "Try again"', async () => {
+    let calls = 0
+    fakeBackend({ 'GET /api/maps': () => (++calls === 1 ? json(503, {}) : json(200, [dust2])) })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain('could not load the maps')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Dust II · 5 rounds')).toBeTruthy()
   })
 })
