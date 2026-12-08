@@ -1,12 +1,13 @@
 import { assetUrl } from '../api'
 import { formatNumber } from '../format'
+import { tierVariant } from '../tier'
 import type { GuessPoint, GuessResultDto, RoundDto } from '../types'
 import Button from './Button'
 import MinimapGuesser from './MinimapGuesser'
 import Panel from './Panel'
 import RoundDots from './RoundDots'
 import StatTile from './StatTile'
-import Tag, { type TagVariant } from './Tag'
+import Tag from './Tag'
 
 interface Props {
   round: RoundDto
@@ -19,8 +20,6 @@ interface Props {
   onNext: () => void
   onQuit: () => void
 }
-
-const MAX_ROUND_SCORE = 5000
 
 export default function ResultScreen({
   round,
@@ -50,11 +49,11 @@ export default function ResultScreen({
       </Panel>
 
       <div className="round-result-details">
-        <Tag variant={result.tier.toLowerCase() as TagVariant}>{result.tier}</Tag>
+        <Tag variant={tierVariant(result.tier)}>{result.tier}</Tag>
         <h1 className="round-result-score">{formatNumber(result.score)}</h1>
         <p className="round-result-distance">{formatNumber(result.distanceUnits)} units away</p>
         <div className="score-bar">
-          <div className="score-bar-fill" style={{ width: `${(result.score / MAX_ROUND_SCORE) * 100}%` }} />
+          <div className="score-bar-fill" style={{ width: `${(result.score / result.maxScore) * 100}%` }} />
         </div>
 
         <div className="round-result-stats">
@@ -64,7 +63,7 @@ export default function ResultScreen({
               value={
                 <>
                   {formatNumber(totalScore)}{' '}
-                  <span className="round-result-max">/ {formatNumber(totalRounds * MAX_ROUND_SCORE)}</span>
+                  <span className="round-result-max">/ {formatNumber(totalRounds * result.maxScore)}</span>
                 </>
               }
             />

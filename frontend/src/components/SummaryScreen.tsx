@@ -3,6 +3,7 @@ import dust2Background from '../assets/design/backgrounds/dust2.jpg'
 import homeBackground from '../assets/design/backgrounds/home.jpg'
 import mirageBackground from '../assets/design/backgrounds/mirage.jpg'
 import { formatNumber } from '../format'
+import type { MapChoice } from '../mapChoice'
 import type { GameSummaryDto } from '../types'
 import Button from './Button'
 import Panel from './Panel'
@@ -12,7 +13,7 @@ import SummaryMap from './SummaryMap'
 
 interface Props {
   summary: GameSummaryDto
-  mapCode: string | null | undefined
+  mapChoice: MapChoice
   mapNameOf: (mapCode: string) => string
   onPlayAgain: () => void
   onChangeMap: () => void
@@ -23,12 +24,16 @@ const BACKGROUNDS = new Map([
   ['de_mirage', mirageBackground],
 ])
 
-function choiceName(mapCode: string | null | undefined, mapNameOf: (mapCode: string) => string) {
-  if (mapCode === null) return 'Any map'
-  return mapCode && mapNameOf(mapCode)
+function choiceName(choice: MapChoice, mapNameOf: (mapCode: string) => string) {
+  if (choice.kind === 'map') return mapNameOf(choice.code)
+  return choice.kind === 'any' ? 'Any map' : ''
 }
 
-export default function SummaryScreen({ summary, mapCode, mapNameOf, onPlayAgain, onChangeMap }: Props) {
+function backgroundOf(choice: MapChoice) {
+  return (choice.kind === 'map' && BACKGROUNDS.get(choice.code)) || homeBackground
+}
+
+export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAgain, onChangeMap }: Props) {
   const [highlightedRound, setHighlightedRound] = useState<number | null>(null)
 
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
@@ -36,11 +41,11 @@ export default function SummaryScreen({ summary, mapCode, mapNameOf, onPlayAgain
   const bestScore = Math.max(...rounds.map((round) => round.score))
   const closestDistance = Math.min(...rounds.map((round) => round.distanceUnits))
   const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
-  const label = ['Game over', choiceName(mapCode, mapNameOf), `${rounds.length} rounds`].filter(Boolean).join(' · ')
+  const label = ['Game over', choiceName(mapChoice, mapNameOf), `${rounds.length} rounds`].filter(Boolean).join(' · ')
 
   return (
     <main className="game-summary">
-      <img className="game-summary-backdrop" src={BACKGROUNDS.get(mapCode ?? '') ?? homeBackground} alt="" />
+      <img className="game-summary-backdrop" src={backgroundOf(mapChoice)} alt="" />
 
       <div className={hasMap ? 'game-summary-top' : 'game-summary-top game-summary-top-no-map'}>
         <div>

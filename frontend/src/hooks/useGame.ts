@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMaps, getSummary, startGame, submitGuess } from '../api'
-import { saveLastMatch } from '../lastMatch'
-import type { GameDto, GameSummaryDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
+import { saveLastMatch, type FinishedMatch } from '../lastMatch'
+import type { GameDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
 
 export type Screen = 'start' | 'playing' | 'result' | 'summary'
 
@@ -15,7 +15,7 @@ export function useGame() {
   const [totalScore, setTotalScore] = useState(0)
   const [guess, setGuess] = useState<GuessPoint | null>(null)
   const [result, setResult] = useState<GuessResultDto | null>(null)
-  const [summary, setSummary] = useState<GameSummaryDto | null>(null)
+  const [finishedMatch, setFinishedMatch] = useState<FinishedMatch | null>(null)
 
   useEffect(() => {
     getMaps().then(setMaps).catch(console.error)
@@ -39,7 +39,7 @@ export function useGame() {
         setTotalScore(0)
         setGuess(null)
         setResult(null)
-        setSummary(null)
+        setFinishedMatch(null)
         setScreen('playing')
       })
       .catch(console.error)
@@ -67,9 +67,13 @@ export function useGame() {
       return
     }
     getSummary(guesses)
-      .then((nextSummary) => {
-        setSummary(nextSummary)
-        saveLastMatch(nextSummary)
+      .then((summary) => {
+        const match: FinishedMatch = {
+          summary,
+          mapChoice: game?.mapCode ? { kind: 'map', code: game.mapCode } : { kind: 'any' },
+        }
+        setFinishedMatch(match)
+        saveLastMatch(match)
         setScreen('summary')
       })
       .catch(console.error)
@@ -81,7 +85,6 @@ export function useGame() {
     screen,
     maps,
     mapNameOf,
-    mapCode: game?.mapCode ?? null,
     round,
     roundIndex,
     totalRounds,
@@ -89,7 +92,7 @@ export function useGame() {
     totalScore,
     guess,
     result,
-    summary,
+    finishedMatch,
     start,
     makeGuess,
     next,
