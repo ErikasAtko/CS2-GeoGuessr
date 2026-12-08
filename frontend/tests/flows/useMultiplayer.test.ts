@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LobbyDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
-import { getStoredNickname, hasStoredMultiplayerIdentity, useMultiplayer } from '../../src/multiplayer/useMultiplayer'
+import { getStoredNickname, useMultiplayer } from '../../src/multiplayer/useMultiplayer'
 import { fakeBackend, json } from '../helpers'
 
 // The SignalR hub is replaced by a fake that remembers the handlers the hook registers, so a test
@@ -76,7 +76,7 @@ describe('useMultiplayer: who the player is', () => {
     const { result } = renderHook(() => useMultiplayer())
 
     expect(result.current.screen).toBe('nickname')
-    expect(hasStoredMultiplayerIdentity()).toBe(false)
+    expect(getStoredNickname()).toBeNull()
   })
 
   it('remembers the new guest for this tab and moves on to the lobby', async () => {
@@ -86,7 +86,6 @@ describe('useMultiplayer: who the player is', () => {
     act(() => result.current.identify('ace'))
 
     await waitFor(() => expect(result.current.screen).toBe('lobby'))
-    expect(hasStoredMultiplayerIdentity()).toBe(true)
     expect(getStoredNickname()).toBe('ace')
   })
 
