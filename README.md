@@ -139,7 +139,9 @@ The dev server starts on `http://localhost:5173` and expects the backend to alre
 ## Observability
 
 - `GET /health` - 200 `Healthy` once the database is reachable, otherwise 503. Backed by `Observability/DatabaseHealthCheck.cs`.
-- `GET /metrics` - Prometheus-format metrics via OpenTelemetry: ASP.NET Core's own HTTP metrics (request counts and durations), plus `cs2geo_lobbies_active` and `cs2geo_matches_active` from `Observability/GameMetrics.cs`.
+- `GET /metrics` - Prometheus-format metrics via OpenTelemetry: ASP.NET Core's own HTTP metrics (request counts and durations), plus `cs2geo_lobbies_active` (unfinished lobbies with at least one player connected) and `cs2geo_matches_active` (matches in progress with at least one player connected) from `Observability/GameMetrics.cs`. A lobby or match that everyone left stops counting as soon as the last player disconnects.
+
+Both endpoints are public on purpose, like a health check a load balancer or Prometheus would poll. Neither returns any player data.
 
 ## Tests
 

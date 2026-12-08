@@ -23,4 +23,7 @@ public class ConnectionRegistry
     /// </summary>
     public HashSet<int> OnlinePlayers(int lobbyId) =>
         _connections.Values.Where(c => c.LobbyId == lobbyId).Select(c => c.PlayerId).ToHashSet();
+
+    /// <summary>Lobbies that at least one player is connected to right now.</summary>
+    public HashSet<int> ConnectedLobbies() => _connections.Values.Select(c => c.LobbyId).ToHashSet();
 }
