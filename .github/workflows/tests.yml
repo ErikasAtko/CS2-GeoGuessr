@@ -1,7 +1,7 @@
-# Runs the backend tests on every pull request and publishes the coverage report.
-# There is no appsettings.Local.json here, so the integration tests start PostgreSQL in Docker
-# with Testcontainers (see tests/CS2-GEO.Tests/Integration/TestDatabase.cs); GitHub's Ubuntu
-# runners have Docker.
+# Runs the backend and frontend tests on every pull request and publishes one coverage report
+# for both. There is no appsettings.Local.json here, so the backend integration tests start
+# PostgreSQL in Docker with Testcontainers (see tests/CS2-GEO.Tests/Integration/TestDatabase.cs);
+# GitHub's Ubuntu runners have Docker.
 name: Tests
 
 on:
@@ -12,7 +12,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (xUnit + coverage)
+    name: Tests (xUnit + Vitest + coverage)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -22,9 +22,19 @@ jobs:
       - run: dotnet tool restore
       - name: Run tests
         run: dotnet test --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --results-directory TestResults
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Run frontend tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:coverage
       - name: Coverage report
         run: >-
-          dotnet reportgenerator -reports:TestResults/coverage.cobertura.xml -targetdir:coverage-report
+          dotnet reportgenerator "-reports:TestResults/coverage.cobertura.xml;frontend/coverage/cobertura-coverage.xml" -targetdir:coverage-report
           "-classfilters:-CS2_GEO.Migrations.*;-System.Runtime.CompilerServices*"
           "-reporttypes:Html;MarkdownSummaryGithub"
       - name: Show coverage in the run summary

@@ -1,0 +1,252 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LobbyDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
+import { getStoredNickname, hasStoredMultiplayerIdentity, useMultiplayer } from '../../src/multiplayer/useMultiplayer'
+import { fakeBackend, json } from '../helpers'
+
+// The SignalR hub is replaced by a fake that remembers the handlers the hook registers, so a test
+// can "broadcast" an event the way the server would. The REST calls go to the fake backend.
+// These test the hook's logic, not the multiplayer screens, which are about to be redesigned.
+const hub = vi.hoisted(() => ({
+  handlers: new Map<string, (dto: unknown) => void>(),
+  joinLobbyGroup: vi.fn(),
+  stop: vi.fn(),
+}))
+
+vi.mock('../../src/multiplayer/connection', () => ({
+  createConnection: () => ({
+    on: (event: string, handler: (dto: unknown) => void) => hub.handlers.set(event, handler),
+    stop: hub.stop,
+  }),
+  joinLobbyGroup: (...args: unknown[]) => hub.joinLobbyGroup(...args),
+}))
+
+function broadcast(event: string, dto: unknown) {
+  act(() => hub.handlers.get(event)!(dto))
+}
+
+const ace = { playerId: 1, nickname: 'ace', token: 'token-1' }
+
+const lobby: LobbyDto = {
+  id: 7,
+  joinCode: 'K7Q2XM',
+  status: 'Waiting',
+  mapCode: null,
+  roundCount: 2,
+  maxPlayers: 8,
+  members: [{ playerId: 1, nickname: 'ace', isReady: true, isHost: true }],
+}
+
+const round = (roundNumber: number) => ({
+  roundNumber,
+  locationId: 100 + roundNumber,
+  imageUrl: '/a.jpg',
+  minimapUrl: '/m.png',
+})
+const match: StartMatchResultDto = { matchId: 3, lobbyId: 7, totalRounds: 2, round: round(1) }
+const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundCompletedDto => ({
+  roundNumber: 1,
+  actualX: 0.5,
+  actualY: 0.5,
+  results: [],
+  nextRound,
+})
+
+function signedIn() {
+  sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+}
+
+/** Signed in and back inside the lobby, as after a page reload, with the hub connected. */
+async function inLobby(routes: Record<string, unknown> = {}, current: unknown = { lobby, match: null }) {
+  signedIn()
+  const fetchMock = fakeBackend({ 'GET /api/lobbies/current': current, ...routes })
+  const hook = renderHook(() => useMultiplayer())
+  await waitFor(() => expect(hook.result.current.lobby).not.toBeNull())
+  return { ...hook, fetchMock }
+}
+
+beforeEach(() => {
+  hub.handlers.clear()
+  hub.joinLobbyGroup.mockReset().mockResolvedValue(undefined)
+  hub.stop.mockReset()
+})
+
+describe('useMultiplayer: who the player is', () => {
+  it('asks for a nickname when the tab has no guest identity yet', () => {
+    const { result } = renderHook(() => useMultiplayer())
+
+    expect(result.current.screen).toBe('nickname')
+    expect(hasStoredMultiplayerIdentity()).toBe(false)
+  })
+
+  it('remembers the new guest for this tab and moves on to the lobby', async () => {
+    fakeBackend({ 'POST /api/guest-sessions': ace })
+    const { result } = renderHook(() => useMultiplayer())
+
+    act(() => result.current.identify('ace'))
+
+    await waitFor(() => expect(result.current.screen).toBe('lobby'))
+    expect(hasStoredMultiplayerIdentity()).toBe(true)
+    expect(getStoredNickname()).toBe('ace')
+  })
+
+  it('shows why the nickname was refused and stays on the nickname step', async () => {
+    fakeBackend({ 'POST /api/guest-sessions': () => json(400, { detail: 'Nickname is taken.' }) })
+    const { result } = renderHook(() => useMultiplayer())
+
+    act(() => result.current.identify('ace'))
+
+    await waitFor(() => expect(result.current.error).toContain('Nickname is taken.'))
+    expect(result.current.screen).toBe('nickname')
+  })
+})
+
+describe('useMultiplayer: the lobby', () => {
+  it('rejoins the lobby and its live updates after a reload', async () => {
+    const { result } = await inLobby()
+
+    expect(result.current.screen).toBe('lobby')
+    expect(result.current.isHost).toBe(true)
+    expect(hub.joinLobbyGroup).toHaveBeenCalledWith(expect.anything(), 7, 'token-1')
+  })
+
+  it('drops straight back into a match that was running before the reload', async () => {
+    const { result } = await inLobby({}, { lobby, match })
+
+    expect(result.current.screen).toBe('playing')
+    expect(result.current.match?.round.roundNumber).toBe(1)
+  })
+
+  it('creates a lobby with the chosen map and number of rounds', async () => {
+    signedIn()
+    const fetchMock = fakeBackend({
+      'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies': lobby,
+    })
+    const { result } = renderHook(() => useMultiplayer())
+
+    act(() => result.current.createLobbyAction('de_dust2', 3))
+
+    await waitFor(() => expect(result.current.lobby?.joinCode).toBe('K7Q2XM'))
+    const create = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(JSON.parse(String(create[1]?.body))).toEqual({ mapCode: 'de_dust2', roundCount: 3 })
+  })
+
+  it("shows the server's reason when a lobby cannot be joined", async () => {
+    signedIn()
+    fakeBackend({
+      'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies/K7Q2XM/join': () => json(409, { detail: 'The lobby is full.' }),
+    })
+    const { result } = renderHook(() => useMultiplayer())
+
+    act(() => result.current.joinLobbyAction('K7Q2XM'))
+
+    await waitFor(() => expect(result.current.error).toContain('The lobby is full.'))
+    expect(result.current.lobby).toBeNull()
+  })
+
+  it('shows new members as the server announces them', async () => {
+    const { result } = await inLobby()
+    const bob = { playerId: 2, nickname: 'bob', isReady: false, isHost: false }
+
+    broadcast('LobbyUpdated', { ...lobby, members: [...lobby.members, bob] })
+
+    expect(result.current.lobby?.members.map((m) => m.nickname)).toEqual(['ace', 'bob'])
+  })
+
+  it('sends only one start request however many times the host clicks', async () => {
+    const { result, fetchMock } = await inLobby({ 'POST /api/matches/start': match })
+
+    // Two separate act()s, like two clicks: React re-renders in between, as it does in the browser.
+    act(() => result.current.startMatchAction())
+    act(() => result.current.startMatchAction())
+
+    expect(result.current.startingMatch).toBe(true)
+    const starts = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/matches/start'))
+    expect(starts).toHaveLength(1)
+  })
+
+  it('stops listening to the lobby when the player leaves multiplayer', async () => {
+    const { unmount } = await inLobby()
+
+    unmount()
+
+    expect(hub.stop).toHaveBeenCalled()
+  })
+})
+
+describe('useMultiplayer: the match', () => {
+  async function playing() {
+    const hook = await inLobby({ 'POST /api/matches/3/guess': { score: 4000 } })
+    broadcast('MatchStarted', match)
+    return hook
+  }
+
+  it('starts the match for everyone when the server says so', async () => {
+    const { result } = await playing()
+
+    expect(result.current.screen).toBe('playing')
+    expect(result.current.match?.matchId).toBe(3)
+  })
+
+  it('sends a guess once and then waits for the others', async () => {
+    const { result, fetchMock } = await playing()
+
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
+    act(() => result.current.submitGuess({ x: 0.9, y: 0.9 }))
+
+    expect(result.current.submitted).toBe(true)
+    const guesses = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))
+    expect(guesses).toHaveLength(1)
+    expect(JSON.parse(String(guesses[0][1]?.body))).toEqual({ roundNumber: 1, x: 0.2, y: 0.3 })
+  })
+
+  it('lets the player guess again when sending the guess failed', async () => {
+    const { result } = await inLobby({ 'POST /api/matches/3/guess': () => json(500, {}) })
+    broadcast('MatchStarted', match)
+
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
+
+    await waitFor(() => expect(result.current.error).not.toBeNull())
+    expect(result.current.submitted).toBe(false)
+  })
+
+  it('shows the round results, counts down, and moves on to the next round by itself', async () => {
+    const { result } = await playing()
+    vi.useFakeTimers()
+
+    broadcast('RoundCompleted', roundCompleted(round(2)))
+    expect(result.current.screen).toBe('roundResult')
+    expect(result.current.autoAdvanceSeconds).toBe(5)
+
+    act(() => vi.advanceTimersByTime(2000))
+    expect(result.current.autoAdvanceSeconds).toBe(3)
+
+    act(() => vi.advanceTimersByTime(3000))
+    expect(result.current.screen).toBe('playing')
+    expect(result.current.match?.round.roundNumber).toBe(2)
+    expect(result.current.submitted).toBe(false)
+  })
+
+  it('keeps the last round on screen until the player asks for the standings', async () => {
+    const { result } = await playing()
+    const standings = [{ playerId: 1, nickname: 'ace', totalScore: 9000 }]
+
+    broadcast('RoundCompleted', roundCompleted(null))
+    broadcast('MatchFinished', standings)
+
+    expect(result.current.screen).toBe('roundResult')
+    act(() => result.current.showStandings())
+    expect(result.current.screen).toBe('finished')
+    expect(result.current.standings).toEqual(standings)
+  })
+
+  it('goes straight to the standings if they arrive while the player is not on a round result', async () => {
+    const { result } = await playing()
+
+    broadcast('MatchFinished', [])
+
+    expect(result.current.screen).toBe('finished')
+  })
+})

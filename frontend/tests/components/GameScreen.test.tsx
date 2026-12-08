@@ -1,0 +1,56 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import GameScreen from '../../src/components/GameScreen'
+import { dust2, gameOn, radarBox } from '../helpers'
+
+describe('GameScreen', () => {
+  const round = gameOn(dust2, 1).rounds[0]
+
+  function clickRadarAt(x: number, y: number) {
+    const radar = screen.getByAltText('Minimap').parentElement!
+    radarBox(radar)
+    fireEvent.click(radar, { clientX: x, clientY: y })
+  }
+
+  it('keeps Guess disabled until a spot is picked on the radar', () => {
+    render(<GameScreen round={round} onGuess={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Guess' })).toHaveProperty('disabled', true)
+
+    clickRadarAt(30, 60)
+
+    expect(screen.getByRole('button', { name: 'Guess' })).toHaveProperty('disabled', false)
+  })
+
+  it('guesses the picked spot as a fraction of the radar, so it does not depend on screen size', () => {
+    const onGuess = vi.fn()
+    render(<GameScreen round={round} onGuess={onGuess} />)
+
+    clickRadarAt(30, 60)
+    fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
+
+    expect(onGuess).toHaveBeenCalledWith({ x: 0.3, y: 0.6 })
+  })
+
+  it('guesses the last spot picked when the player changes their mind', () => {
+    const onGuess = vi.fn()
+    render(<GameScreen round={round} onGuess={onGuess} />)
+
+    clickRadarAt(30, 60)
+    clickRadarAt(80, 10)
+    fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
+
+    expect(onGuess).toHaveBeenCalledExactlyOnceWith({ x: 0.8, y: 0.1 })
+  })
+
+  it('enlarges the screenshot on click and closes it on the next click', () => {
+    render(<GameScreen round={round} onGuess={vi.fn()} />)
+    const dialog = screen.getByLabelText('Enlarged screenshot') as HTMLDialogElement
+
+    fireEvent.click(screen.getByRole('button', { name: /Click to enlarge/ }))
+    expect(dialog.open).toBe(true)
+
+    fireEvent.click(dialog)
+    expect(dialog.open).toBe(false)
+  })
+})
