@@ -12,27 +12,42 @@ import RoundStats from './components/RoundStats'
 import SummaryScreen from './components/SummaryScreen'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { getStoredNickname, hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
-import { loadLastMatch } from './lastMatch'
+import { loadLastMatch, type FinishedMatch } from './lastMatch'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
 
 interface SinglePlayerAppProps {
+  initialMatch: FinishedMatch | null
   onBackToModes: () => void
 }
 
-function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
+function SinglePlayerApp({ initialMatch, onBackToModes }: SinglePlayerAppProps) {
   const game = useGame()
-  const { screen, round, guess, result, summary } = game
-  const mapName = game.maps.find((map) => map.code === round?.mapCode)?.displayName ?? round?.mapCode ?? ''
+  const [lastMatch, setLastMatch] = useState(initialMatch)
+  const { screen, round, guess, result } = game
+
+  const shownMatch = screen === 'start' ? lastMatch : screen === 'summary' ? game.finishedMatch : null
+
+  const changeMap = () => {
+    setLastMatch(null)
+    game.backToStart()
+  }
+
+  const playAgain = (match: FinishedMatch) => {
+    if (match.mapName === null) changeMap()
+    else game.start(match.mapCode ?? undefined)
+  }
 
   return (
     <>
       {screen !== 'result' && (
         <AppHeader>
-          {screen === 'start' && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}
+          {(screen === 'start' || screen === 'summary') && (
+            <HeaderBackButton onClick={onBackToModes}>{shownMatch ? 'Main menu' : 'Back to modes'}</HeaderBackButton>
+          )}
           {screen === 'playing' && (
             <RoundStats
-              mapName={mapName}
+              mapName={game.roundMapName}
               roundNumber={game.roundIndex + 1}
               totalRounds={game.totalRounds}
               score={game.totalScore}
@@ -40,7 +55,7 @@ function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
           )}
         </AppHeader>
       )}
-      {screen === 'start' && <StartScreen maps={game.maps} onStart={game.start} />}
+      {screen === 'start' && !shownMatch && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
       {screen === 'result' && round && guess && result && (
         <ResultScreen
@@ -55,7 +70,9 @@ function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
           onQuit={onBackToModes}
         />
       )}
-      {screen === 'summary' && summary && <SummaryScreen summary={summary} onPlayAgain={game.backToStart} />}
+      {shownMatch && (
+        <SummaryScreen match={shownMatch} onPlayAgain={() => playAgain(shownMatch)} onChangeMap={changeMap} />
+      )}
     </>
   )
 }
@@ -69,7 +86,7 @@ function App() {
 
   return (
     <>
-      {mode !== 'single' && (
+      {(mode === 'home' || mode === 'multiplayer') && (
         <AppHeader>
           {mode === 'home' && (
             <HomeHeaderActions
@@ -80,7 +97,6 @@ function App() {
           )}
         </AppHeader>
       )}
-      {mode === 'lastMatch' && lastMatch && <SummaryScreen summary={lastMatch} onPlayAgain={() => setMode('single')} />}
       {mode === 'home' && (
         <HomeScreen
           onPlaySingle={() => setMode('single')}
@@ -91,7 +107,9 @@ function App() {
           }}
         />
       )}
-      {mode === 'single' && <SinglePlayerApp onBackToModes={() => setMode('home')} />}
+      {(mode === 'single' || mode === 'lastMatch') && (
+        <SinglePlayerApp initialMatch={lastMatch} onBackToModes={() => setMode('home')} />
+      )}
       {mode === 'multiplayer' && <MultiplayerApp joinCode={joinCode} />}
     </>
   )
