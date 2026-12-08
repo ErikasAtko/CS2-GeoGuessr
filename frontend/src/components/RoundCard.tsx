@@ -28,7 +28,7 @@ export default function RoundCard({ round, mapName, onHighlight }: Props) {
         <RoundPin roundNumber={round.roundNumber} />
       </div>
       <div className="round-card-body">
-        {mapName && <span className="round-card-label">{mapName}</span>}
+        {mapName !== undefined && <span className="round-card-label">{mapName}</span>}
         <div className="round-card-heading">
           <span className="round-card-label">Round {round.roundNumber}</span>
           <Tag variant={round.tier.toLowerCase() as TagVariant}>{round.tier}</Tag>

@@ -3,7 +3,7 @@ import dust2Background from '../assets/design/backgrounds/dust2.jpg'
 import homeBackground from '../assets/design/backgrounds/home.jpg'
 import mirageBackground from '../assets/design/backgrounds/mirage.jpg'
 import { formatNumber } from '../format'
-import type { FinishedMatch } from '../lastMatch'
+import type { GameSummaryDto } from '../types'
 import Button from './Button'
 import Panel from './Panel'
 import RoundCard from './RoundCard'
@@ -11,7 +11,9 @@ import StatTile from './StatTile'
 import SummaryMap from './SummaryMap'
 
 interface Props {
-  match: FinishedMatch
+  summary: GameSummaryDto
+  mapCode: string | null | undefined
+  mapNameOf: (mapCode: string) => string
   onPlayAgain: () => void
   onChangeMap: () => void
 }
@@ -21,18 +23,20 @@ const BACKGROUNDS = new Map([
   ['de_mirage', mirageBackground],
 ])
 
-export default function SummaryScreen({ match, onPlayAgain, onChangeMap }: Props) {
+function choiceName(mapCode: string | null | undefined, mapNameOf: (mapCode: string) => string) {
+  if (mapCode === null) return 'Any map'
+  return mapCode && mapNameOf(mapCode)
+}
+
+export default function SummaryScreen({ summary, mapCode, mapNameOf, onPlayAgain, onChangeMap }: Props) {
   const [highlightedRound, setHighlightedRound] = useState<number | null>(null)
 
-  const { summary, finishedRounds, mapCode, mapName } = match
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
-  const hasMap = finishedRounds.length > 0
+  const hasMap = rounds.every((round) => round.mapCode)
   const bestScore = Math.max(...rounds.map((round) => round.score))
   const closestDistance = Math.min(...rounds.map((round) => round.distanceUnits))
-  const hasSeveralMaps = new Set(finishedRounds.map((round) => round.mapCode)).size > 1
-  const mapNameOf = (roundNumber: number) =>
-    finishedRounds.find((finished) => finished.roundNumber === roundNumber)?.mapName
-  const label = ['Game over', mapName, `${rounds.length} rounds`].filter(Boolean).join(' · ')
+  const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
+  const label = ['Game over', choiceName(mapCode, mapNameOf), `${rounds.length} rounds`].filter(Boolean).join(' · ')
 
   return (
     <main className="game-summary">
@@ -65,9 +69,7 @@ export default function SummaryScreen({ match, onPlayAgain, onChangeMap }: Props
             </Button>
           </div>
         </div>
-        {hasMap && (
-          <SummaryMap rounds={finishedRounds} bestRound={rounds[0].roundNumber} highlightedRound={highlightedRound} />
-        )}
+        {hasMap && <SummaryMap rounds={rounds} mapNameOf={mapNameOf} highlightedRound={highlightedRound} />}
       </div>
 
       <div className="game-summary-rounds-heading">
@@ -79,7 +81,7 @@ export default function SummaryScreen({ match, onPlayAgain, onChangeMap }: Props
           <RoundCard
             key={round.roundNumber}
             round={round}
-            mapName={hasSeveralMaps ? mapNameOf(round.roundNumber) : undefined}
+            mapName={hasSeveralMaps ? mapNameOf(round.mapCode) : undefined}
             onHighlight={hasMap ? setHighlightedRound : undefined}
           />
         ))}

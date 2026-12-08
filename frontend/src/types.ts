@@ -38,6 +38,12 @@ export interface RoundSummaryDto {
   distanceUnits: number
   score: number
   tier: string
+  guessX: number
+  guessY: number
+  actualX: number
+  actualY: number
+  mapCode: string
+  minimapUrl: string
 }
 
 export interface GameSummaryDto {
