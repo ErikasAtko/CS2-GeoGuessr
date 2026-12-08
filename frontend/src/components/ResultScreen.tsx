@@ -1,4 +1,5 @@
 import { assetUrl } from '../api'
+import { formatNumber } from '../format'
 import type { GuessPoint, GuessResultDto, RoundDto } from '../types'
 import Button from './Button'
 import MinimapGuesser from './MinimapGuesser'
@@ -20,10 +21,6 @@ interface Props {
 }
 
 const MAX_ROUND_SCORE = 5000
-
-function formatNumber(value: number) {
-  return value.toLocaleString('en-US')
-}
 
 export default function ResultScreen({
   round,
@@ -55,7 +52,7 @@ export default function ResultScreen({
       <div className="round-result-details">
         <Tag variant={result.tier.toLowerCase() as TagVariant}>{result.tier}</Tag>
         <h1 className="round-result-score">{formatNumber(result.score)}</h1>
-        <p className="round-result-distance">{formatNumber(Math.round(result.distanceUnits))} units away</p>
+        <p className="round-result-distance">{formatNumber(result.distanceUnits)} units away</p>
         <div className="score-bar">
           <div className="score-bar-fill" style={{ width: `${(result.score / MAX_ROUND_SCORE) * 100}%` }} />
         </div>

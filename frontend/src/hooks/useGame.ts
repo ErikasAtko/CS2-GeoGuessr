@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getMaps, getSummary, startGame, submitGuess } from '../api'
-import { saveLastMatch } from '../lastMatch'
-import type { GameDto, GameSummaryDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
+import { saveLastMatch, type FinishedMatch } from '../lastMatch'
+import type { GameDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
 
 export type Screen = 'start' | 'playing' | 'result' | 'summary'
 
 export interface FinishedRound {
   roundNumber: number
+  mapCode: string
+  mapName: string
+  minimapUrl: string
   guess: GuessPoint
   actual: GuessPoint
 }
@@ -22,7 +25,7 @@ export function useGame() {
   const [totalScore, setTotalScore] = useState(0)
   const [guess, setGuess] = useState<GuessPoint | null>(null)
   const [result, setResult] = useState<GuessResultDto | null>(null)
-  const [summary, setSummary] = useState<GameSummaryDto | null>(null)
+  const [finishedMatch, setFinishedMatch] = useState<FinishedMatch | null>(null)
 
   useEffect(() => {
     getMaps().then(setMaps).catch(console.error)
@@ -31,6 +34,9 @@ export function useGame() {
   const round = game?.rounds[roundIndex] ?? null
   const totalRounds = game?.rounds.length ?? 0
   const isLastRound = roundIndex === totalRounds - 1
+
+  const mapNameOf = (code: string) => maps.find((map) => map.code === code)?.displayName ?? code
+  const roundMapName = round ? mapNameOf(round.mapCode) : ''
 
   const start = (code?: string) => {
     startGame(code)
@@ -42,7 +48,7 @@ export function useGame() {
         setTotalScore(0)
         setGuess(null)
         setResult(null)
-        setSummary(null)
+        setFinishedMatch(null)
         setScreen('playing')
       })
       .catch(console.error)
@@ -60,6 +66,9 @@ export function useGame() {
           ...previous,
           {
             roundNumber: roundIndex + 1,
+            mapCode: round.mapCode,
+            mapName: roundMapName,
+            minimapUrl: round.minimapUrl,
             guess: point,
             actual: { x: nextResult.actualX, y: nextResult.actualY },
           },
@@ -78,9 +87,11 @@ export function useGame() {
       return
     }
     getSummary(guesses)
-      .then((nextSummary) => {
-        setSummary(nextSummary)
-        saveLastMatch(nextSummary)
+      .then((summary) => {
+        const mapCode = game?.mapCode ?? null
+        const match = { summary, finishedRounds, mapCode, mapName: mapCode ? mapNameOf(mapCode) : 'Any map' }
+        setFinishedMatch(match)
+        saveLastMatch(match)
         setScreen('summary')
       })
       .catch(console.error)
@@ -92,14 +103,14 @@ export function useGame() {
     screen,
     maps,
     round,
+    roundMapName,
     roundIndex,
     totalRounds,
     isLastRound,
     totalScore,
     guess,
     result,
-    finishedRounds,
-    summary,
+    finishedMatch,
     start,
     makeGuess,
     next,
