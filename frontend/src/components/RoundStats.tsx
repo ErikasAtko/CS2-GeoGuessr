@@ -1,3 +1,4 @@
+import { formatNumber } from '../format'
 import StatTile from './StatTile'
 
 interface Props {
@@ -12,7 +13,7 @@ export default function RoundStats({ mapName, roundNumber, totalRounds, score }:
     <div className="round-stats">
       <StatTile label="Map" value={mapName} />
       <StatTile label="Round" value={`${roundNumber} / ${totalRounds}`} />
-      <StatTile label="Score" value={score.toLocaleString('en-US')} accent />
+      <StatTile label="Score" value={formatNumber(score)} accent />
     </div>
   )
 }

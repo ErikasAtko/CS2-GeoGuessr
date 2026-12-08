@@ -1466,10 +1466,23 @@ button:disabled {
 }
 
 .round-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
   overflow: hidden;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
   background: var(--panel);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-lg);
+  cursor: default;
+}
+
+.round-card:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .round-card:hover,
