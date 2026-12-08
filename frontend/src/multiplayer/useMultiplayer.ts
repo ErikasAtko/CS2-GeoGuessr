@@ -23,6 +23,10 @@ export function hasStoredMultiplayerIdentity(): boolean {
   return loadStoredIdentity() !== null
 }
 
+export function getStoredNickname(): string | null {
+  return loadStoredIdentity()?.nickname ?? null
+}
+
 interface CurrentMatch {
   matchId: number
   lobbyId: number

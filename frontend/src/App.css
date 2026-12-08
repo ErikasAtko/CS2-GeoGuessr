@@ -584,3 +584,132 @@ button:disabled {
     transition: none;
   }
 }
+
+.header-pill,
+.header-round,
+.profile-chip {
+  height: 46px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.header-pill {
+  gap: 10px;
+  padding: 0 20px;
+  font-size: 17px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.header-pill svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.header-round {
+  width: 46px;
+  justify-content: center;
+  padding: 0;
+  font-size: 20px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.header-pill:hover:not(:disabled),
+.header-round:hover {
+  border-color: var(--accent-border);
+}
+
+.profile-chip {
+  gap: 10px;
+  padding: 0 18px 0 6px;
+  font-weight: 500;
+  border-radius: 999px;
+}
+
+.profile-chip-initials {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-dark);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.how-to-play {
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.how-to-play::backdrop {
+  background: var(--backdrop);
+}
+
+.how-to-play-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 32px;
+  text-align: left;
+}
+
+.how-to-play-content h2 {
+  font-size: 34px;
+}
+
+.how-to-play-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play-steps li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.how-to-play-steps h3 {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.how-to-play-number {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.how-to-play-close {
+  align-self: flex-end;
+}
