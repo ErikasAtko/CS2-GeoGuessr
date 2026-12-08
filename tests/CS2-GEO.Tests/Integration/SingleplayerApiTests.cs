@@ -80,6 +80,7 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         var perfect = await GuessAsync(round.LocationId, firstTry.ActualX, firstTry.ActualY);
 
         Assert.Equal(5000, perfect.Score);
+        Assert.Equal(5000, perfect.MaxScore);
         Assert.Equal("Perfect", perfect.Tier);
         Assert.Equal(0, perfect.DistanceUnits);
     }

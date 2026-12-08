@@ -21,10 +21,11 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
         var result = calculator.Calculate(new Point(guess.X, guess.Y), location.ToPoint());
 
         return new GuessResultDto(
-            result.ActualLocation.X,
-            result.ActualLocation.Y,
-            location.ToMapUnits(result.Distance),
-            result.Score,
-            result.Tier.ToString());
+            ActualX: result.ActualLocation.X,
+            ActualY: result.ActualLocation.Y,
+            DistanceUnits: location.ToMapUnits(result.Distance),
+            Score: result.Score,
+            MaxScore: calculator.MaxScore,
+            Tier: result.Tier.ToString());
     }
 }
