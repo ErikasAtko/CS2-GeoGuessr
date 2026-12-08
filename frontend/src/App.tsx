@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import { useGame } from './hooks/useGame'
 import AppHeader from './components/AppHeader'
+import HeaderBackButton from './components/HeaderBackButton'
 import HomeHeaderActions from './components/HomeHeaderActions'
 import HomeScreen from './components/HomeScreen'
 import StartScreen from './components/StartScreen'
@@ -14,12 +15,19 @@ import { loadLastMatch } from './lastMatch'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
 
-function SinglePlayerApp() {
+interface SinglePlayerAppProps {
+  onBackToModes: () => void
+}
+
+function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
   const game = useGame()
   const { screen, round, guess, result, summary } = game
 
   return (
     <>
+      <AppHeader>
+        {screen === 'start' && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}
+      </AppHeader>
       {(screen === 'playing' || screen === 'result') && (
         <div className="game-progress">
           Round {game.roundIndex + 1} / {game.totalRounds} · Total: {game.totalScore}
@@ -50,15 +58,17 @@ function App() {
 
   return (
     <>
-      <AppHeader>
-        {mode === 'home' && (
-          <HomeHeaderActions
-            hasLastMatch={lastMatch !== null}
-            nickname={getStoredNickname()}
-            onOpenLastMatch={() => setMode('lastMatch')}
-          />
-        )}
-      </AppHeader>
+      {mode !== 'single' && (
+        <AppHeader>
+          {mode === 'home' && (
+            <HomeHeaderActions
+              hasLastMatch={lastMatch !== null}
+              nickname={getStoredNickname()}
+              onOpenLastMatch={() => setMode('lastMatch')}
+            />
+          )}
+        </AppHeader>
+      )}
       {mode === 'lastMatch' && lastMatch && <SummaryScreen summary={lastMatch} onPlayAgain={() => setMode('single')} />}
       {mode === 'home' && (
         <HomeScreen
@@ -70,7 +80,7 @@ function App() {
           }}
         />
       )}
-      {mode === 'single' && <SinglePlayerApp />}
+      {mode === 'single' && <SinglePlayerApp onBackToModes={() => setMode('home')} />}
       {mode === 'multiplayer' && <MultiplayerApp joinCode={joinCode} />}
     </>
   )

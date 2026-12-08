@@ -1,4 +1,4 @@
-  import type { GameSummaryDto } from './types'
+import type { GameSummaryDto } from './types'
 
 const STORAGE_KEY = 'cs2geo.lastMatch'
 
