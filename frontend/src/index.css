@@ -29,6 +29,9 @@
   --backdrop: rgba(5, 7, 11, 0.75);
   --backdrop-strong: rgba(5, 7, 11, 0.92);
   --disabled-bg: #1d2028;
+  --track: rgba(255, 255, 255, 0.14);
+  --pin-actual: #ffffff;
+  --pin-glow: rgba(255, 255, 255, 0.35);
   --shadow-color: rgba(0, 0, 0, 0.6);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 

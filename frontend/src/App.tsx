@@ -27,26 +27,32 @@ function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
 
   return (
     <>
-      <AppHeader>
-        {screen === 'start' && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}
-        {(screen === 'playing' || screen === 'result') && (
-          <RoundStats
-            mapName={mapName}
-            roundNumber={game.roundIndex + 1}
-            totalRounds={game.totalRounds}
-            score={game.totalScore}
-          />
-        )}
-      </AppHeader>
+      {screen !== 'result' && (
+        <AppHeader>
+          {screen === 'start' && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}
+          {screen === 'playing' && (
+            <RoundStats
+              mapName={mapName}
+              roundNumber={game.roundIndex + 1}
+              totalRounds={game.totalRounds}
+              score={game.totalScore}
+            />
+          )}
+        </AppHeader>
+      )}
       {screen === 'start' && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
       {screen === 'result' && round && guess && result && (
         <ResultScreen
-          minimapUrl={round.minimapUrl}
+          round={round}
           guess={guess}
           result={result}
+          roundNumber={game.roundIndex + 1}
+          totalRounds={game.totalRounds}
+          totalScore={game.totalScore}
           nextLabel={game.isLastRound ? 'See summary' : 'Next round'}
           onNext={game.next}
+          onQuit={onBackToModes}
         />
       )}
       {screen === 'summary' && summary && <SummaryScreen summary={summary} onPlayAgain={game.backToStart} />}
