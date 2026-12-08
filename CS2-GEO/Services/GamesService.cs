@@ -41,13 +41,14 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
             .Select(g => new RoundGuess(g.LocationId, new Point(g.X, g.Y), found[g.LocationId].ToPoint()))
             .ToList();
 
+        var guessesByLocation = guesses.ToDictionary(g => g.LocationId);
         var rounds = scorer.ScoreRounds(guesses);
 
         var summaryRounds = rounds
             .Select(r =>
             {
                 var location = found[r.LocationId];
-                var guess = guesses[r.RoundNumber - 1];
+                var guess = guessesByLocation[r.LocationId];
                 return new RoundSummaryDto(
                     RoundNumber: r.RoundNumber,
                     ImageUrl: location.ImageUrl,
