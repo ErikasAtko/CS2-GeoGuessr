@@ -145,4 +145,21 @@ public class GamesServiceTests
         Assert.Equal(450, distances[0], precision: 6); // 0.1 of Dust II's 4500 units
         Assert.Equal(500, distances[1], precision: 6); // 0.1 of Mirage's 5000 units
     }
+
+    [Fact]
+    public async Task BuildSummary_EachRound_HasItsOwnPointsAndMap()
+    {
+        var missed = _locations.Add(_dust2, 0.1, 0.2);
+        var hit = _locations.Add(_mirage, 0.5, 0.6);
+
+        var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
+            [new RoundGuessDto(missed.Id, 0.9, 0.8), new RoundGuessDto(hit.Id, 0.505, 0.6)]), Cancellation);
+
+        var rounds = result.Summary!.Rounds;
+        Assert.Equal([2, 1], rounds.Select(r => r.RoundNumber));
+        Assert.Equal([(0.505, 0.6), (0.9, 0.8)], rounds.Select(r => (r.GuessX, r.GuessY)));
+        Assert.Equal([(0.5, 0.6), (0.1, 0.2)], rounds.Select(r => (r.ActualX, r.ActualY)));
+        Assert.Equal(["de_mirage", "de_dust2"], rounds.Select(r => r.MapCode));
+        Assert.Equal(["/maps/mirage.png", "/maps/dust2.png"], rounds.Select(r => r.MinimapUrl));
+    }
 }

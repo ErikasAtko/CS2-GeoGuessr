@@ -114,6 +114,32 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
     }
 
     [Fact]
+    public async Task Summary_EachRound_ReturnsItsPointsAndItsLocationsMap()
+    {
+        var game = await _client.GetFromJsonAsync<GameDto>("/api/games/new?rounds=3", Cancellation);
+        var guesses = game!.Rounds
+            .Select((round, i) => new RoundGuessDto(round.LocationId, 0.1 * (i + 1), 0.2 * (i + 1)))
+            .ToList();
+
+        var response = await _client.PostAsJsonAsync("/api/games/summary", new { guesses }, Cancellation);
+        response.EnsureSuccessStatusCode();
+        var summary = await response.Content.ReadFromJsonAsync<GameSummaryDto>(Cancellation);
+
+        Assert.Equal(3, summary!.Rounds.Count);
+        foreach (var summaryRound in summary.Rounds)
+        {
+            var round = game.Rounds[summaryRound.RoundNumber - 1];
+            var guess = guesses[summaryRound.RoundNumber - 1];
+            var result = await GuessAsync(round.LocationId, guess.X, guess.Y);
+
+            Assert.Equal((guess.X, guess.Y), (summaryRound.GuessX, summaryRound.GuessY));
+            Assert.Equal((result.ActualX, result.ActualY), (summaryRound.ActualX, summaryRound.ActualY));
+            Assert.Equal(round.MapCode, summaryRound.MapCode);
+            Assert.Equal(round.MinimapUrl, summaryRound.MinimapUrl);
+        }
+    }
+
+    [Fact]
     public async Task Summary_SameLocationTwice_Returns400()
     {
         var round = await _client.GetFromJsonAsync<RoundDto>("/api/rounds/random", Cancellation);

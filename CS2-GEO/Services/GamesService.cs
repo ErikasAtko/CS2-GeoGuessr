@@ -47,12 +47,19 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
             .Select(r =>
             {
                 var location = found[r.LocationId];
+                var guess = guesses[r.RoundNumber - 1];
                 return new RoundSummaryDto(
-                    r.RoundNumber,
-                    location.ImageUrl,
-                    location.ToMapUnits(r.Result.Distance),
-                    r.Result.Score,
-                    r.Result.Tier.ToString());
+                    RoundNumber: r.RoundNumber,
+                    ImageUrl: location.ImageUrl,
+                    DistanceUnits: location.ToMapUnits(r.Result.Distance),
+                    Score: r.Result.Score,
+                    Tier: r.Result.Tier.ToString(),
+                    GuessX: guess.Guess.X,
+                    GuessY: guess.Guess.Y,
+                    ActualX: guess.Actual.X,
+                    ActualY: guess.Actual.Y,
+                    MapCode: location.Map.Code,
+                    MinimapUrl: location.Map.MinimapUrl);
             })
             .ToList();
 
