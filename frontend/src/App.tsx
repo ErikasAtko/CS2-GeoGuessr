@@ -8,6 +8,7 @@ import HomeScreen from './components/HomeScreen'
 import StartScreen from './components/StartScreen'
 import GameScreen from './components/GameScreen'
 import ResultScreen from './components/ResultScreen'
+import RoundStats from './components/RoundStats'
 import SummaryScreen from './components/SummaryScreen'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { getStoredNickname, hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
@@ -22,17 +23,21 @@ interface SinglePlayerAppProps {
 function SinglePlayerApp({ onBackToModes }: SinglePlayerAppProps) {
   const game = useGame()
   const { screen, round, guess, result, summary } = game
+  const mapName = game.maps.find((map) => map.code === round?.mapCode)?.displayName ?? round?.mapCode ?? ''
 
   return (
     <>
       <AppHeader>
         {screen === 'start' && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}
+        {(screen === 'playing' || screen === 'result') && (
+          <RoundStats
+            mapName={mapName}
+            roundNumber={game.roundIndex + 1}
+            totalRounds={game.totalRounds}
+            score={game.totalScore}
+          />
+        )}
       </AppHeader>
-      {(screen === 'playing' || screen === 'result') && (
-        <div className="game-progress">
-          Round {game.roundIndex + 1} / {game.totalRounds} · Total: {game.totalScore}
-        </div>
-      )}
       {screen === 'start' && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
       {screen === 'result' && round && guess && result && (

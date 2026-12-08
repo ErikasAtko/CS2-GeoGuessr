@@ -11,10 +11,11 @@ interface Props {
   guess?: GuessPoint
   actual?: GuessPoint
   extraGuesses?: ExtraGuess[]
+  crosshair?: boolean
   onGuess?: (point: GuessPoint) => void
 }
 
-export default function MinimapGuesser({ minimapUrl, guess, actual, extraGuesses, onGuess }: Props) {
+export default function MinimapGuesser({ minimapUrl, guess, actual, extraGuesses, crosshair = false, onGuess }: Props) {
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!onGuess) return
     const rect = event.currentTarget.getBoundingClientRect()
@@ -35,7 +36,21 @@ export default function MinimapGuesser({ minimapUrl, guess, actual, extraGuesses
           style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, background: g.color }}
         />
       ))}
-      {guess && <div className="pin pin-guess" style={{ left: `${guess.x * 100}%`, top: `${guess.y * 100}%` }} />}
+      {guess && !crosshair && (
+        <div className="pin pin-guess" style={{ left: `${guess.x * 100}%`, top: `${guess.y * 100}%` }} />
+      )}
+      {guess && crosshair && (
+        <svg
+          className="pin-crosshair"
+          viewBox="0 0 36 36"
+          aria-hidden="true"
+          style={{ left: `${guess.x * 100}%`, top: `${guess.y * 100}%` }}
+        >
+          <circle cx="18" cy="18" r="10" />
+          <path d="M18 1v11M18 24v11M1 18h11M24 18h11" />
+          <circle className="pin-crosshair-dot" cx="18" cy="18" r="2" />
+        </svg>
+      )}
       {actual && <div className="pin pin-actual" style={{ left: `${actual.x * 100}%`, top: `${actual.y * 100}%` }} />}
     </div>
   )
