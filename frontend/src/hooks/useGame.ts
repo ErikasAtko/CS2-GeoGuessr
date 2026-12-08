@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMaps, getSummary, startGame, submitGuess } from '../api'
+import { saveLastMatch } from '../lastMatch'
 import type { GameDto, GameSummaryDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
 
 export type Screen = 'start' | 'playing' | 'result' | 'summary'
@@ -63,6 +64,7 @@ export function useGame() {
     getSummary(guesses)
       .then((nextSummary) => {
         setSummary(nextSummary)
+        saveLastMatch(nextSummary)
         setScreen('summary')
       })
       .catch(console.error)

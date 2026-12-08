@@ -2,15 +2,17 @@ import { useState } from 'react'
 import './App.css'
 import { useGame } from './hooks/useGame'
 import AppHeader from './components/AppHeader'
+import HomeHeaderActions from './components/HomeHeaderActions'
 import HomeScreen from './components/HomeScreen'
 import StartScreen from './components/StartScreen'
 import GameScreen from './components/GameScreen'
 import ResultScreen from './components/ResultScreen'
 import SummaryScreen from './components/SummaryScreen'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
-import { hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
+import { getStoredNickname, hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
+import { loadLastMatch } from './lastMatch'
 
-type Mode = 'home' | 'single' | 'multiplayer'
+type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
 
 function SinglePlayerApp() {
   const game = useGame()
@@ -44,10 +46,20 @@ function App() {
   // if they have a guest identity stored, that's where they were, so that's where to reopen.
   const [mode, setMode] = useState<Mode>(() => (hasStoredMultiplayerIdentity() ? 'multiplayer' : 'home'))
   const [joinCode, setJoinCode] = useState<string | null>(null)
+  const lastMatch = mode === 'home' || mode === 'lastMatch' ? loadLastMatch() : null
 
   return (
     <>
-      <AppHeader />
+      <AppHeader>
+        {mode === 'home' && (
+          <HomeHeaderActions
+            hasLastMatch={lastMatch !== null}
+            nickname={getStoredNickname()}
+            onOpenLastMatch={() => setMode('lastMatch')}
+          />
+        )}
+      </AppHeader>
+      {mode === 'lastMatch' && lastMatch && <SummaryScreen summary={lastMatch} onPlayAgain={() => setMode('single')} />}
       {mode === 'home' && (
         <HomeScreen
           onPlaySingle={() => setMode('single')}

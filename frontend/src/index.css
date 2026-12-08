@@ -25,6 +25,7 @@
   --bg-overlay: rgba(10, 14, 21, 0.82);
   --bg-overlay-strong: rgba(10, 14, 21, 0.96);
   --input-bg: rgba(5, 7, 11, 0.6);
+  --backdrop: rgba(5, 7, 11, 0.75);
   --shadow-color: rgba(0, 0, 0, 0.6);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 
