@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 interface Props {
   label: string
   value: ReactNode
+  accent?: boolean
 }
 
-export default function StatTile({ label, value }: Props) {
+export default function StatTile({ label, value, accent = false }: Props) {
   return (
     <div className="stat-tile">
       <span className="stat-tile-label">{label}</span>
-      <span className="stat-tile-value">{value}</span>
+      <span className={accent ? 'stat-tile-value stat-tile-value-accent' : 'stat-tile-value'}>{value}</span>
     </div>
   )
 }
