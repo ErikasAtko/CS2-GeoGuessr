@@ -36,6 +36,11 @@ export default function MinimapGuesser({ minimapUrl, guess, actual, extraGuesses
           style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, background: g.color }}
         />
       ))}
+      {guess && actual && (
+        <svg className="guess-line" viewBox="0 0 100 100" aria-hidden="true">
+          <line x1={guess.x * 100} y1={guess.y * 100} x2={actual.x * 100} y2={actual.y * 100} />
+        </svg>
+      )}
       {guess && !crosshair && (
         <div className="pin pin-guess" style={{ left: `${guess.x * 100}%`, top: `${guess.y * 100}%` }} />
       )}
