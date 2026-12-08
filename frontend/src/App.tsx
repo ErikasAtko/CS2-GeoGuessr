@@ -12,13 +12,18 @@ import RoundStats from './components/RoundStats'
 import SummaryScreen from './components/SummaryScreen'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { getStoredNickname, hasStoredMultiplayerIdentity } from './multiplayer/useMultiplayer'
-import { loadLastMatch, type FinishedMatch } from './lastMatch'
+import { loadLastMatch } from './lastMatch'
+import type { GameSummaryDto } from './types'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
 
 interface SinglePlayerAppProps {
-  initialMatch: FinishedMatch | null
+  initialMatch: GameSummaryDto | null
   onBackToModes: () => void
+}
+
+function playedMapCode({ rounds }: GameSummaryDto): string | null | undefined {
+  return rounds.every((round) => round.mapCode === rounds[0].mapCode) ? rounds[0].mapCode : null
 }
 
 function SinglePlayerApp({ initialMatch, onBackToModes }: SinglePlayerAppProps) {
@@ -26,16 +31,17 @@ function SinglePlayerApp({ initialMatch, onBackToModes }: SinglePlayerAppProps) 
   const [lastMatch, setLastMatch] = useState(initialMatch)
   const { screen, round, guess, result } = game
 
-  const shownMatch = screen === 'start' ? lastMatch : screen === 'summary' ? game.finishedMatch : null
+  const shownMatch = screen === 'start' ? lastMatch : screen === 'summary' ? game.summary : null
+  const shownMapCode = screen === 'start' && lastMatch ? playedMapCode(lastMatch) : game.mapCode
 
   const changeMap = () => {
     setLastMatch(null)
     game.backToStart()
   }
 
-  const playAgain = (match: FinishedMatch) => {
-    if (match.mapName === null) changeMap()
-    else game.start(match.mapCode ?? undefined)
+  const playAgain = () => {
+    if (shownMapCode === undefined) changeMap()
+    else game.start(shownMapCode ?? undefined)
   }
 
   return (
@@ -47,7 +53,7 @@ function SinglePlayerApp({ initialMatch, onBackToModes }: SinglePlayerAppProps) 
           )}
           {screen === 'playing' && (
             <RoundStats
-              mapName={game.roundMapName}
+              mapName={round ? game.mapNameOf(round.mapCode) : ''}
               roundNumber={game.roundIndex + 1}
               totalRounds={game.totalRounds}
               score={game.totalScore}
@@ -71,7 +77,13 @@ function SinglePlayerApp({ initialMatch, onBackToModes }: SinglePlayerAppProps) 
         />
       )}
       {shownMatch && (
-        <SummaryScreen match={shownMatch} onPlayAgain={() => playAgain(shownMatch)} onChangeMap={changeMap} />
+        <SummaryScreen
+          summary={shownMatch}
+          mapCode={shownMapCode}
+          mapNameOf={game.mapNameOf}
+          onPlayAgain={playAgain}
+          onChangeMap={changeMap}
+        />
       )}
     </>
   )
