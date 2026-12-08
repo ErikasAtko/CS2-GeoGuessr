@@ -27,10 +27,7 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
     game.backToStart()
   }
 
-  const playAgain = (choice: MapChoice) => {
-    if (choice.kind === 'unknown') changeMap()
-    else game.start(choice.kind === 'map' ? choice.code : undefined)
-  }
+  const playAgain = (choice: MapChoice) => game.start(choice.kind === 'map' ? choice.code : undefined)
 
   return (
     <>

@@ -84,15 +84,25 @@ describe('singleplayer, from the home screen to the summary', () => {
     expect(new URL(String(newGame[0])).searchParams.get('map')).toBe('de_mirage')
   })
 
-  it('sends "Play again" on an old match without a known map to the map choice', async () => {
+  it('does not offer a last match saved in an older format', () => {
     backend()
-    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary }))
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify(summary))
+    render(<App />)
+
+    expect(screen.getByRole('button', { name: 'Last match' })).toHaveProperty('disabled', true)
+  })
+
+  it('plays an "Any map" game again without a map', async () => {
+    const fetchMock = backend()
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary, mapChoice: { kind: 'any' } }))
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Last match' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Play again' }))
 
-    expect(await screen.findByRole('heading', { name: 'Pick a map' })).toBeTruthy()
+    await screen.findByText('1 / 2')
+    const newGame = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/games/new'))!
+    expect(new URL(String(newGame[0])).searchParams.has('map')).toBe(false)
   })
 
   it('goes back to the modes from the map choice and from the middle of a game', async () => {

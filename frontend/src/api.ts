@@ -1,6 +1,9 @@
-import type { GameDto, GameSummaryDto, GuessResultDto, MapDto, RoundDto, RoundGuessDto } from './types'
+import type { GameDto, GameSummaryDto, GuessResultDto, MapDto, RoundGuessDto } from './types'
 
 export const BASE_URL = 'http://localhost:5080'
+
+/** How many rounds a singleplayer game has. The screens that describe a game read it from here. */
+export const ROUNDS_PER_GAME = 5
 
 export function assetUrl(path: string) {
   return `${BASE_URL}${path}`
@@ -19,12 +22,7 @@ export function getMaps() {
   return request<MapDto[]>('/api/maps')
 }
 
-export function getRandomRound(mapCode?: string) {
-  const query = mapCode ? `?map=${encodeURIComponent(mapCode)}` : ''
-  return request<RoundDto>(`/api/rounds/random${query}`)
-}
-
-export function startGame(mapCode?: string, rounds = 5) {
+export function startGame(mapCode?: string, rounds = ROUNDS_PER_GAME) {
   const params = new URLSearchParams({ rounds: String(rounds) })
   if (mapCode) params.set('map', mapCode)
   return request<GameDto>(`/api/games/new?${params}`)

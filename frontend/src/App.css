@@ -1293,10 +1293,6 @@ button:disabled {
   gap: 28px;
 }
 
-.game-summary-top-no-map {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .game-summary-label {
   font-weight: 500;
   font-size: 15px;

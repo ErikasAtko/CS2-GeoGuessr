@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ROUNDS_PER_GAME } from '../api'
 import Button from './Button'
 
 interface Props {
@@ -9,7 +10,11 @@ const STEPS = [
   { title: 'Look', text: 'Study the screenshot - walls, signs, crates, anything that gives the spot away.' },
   { title: 'Click', text: 'Click the radar where you think the screenshot was taken.' },
   { title: 'Guess', text: 'Hit Guess to lock it in and see how close you were.' },
-  { title: 'Score', text: 'Up to 5,000 points per round, 5 rounds per game. The closer, the more points.' },
+  // No number of points here: the maximum is the backend's scoring setting, and the result screen shows it.
+  {
+    title: 'Score',
+    text: `${ROUNDS_PER_GAME} rounds per game. The closer your guess, the more points, and a spot-on guess scores the maximum.`,
+  },
 ]
 
 export default function HowToPlayDialog({ onClose }: Props) {

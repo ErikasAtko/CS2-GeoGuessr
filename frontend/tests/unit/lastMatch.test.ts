@@ -21,9 +21,18 @@ describe('last match storage', () => {
     expect(loadLastMatch()).toBeNull()
   })
 
-  it('reads an entry without a map choice as "unknown"', () => {
-    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary }))
+  it.each([
+    ['a summary saved without its map choice', { summary }],
+    ['a bare summary, without the match around it', summary],
+    [
+      'a summary from before rounds had a map',
+      { summary: summaryOf([summaryRound(1, { mapCode: '' })]), mapChoice: { kind: 'any' } },
+    ],
+    ['a summary with no rounds', { summary: summaryOf([]), mapChoice: { kind: 'any' } }],
+    ['null', null],
+  ])('treats %s as no last match', (_, saved) => {
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify(saved))
 
-    expect(loadLastMatch()?.mapChoice).toEqual({ kind: 'unknown' })
+    expect(loadLastMatch()).toBeNull()
   })
 })

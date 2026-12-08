@@ -81,14 +81,6 @@ describe('SummaryScreen', () => {
     expect(screen.getByAltText('Mirage radar')).toBeTruthy()
   })
 
-  it('leaves out the radar for a saved match from before the summary had map points', () => {
-    const old = summaryOf([summaryRound(1, { mapCode: '' })])
-    renderSummary(old, { kind: 'unknown' })
-
-    expect(screen.queryByAltText(/radar/)).toBeNull()
-    expect(screen.queryByText('Hover a round to show it on the map')).toBeNull()
-  })
-
   it('plays again or goes back to the map choice', () => {
     const props = renderSummary(summaryOf(rounds))
 
