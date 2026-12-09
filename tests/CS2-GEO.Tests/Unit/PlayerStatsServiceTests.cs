@@ -9,6 +9,8 @@ using NSubstitute;
 
 namespace CS2_GEO.Tests.Unit;
 
+// PlayerStatsService only joins the player, the two stats queries and the calculator. The queries are
+// stubbed, since their SQL is tested in PlayersApiTests; the calculator is the real one.
 public class PlayerStatsServiceTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

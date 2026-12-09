@@ -11,7 +11,7 @@ using CS2_GEO.Services;
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Metrics;
 
-// `dotnet run -- reset-password <email>` runs a developer command instead of the server (see ResetPasswordCommand).
+// "dotnet run -- reset-password <email>" runs a developer command instead of the server (see ResetPasswordCommand).
 // Its arguments are not configuration, so the builder doesn't get them.
 var isResetPassword = args is [ResetPasswordCommand.Name, ..];
 

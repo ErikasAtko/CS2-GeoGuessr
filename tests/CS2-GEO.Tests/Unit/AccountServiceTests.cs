@@ -11,6 +11,10 @@ using NSubstitute;
 
 namespace CS2_GEO.Tests.Unit;
 
+// AccountService with the in-memory store instead of the database. The session service, the
+// credentials rules and the password hasher are the real ones: they're fast and deterministic, so
+// replacing them would only tie the tests to how the service calls them. Stubs stand in where a
+// test needs something the real ones can't do on demand (a lost race, an outdated hash).
 public class AccountServiceTests
 {
     private const string Email = "ieva@example.com";

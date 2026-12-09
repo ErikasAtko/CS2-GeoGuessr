@@ -2,6 +2,7 @@ using CS2_GEO.Data.Entities;
 
 namespace CS2_GEO.Data.Repositories;
 
+/// <summary>What the services need from stored accounts, without saying where they are stored (Dependency Inversion).</summary>
 public interface IAccountRepository
 {
     /// <summary>The account with that <see cref="Account.NormalizedEmail"/>, with its <see cref="Account.Player"/> loaded.</summary>

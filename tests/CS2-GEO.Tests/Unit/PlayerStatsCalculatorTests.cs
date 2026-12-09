@@ -4,6 +4,8 @@ using CS2_GEO.Services;
 
 namespace CS2_GEO.Tests.Unit;
 
+// The statistics rules on their own: what counts as a win, how averages are weighted, how maps are
+// ranked. The inputs are the sums the database would return, so no database is needed.
 public class PlayerStatsCalculatorTests
 {
     private static readonly DateTime _start = new(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);

@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Tests.Unit;
 
+// The reset checked the way the player meets it: by logging in through the real AccountService
+// afterwards, against the same in-memory store.
 public class PasswordResetServiceTests
 {
     private const string Email = "ieva@example.com";

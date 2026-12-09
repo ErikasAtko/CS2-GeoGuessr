@@ -2,13 +2,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CS2_GEO.Dtos;
-using CS2_GEO.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CS2_GEO.Tests.Integration;
 
+// Registering, logging in and out, and what a session token can reach, through the real API and
+// PostgreSQL. The unique indexes, the status codes and the rate limit only exist here, not in the
+// unit tests. Password resets are in ResetPasswordCommandTests.
 public class AccountsApiTests(Cs2GeoApiFactory factory)
 {
     private const string Password = "hunter2-hunter2";
@@ -142,26 +143,6 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // There is no reset endpoint: a developer resets the password with the reset-password command, which
-    // calls this service. Afterwards the old password and every old token stop working.
-    [Fact]
-    public async Task PasswordReset_ByADeveloper_ReplacesThePasswordAndSignsOutEverywhere()
-    {
-        var username = UniqueUsername();
-        var oldSession = await RegisterSessionAsync(username);
-        const string newPassword = "a-new-password-1";
-
-        using (var scope = factory.Services.CreateScope())
-        {
-            var reset = scope.ServiceProvider.GetRequiredService<IPasswordResetService>();
-            Assert.Equal(PasswordResetResult.Reset, await reset.ResetAsync(EmailOf(username), newPassword, Cancellation));
-        }
-
-        Assert.Equal(HttpStatusCode.Unauthorized, (await GetMeAsync(oldSession.Token)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(EmailOf(username), Password)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await LoginAsync(EmailOf(username), newPassword)).StatusCode);
-    }
-
     [Fact]
     public async Task Me_WithoutToken_Returns401AskingForABearerToken()
     {
@@ -223,7 +204,7 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(session.Username, host.Nickname);
     }
 
-    // Before accounts, typing any name reclaimed that player; a registered name now needs its password.
+    // Before accounts, typing any name reclaimed that player; a registered name now needs the account's login.
     [Fact]
     public async Task GuestSession_WithARegisteredUsername_Returns409()
     {

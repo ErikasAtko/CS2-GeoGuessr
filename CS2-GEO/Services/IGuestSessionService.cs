@@ -6,7 +6,7 @@ public enum CreateGuestSessionError
 {
     InvalidNickname,
 
-    /// <summary>The nickname is a registered account's username, which only its password can sign in to.</summary>
+    /// <summary>The nickname is a registered account's username, which only that account's owner can play under.</summary>
     NicknameTaken,
 }
 
