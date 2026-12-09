@@ -17,12 +17,7 @@ function loadStoredIdentity(): GuestSessionDto | null {
   return raw ? (JSON.parse(raw) as GuestSessionDto) : null
 }
 
-// Whether a refresh should land back in the multiplayer tab at all: App.tsx's mode toggle has no
-// memory of its own, so it asks this instead of reimplementing the storage key.
-export function hasStoredMultiplayerIdentity(): boolean {
-  return loadStoredIdentity() !== null
-}
-
+// For the home screen's header: the nickname this tab plays multiplayer under, if it has one yet.
 export function getStoredNickname(): string | null {
   return loadStoredIdentity()?.nickname ?? null
 }

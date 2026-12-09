@@ -38,7 +38,13 @@ export default function LobbyScreen({
             if (nickname.trim()) onIdentify(nickname.trim())
           }}
         >
-          <input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Nickname" maxLength={32} />
+          <input
+            aria-label="Nickname"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="Nickname"
+            maxLength={32}
+          />
           <button type="submit">Continue</button>
         </form>
         {error && <p className="error-text">{error}</p>}
@@ -57,7 +63,13 @@ export default function LobbyScreen({
             if (joinCode.trim()) onJoinLobby(joinCode.trim().toUpperCase())
           }}
         >
-          <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Join code" maxLength={6} />
+          <input
+            aria-label="Join code"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="Join code"
+            maxLength={6}
+          />
           <button type="submit">Join lobby</button>
         </form>
         {error && <p className="error-text">{error}</p>}

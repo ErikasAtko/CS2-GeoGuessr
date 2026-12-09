@@ -1,42 +1,55 @@
 using System.Diagnostics.Metrics;
 using CS2_GEO.Data;
 using CS2_GEO.Data.Entities;
-using Microsoft.EntityFrameworkCore;
+using CS2_GEO.Hubs;
 
 namespace CS2_GEO.Observability;
 
 /// <summary>
 /// The app's own metrics (besides the HTTP ones OpenTelemetry's ASP.NET Core instrumentation already
-/// emits): how many lobbies and matches are currently live, read straight from the database on every
-/// metrics scrape. Not updated from an in-memory counter: a counter touched only where
-/// lobbies/matches start and finish would lose track of anything already in progress before the app
-/// last restarted, or of a player resuming into an existing match instead of starting a fresh one
-/// (see "resume session on reload") - the database is the only place that's always accurate.
+/// emits): how many lobbies and matches are live right now, worked out fresh on every metrics scrape.
+/// <para>
+/// "Live" means someone is connected to it. The database alone can't answer that: a lobby only becomes
+/// <see cref="LobbyStatus.Finished"/> when its match finishes, so a lobby everyone closed the tab on, or a
+/// match abandoned halfway, would stay "active" forever and the gauges would only ever go up. So the
+/// lobbies come from <see cref="ConnectionRegistry"/> (who is connected to which lobby), and the database
+/// says which of those are still unfinished. Nothing is counted up and down by hand, so a restart or a
+/// player resuming into an existing match can't make the numbers drift: after a restart every client
+/// reconnects and rejoins its lobby, and the gauges follow.
+/// </para>
 /// </summary>
 public class GameMetrics
 {
     public const string MeterName = "CS2Geo";
 
-    public GameMetrics(IMeterFactory meterFactory, IServiceScopeFactory scopeFactory)
+    public GameMetrics(IMeterFactory meterFactory, IServiceScopeFactory scopeFactory, ConnectionRegistry connections)
     {
         var meter = meterFactory.Create(MeterName);
         meter.CreateObservableGauge(
             "cs2geo.lobbies.active",
-            () => Count(scopeFactory, db => db.Lobbies.CountAsync(l => l.Status != LobbyStatus.Finished)),
-            description: "Lobbies that have been created but have not finished.");
+            () => Count(scopeFactory, connections, (db, lobbyIds) =>
+                db.Lobbies.Count(l => lobbyIds.Contains(l.Id) && l.Status != LobbyStatus.Finished)),
+            description: "Unfinished lobbies with at least one player connected.");
         meter.CreateObservableGauge(
             "cs2geo.matches.active",
-            () => Count(scopeFactory, db => db.Matches.CountAsync(m => m.Status == MatchStatus.InProgress)),
-            description: "Matches currently in progress.");
+            () => Count(scopeFactory, connections, (db, lobbyIds) =>
+                db.Matches.Count(m => lobbyIds.Contains(m.LobbyId) && m.Status == MatchStatus.InProgress)),
+            description: "Matches in progress with at least one player connected.");
     }
 
     // The observable-instrument callback is synchronous (it's invoked from the metrics collection
-    // pipeline, not from request code), so a dedicated scope's DbContext is queried and blocked on
-    // here rather than threaded through as async.
-    private static int Count(IServiceScopeFactory scopeFactory, Func<GameDbContext, Task<int>> query)
+    // pipeline, not from request code), so it uses EF's synchronous Count instead of blocking on
+    // CountAsync. It runs once per scrape, outside any request.
+    private static int Count(
+        IServiceScopeFactory scopeFactory,
+        ConnectionRegistry connections,
+        Func<GameDbContext, List<int>, int> query)
     {
+        var lobbyIds = connections.ConnectedLobbies().ToList();
+        if (lobbyIds.Count == 0)
+            return 0;
+
         using var scope = scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
-        return query(db).GetAwaiter().GetResult();
+        return query(scope.ServiceProvider.GetRequiredService<GameDbContext>(), lobbyIds);
     }
 }

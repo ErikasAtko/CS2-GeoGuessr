@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { assetUrl } from '../api'
+import { assetUrl, ROUNDS_PER_GAME } from '../api'
 import type { MapDto } from '../types'
 import Button from './Button'
 import MapTile from './MapTile'
@@ -36,7 +36,7 @@ export default function StartScreen({ maps, onStart }: Props) {
           <h1>Pick a map</h1>
         </div>
         <p className="map-select-note">
-          {maps.length} {maps.length === 1 ? 'map' : 'maps'} live · more coming in Beta
+          {maps.length} {maps.length === 1 ? 'map' : 'maps'} live · more coming soon
         </p>
       </div>
 
@@ -88,7 +88,9 @@ export default function StartScreen({ maps, onStart }: Props) {
       <Panel className="map-select-bar">
         <div>
           <p className="map-select-label">Selected</p>
-          <p className="map-select-choice">{selectedName ? `${selectedName} · 5 rounds` : 'No map selected'}</p>
+          <p className="map-select-choice">
+            {selectedName ? `${selectedName} · ${ROUNDS_PER_GAME} rounds` : 'No map selected'}
+          </p>
         </div>
         <Button
           className="map-select-start"

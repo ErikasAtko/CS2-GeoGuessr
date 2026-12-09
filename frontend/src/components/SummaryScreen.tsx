@@ -25,8 +25,7 @@ const BACKGROUNDS = new Map([
 ])
 
 function choiceName(choice: MapChoice, mapNameOf: (mapCode: string) => string) {
-  if (choice.kind === 'map') return mapNameOf(choice.code)
-  return choice.kind === 'any' ? 'Any map' : ''
+  return choice.kind === 'map' ? mapNameOf(choice.code) : 'Any map'
 }
 
 function backgroundOf(choice: MapChoice) {
@@ -37,17 +36,16 @@ export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAga
   const [highlightedRound, setHighlightedRound] = useState<number | null>(null)
 
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
-  const hasMap = rounds.every((round) => round.mapCode)
   const bestScore = Math.max(...rounds.map((round) => round.score))
   const closestDistance = Math.min(...rounds.map((round) => round.distanceUnits))
   const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
-  const label = ['Game over', choiceName(mapChoice, mapNameOf), `${rounds.length} rounds`].filter(Boolean).join(' · ')
+  const label = ['Game over', choiceName(mapChoice, mapNameOf), `${rounds.length} rounds`].join(' · ')
 
   return (
     <main className="game-summary">
       <img className="game-summary-backdrop" src={backgroundOf(mapChoice)} alt="" />
 
-      <div className={hasMap ? 'game-summary-top' : 'game-summary-top game-summary-top-no-map'}>
+      <div className="game-summary-top">
         <div>
           <p className="game-summary-label">{label}</p>
           <h1 className="game-summary-score">
@@ -74,12 +72,12 @@ export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAga
             </Button>
           </div>
         </div>
-        {hasMap && <SummaryMap rounds={rounds} mapNameOf={mapNameOf} highlightedRound={highlightedRound} />}
+        <SummaryMap rounds={rounds} mapNameOf={mapNameOf} highlightedRound={highlightedRound} />
       </div>
 
       <div className="game-summary-rounds-heading">
         <h2>Your rounds, best to worst</h2>
-        {hasMap && <p>Hover a round to show it on the map</p>}
+        <p>Hover a round to show it on the map</p>
       </div>
       <div className="game-summary-rounds">
         {rounds.map((round) => (
@@ -87,7 +85,7 @@ export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAga
             key={round.roundNumber}
             round={round}
             mapName={hasSeveralMaps ? mapNameOf(round.mapCode) : undefined}
-            onHighlight={hasMap ? setHighlightedRound : undefined}
+            onHighlight={setHighlightedRound}
           />
         ))}
       </div>

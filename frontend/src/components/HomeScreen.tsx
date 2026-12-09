@@ -2,6 +2,7 @@ import { useState } from 'react'
 import singleplayerImage from '../assets/design/modes/singleplayer.jpg'
 import multiplayerImage from '../assets/design/modes/multiplayer.jpg'
 import dailyImage from '../assets/design/modes/daily.jpg'
+import { ROUNDS_PER_GAME } from '../api'
 import Button from './Button'
 import Tag from './Tag'
 
@@ -26,10 +27,10 @@ const MODES: GameMode[] = [
   {
     id: 'single',
     title: 'Singleplayer',
-    description: 'Five rounds on one map. Beat your own best score.',
+    description: `${ROUNDS_PER_GAME} rounds on one map. Beat your own best score.`,
     image: singleplayerImage,
     tag: 'Solo',
-    chips: ['5 rounds', 'Pick a map'],
+    chips: [`${ROUNDS_PER_GAME} rounds`, 'Pick a map'],
     action: 'Play',
     available: true,
   },

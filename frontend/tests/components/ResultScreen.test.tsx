@@ -1,0 +1,58 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import ResultScreen from '../../src/components/ResultScreen'
+import { dust2, gameOn, guessResult } from '../helpers'
+
+describe('ResultScreen', () => {
+  const round = gameOn(dust2, 1).rounds[0]
+
+  function renderResult(overrides: Partial<Parameters<typeof ResultScreen>[0]> = {}) {
+    const props = {
+      round,
+      guess: { x: 0.4, y: 0.4 },
+      result: guessResult(3456, { distanceUnits: 210.7, tier: 'Good' }),
+      roundNumber: 2,
+      totalRounds: 5,
+      totalScore: 7890,
+      nextLabel: 'Next round',
+      onNext: vi.fn(),
+      onQuit: vi.fn(),
+      ...overrides,
+    }
+    render(<ResultScreen {...props} />)
+    return props
+  }
+
+  it("shows the round's score, tier and distance", () => {
+    renderResult()
+
+    expect(screen.getByRole('heading', { name: '3,456' })).toBeTruthy()
+    expect(screen.getByText('Good')).toBeTruthy()
+    expect(screen.getByText('211 units away')).toBeTruthy()
+  })
+
+  it("shows the running total out of the game's maximum, using the backend's max score", () => {
+    renderResult({ result: guessResult(800, { maxScore: 1000 }), totalRounds: 3, totalScore: 1500 })
+
+    expect(screen.getByText('/ 3,000')).toBeTruthy()
+    expect(screen.getByText('1,500', { exact: false })).toBeTruthy()
+    expect(screen.getByText('2 / 3')).toBeTruthy()
+  })
+
+  it('shows both the guess and the real spot on the radar', () => {
+    renderResult()
+
+    expect(screen.getByText('Real spot')).toBeTruthy()
+    expect(screen.getByText('Your guess')).toBeTruthy()
+  })
+
+  it('moves on with Next and leaves with Quit', () => {
+    const props = renderResult({ nextLabel: 'See summary' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'See summary' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Quit' }))
+
+    expect(props.onNext).toHaveBeenCalledOnce()
+    expect(props.onQuit).toHaveBeenCalledOnce()
+  })
+})

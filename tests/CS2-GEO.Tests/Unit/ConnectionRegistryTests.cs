@@ -39,6 +39,18 @@ public class ConnectionRegistryTests
         Assert.Equal((3, 9), _registry.Remove("a"));
     }
 
+    [Fact]
+    public void ConnectedLobbies_CountsEachLobbyOnceAndForgetsItWhenTheLastConnectionDrops()
+    {
+        _registry.Add("a", lobbyId: 1, playerId: 7);
+        _registry.Add("b", lobbyId: 1, playerId: 8);
+        _registry.Add("c", lobbyId: 2, playerId: 9);
+        Assert.Equal([1, 2], _registry.ConnectedLobbies().Order());
+
+        _registry.Remove("c");
+        Assert.Equal([1], _registry.ConnectedLobbies());
+    }
+
     // OnDisconnectedAsync runs for every connection, including ones that never joined a lobby.
     [Fact]
     public void Remove_ConnectionThatNeverJoinedALobby_ReturnsNull()

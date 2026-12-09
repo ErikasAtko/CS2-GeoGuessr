@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import AppHeader from '../components/AppHeader'
+import HeaderBackButton from '../components/HeaderBackButton'
 import { useMultiplayer } from './useMultiplayer'
 import LobbyScreen from './LobbyScreen'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
@@ -6,9 +8,10 @@ import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
 
 interface Props {
   joinCode: string | null
+  onBackToModes: () => void
 }
 
-export default function MultiplayerApp({ joinCode }: Props) {
+export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
   const mp = useMultiplayer()
   const joinAttempted = useRef(false)
   const { identity, lobby, joinLobbyAction } = mp
@@ -19,8 +22,13 @@ export default function MultiplayerApp({ joinCode }: Props) {
     joinLobbyAction(joinCode)
   }, [joinCode, identity, lobby, joinLobbyAction])
 
+  // Not while a round is being played: leaving then would only be a misclick away. The lobby stays
+  // joined on the server, so coming back to multiplayer resumes it (see useMultiplayer).
+  const canLeave = mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished'
+
   return (
     <>
+      <AppHeader>{canLeave && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}</AppHeader>
       {(mp.screen === 'nickname' || mp.screen === 'lobby') && (
         <LobbyScreen
           hasIdentity={!!mp.identity}

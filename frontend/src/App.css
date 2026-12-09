@@ -1293,10 +1293,6 @@ button:disabled {
   gap: 28px;
 }
 
-.game-summary-top-no-map {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .game-summary-label {
   font-weight: 500;
   font-size: 15px;
@@ -1587,4 +1583,28 @@ button:disabled {
   .game-summary-stats .stat-tile-value {
     font-size: 22px;
   }
+}
+
+/* A failed request (see ErrorBanner): floats above whichever screen is showing, so the player can see
+   that the click did something and retry without losing what is on screen. */
+.error-banner {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--bg-overlay-strong);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+.error-banner p {
+  color: var(--text);
 }
