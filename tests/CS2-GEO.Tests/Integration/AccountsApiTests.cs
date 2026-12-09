@@ -1,9 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using CS2_GEO.Auth;
 using CS2_GEO.Dtos;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Tests.Integration;
 
@@ -216,19 +217,33 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
-    // Its own app instance with a low limit: the shared one raises the limit so the suite can register freely.
+    // One machine trying passwords: every attempt comes from the same address (see TestClientAddresses),
+    // against the real limit. Not a second app instance with a lower limit: disposing one took the shared
+    // CS2Geo meter down with it, and the metrics tests running after it found no game metrics at all.
     [Fact]
-    public async Task Login_MoreAttemptsThanTheLimit_Returns429()
+    public async Task Login_MoreAttemptsThanTheLimit_Returns429ForThatAddressOnly()
     {
-        await using var limited = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
-            config.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimiting:Auth:PermitLimit"] = "2" })));
-        var http = limited.CreateClient();
+        var limit = factory.Services.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value.PermitLimit;
+        var address = TestClientAddresses.Next().ToString();
 
         var statuses = new List<HttpStatusCode>();
-        for (var i = 0; i < 3; i++)
-            statuses.Add((await http.PostAsJsonAsync("/api/accounts/login", new { email = "nobody@example.com", password = Password }, Cancellation)).StatusCode);
+        for (var i = 0; i <= limit; i++)
+            statuses.Add((await LoginFromAsync(address)).StatusCode);
 
-        Assert.Equal([HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests], statuses);
+        Assert.All(statuses[..limit], status => Assert.Equal(HttpStatusCode.Unauthorized, status));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statuses[limit]);
+        // Another machine isn't held back by this one.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await LoginFromAsync(TestClientAddresses.Next().ToString())).StatusCode);
+    }
+
+    private Task<HttpResponseMessage> LoginFromAsync(string address)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/accounts/login")
+        {
+            Content = JsonContent.Create(new { email = "nobody@example.com", password = Password }),
+        };
+        request.Headers.Add(TestClientAddresses.Header, address);
+        return factory.CreateClient().SendAsync(request, Cancellation);
     }
 
     private static void AssertExactlyOneCreated(HttpResponseMessage[] responses)
