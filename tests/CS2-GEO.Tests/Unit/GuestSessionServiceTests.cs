@@ -1,5 +1,8 @@
+using CS2_GEO.Auth;
+using CS2_GEO.Data.Entities;
 using CS2_GEO.Services;
 using CS2_GEO.Tests.Unit.Fakes;
+using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Tests.Unit;
 
@@ -7,7 +10,15 @@ public class GuestSessionServiceTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private readonly GuestSessionService _service = new(new InMemoryGuestSessionRepository());
+    private readonly InMemoryPlayerStore _store = new();
+    private readonly GuestSessionService _service;
+
+    public GuestSessionServiceTests()
+    {
+        var time = new ManualTimeProvider();
+        var sessions = new SessionService(_store, new SessionTokenService(), Options.Create(new PlayerSessionOptions()), time);
+        _service = new GuestSessionService(_store, _store, sessions, time);
+    }
 
     [Fact]
     public async Task Create_NicknameWithSurroundingSpaces_IsTrimmed()
@@ -52,18 +63,29 @@ public class GuestSessionServiceTests
     }
 
     [Fact]
-    public async Task ResolvePlayerId_TokenFromCreate_ReturnsThatPlayer()
+    public async Task Create_SameNicknameDifferentCase_ReconnectsToTheSameGuest()
     {
-        var created = await _service.CreateAsync("Ieva", Cancellation);
+        var first = await _service.CreateAsync("Ieva", Cancellation);
 
-        var playerId = await _service.ResolvePlayerIdAsync(created.Session!.Token, Cancellation);
+        var second = await _service.CreateAsync("IEVA", Cancellation);
 
-        Assert.Equal(created.Session.PlayerId, playerId);
+        Assert.Equal(first.Session!.PlayerId, second.Session!.PlayerId);
+        Assert.Equal("Ieva", second.Session.Nickname);
     }
 
-    [Fact]
-    public async Task ResolvePlayerId_UnknownToken_ReturnsNull()
+    // A guest must not be able to take a registered player's name, in any case, and pass for them.
+    [Theory]
+    [InlineData("Ieva")]
+    [InlineData("ieva")]
+    public async Task Create_NicknameOfARegisteredAccount_ReturnsNicknameTaken(string nickname)
     {
-        Assert.Null(await _service.ResolvePlayerIdAsync("not-a-real-token", Cancellation));
+        await _store.AddAsync(
+            new Account { Username = "Ieva", NormalizedUsername = AccountRules.NormalizeUsername("Ieva"), Player = new Player { Nickname = "Ieva" } },
+            Cancellation);
+
+        var result = await _service.CreateAsync(nickname, Cancellation);
+
+        Assert.Equal(CreateGuestSessionError.NicknameTaken, result.Error);
+        Assert.Empty(_store.Sessions);
     }
 }

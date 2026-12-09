@@ -1,3 +1,5 @@
+using CS2_GEO.Auth;
+using CS2_GEO.Cli;
 using CS2_GEO.Data;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Endpoints;
@@ -9,7 +11,11 @@ using CS2_GEO.Services;
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Metrics;
 
-var builder = WebApplication.CreateBuilder(args);
+// `dotnet run -- reset-password <email>` runs a developer command instead of the server (see ResetPasswordCommand).
+// Its arguments are not configuration, so the builder doesn't get them.
+var isResetPassword = args is [ResetPasswordCommand.Name, ..];
+
+var builder = WebApplication.CreateBuilder(isResetPassword ? [] : args);
 
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true)
@@ -45,14 +51,25 @@ builder.Services.AddSingleton<IGameScorer, GameScorer>();
 builder.Services.AddScoped(typeof(QueryRepository<>));
 builder.Services.AddScoped<IMapRepository, MapRepository>();
 builder.Services.AddScoped<ILocationRepository, LocationRepository>();
-builder.Services.AddScoped<IGuestSessionRepository, GuestSessionRepository>();
+builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
+builder.Services.AddScoped<IPlayerSessionRepository, PlayerSessionRepository>();
+builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<ILobbyRepository, LobbyRepository>();
 builder.Services.AddScoped<IMatchRepository, MatchRepository>();
+builder.Services.AddScoped<IPlayerStatsRepository, PlayerStatsRepository>();
 
 builder.Services.AddScoped<IMapsService, MapsService>();
 builder.Services.AddScoped<IGamesService, GamesService>();
 builder.Services.AddScoped<IRoundsService, RoundsService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IGuestSessionService, GuestSessionService>();
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+builder.Services.AddSingleton<IPlayerStatsCalculator, PlayerStatsCalculator>();
+builder.Services.AddScoped<IPlayerStatsService, PlayerStatsService>();
+
+// Who's calling: a session token (guest or account) becomes the request's ClaimsPrincipal.
+builder.Services.AddSessionAuthentication(builder.Configuration);
 builder.Services.AddScoped<ILobbyService, LobbyService>();
 builder.Services.AddScoped<IMatchService, MatchService>();
 
@@ -74,6 +91,12 @@ builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
 
 var app = builder.Build();
 
+if (isResetPassword)
+{
+    Environment.ExitCode = await ResetPasswordCommand.RunAsync(app.Services, args[1..]);
+    return;
+}
+
 // Nothing else in the app depends on GameMetrics (its gauges are read straight from the
 // database, not updated from request code), so without this the DI container would never
 // construct it - and its observable instruments would never be registered at all.
@@ -84,6 +107,9 @@ await app.InitializeDatabaseAsync();
 app.UseExceptionHandler();
 app.UseCors("Frontend");
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapPrometheusScrapingEndpoint("/metrics");
@@ -92,6 +118,8 @@ app.MapMapsApi();
 app.MapRoundsApi();
 app.MapGamesApi();
 app.MapGuestSessionsApi();
+app.MapAccountsApi();
+app.MapPlayersApi();
 app.MapLobbiesApi();
 app.MapMatchesApi();
 app.MapHub<MultiplayerHub>("/hubs/multiplayer");

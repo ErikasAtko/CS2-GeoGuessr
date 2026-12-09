@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CS2_GEO.Auth;
 using CS2_GEO.Dtos;
 using CS2_GEO.Services;
 
@@ -7,16 +9,13 @@ public static class MatchesApi
 {
     public static void MapMatchesApi(this WebApplication app)
     {
-        var group = app.MapGroup("/api/matches");
+        // Every match action is done as a player, guest or registered: no session token, 401.
+        var group = app.MapGroup("/api/matches").RequireAuthorization();
 
         // POST /api/matches/start - the lobby host starts the match: picks the shared rounds and broadcasts round 1 to everyone
-        group.MapPost("/start", async (StartMatchRequestDto request, HttpRequest http, IMatchService matchService, IGuestSessionService sessions, CancellationToken cancellationToken) =>
+        group.MapPost("/start", async (StartMatchRequestDto request, ClaimsPrincipal user, IMatchService matchService, CancellationToken cancellationToken) =>
         {
-            var playerId = await GuestAuth.ResolvePlayerIdAsync(http, sessions, cancellationToken);
-            if (playerId is null)
-                return Results.Unauthorized();
-
-            var result = await matchService.StartAsync(request.JoinCode, playerId.Value, cancellationToken);
+            var result = await matchService.StartAsync(request.JoinCode, user.GetPlayerId(), cancellationToken);
             return result.Error switch
             {
                 StartMatchError.LobbyNotFound => Results.NotFound("Lobby not found"),
@@ -29,13 +28,9 @@ public static class MatchesApi
 
         // POST /api/matches/{matchId}/guess - scores the caller's guess for whichever round is still open; once everyone in
         // the match has guessed, the result (and the next round, or final standings) goes out over the hub, not in this response
-        group.MapPost("/{matchId:int}/guess", async (int matchId, SubmitGuessRequestDto request, HttpRequest http, IMatchService matchService, IGuestSessionService sessions, CancellationToken cancellationToken) =>
+        group.MapPost("/{matchId:int}/guess", async (int matchId, SubmitGuessRequestDto request, ClaimsPrincipal user, IMatchService matchService, CancellationToken cancellationToken) =>
         {
-            var playerId = await GuestAuth.ResolvePlayerIdAsync(http, sessions, cancellationToken);
-            if (playerId is null)
-                return Results.Unauthorized();
-
-            var result = await matchService.SubmitGuessAsync(matchId, playerId.Value, request.RoundNumber, request.X, request.Y, cancellationToken);
+            var result = await matchService.SubmitGuessAsync(matchId, user.GetPlayerId(), request.RoundNumber, request.X, request.Y, cancellationToken);
             return result.Error switch
             {
                 SubmitGuessError.MatchNotFound => Results.NotFound("Match not found"),
@@ -47,7 +42,6 @@ public static class MatchesApi
         });
     }
 
-    // Not Results.Forbid(): that hands off to the authentication middleware, which this app doesn't
-    // register (guests are identified by a header token instead), so it throws and returns a 500.
+    // Not Results.Forbid(): that answers with an empty 403, and the client should see why it was refused.
     private static IResult Forbidden(string message) => Results.Json(message, statusCode: StatusCodes.Status403Forbidden);
 }

@@ -52,6 +52,9 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // reach the tests as exceptions.
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "None",
+            // Every test request comes from the same (absent) IP address, so the real login rate limit
+            // would start refusing the suite's own registrations. AccountsApiTests checks the limit itself.
+            ["RateLimiting:Auth:PermitLimit"] = "100000",
         }));
 
     /// <summary>
