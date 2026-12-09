@@ -17,12 +17,12 @@ namespace CS2_GEO.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CS2_GEO.Data.Entities.GuestSession", b =>
+            modelBuilder.Entity("CS2_GEO.Data.Entities.Account", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -35,26 +35,55 @@ namespace CS2_GEO.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<string>("NormalizedUsername")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("normalized_username");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
                     b.Property<int>("PlayerId")
                         .HasColumnType("integer")
                         .HasColumnName("player_id");
 
-                    b.Property<string>("Token")
+                    b.Property<string>("Username")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("token");
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("username");
 
                     b.HasKey("Id")
-                        .HasName("pk_guest_sessions");
+                        .HasName("pk_accounts");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_normalized_email");
+
+                    b.HasIndex("NormalizedUsername")
+                        .IsUnique()
+                        .HasDatabaseName("ix_accounts_normalized_username");
 
                     b.HasIndex("PlayerId")
-                        .HasDatabaseName("ix_guest_sessions_player_id");
-
-                    b.HasIndex("Token")
                         .IsUnique()
-                        .HasDatabaseName("ix_guest_sessions_token");
+                        .HasDatabaseName("ix_accounts_player_id");
 
-                    b.ToTable("guest_sessions", (string)null);
+                    b.ToTable("accounts", (string)null);
                 });
 
             modelBuilder.Entity("CS2_GEO.Data.Entities.Lobby", b =>
@@ -398,14 +427,54 @@ namespace CS2_GEO.Migrations
                     b.ToTable("player_guesses", (string)null);
                 });
 
-            modelBuilder.Entity("CS2_GEO.Data.Entities.GuestSession", b =>
+            modelBuilder.Entity("CS2_GEO.Data.Entities.PlayerSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_player_sessions");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_player_sessions_player_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_player_sessions_token_hash");
+
+                    b.ToTable("player_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("CS2_GEO.Data.Entities.Account", b =>
                 {
                     b.HasOne("CS2_GEO.Data.Entities.Player", "Player")
-                        .WithMany()
-                        .HasForeignKey("PlayerId")
+                        .WithOne("Account")
+                        .HasForeignKey("CS2_GEO.Data.Entities.Account", "PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_guest_sessions_players_player_id");
+                        .HasConstraintName("fk_accounts_players_player_id");
 
                     b.Navigation("Player");
                 });
@@ -530,6 +599,18 @@ namespace CS2_GEO.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("CS2_GEO.Data.Entities.PlayerSession", b =>
+                {
+                    b.HasOne("CS2_GEO.Data.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_sessions_players_player_id");
+
+                    b.Navigation("Player");
+                });
+
             modelBuilder.Entity("CS2_GEO.Data.Entities.Lobby", b =>
                 {
                     b.Navigation("Members");
@@ -550,6 +631,11 @@ namespace CS2_GEO.Migrations
             modelBuilder.Entity("CS2_GEO.Data.Entities.MatchRound", b =>
                 {
                     b.Navigation("Guesses");
+                });
+
+            modelBuilder.Entity("CS2_GEO.Data.Entities.Player", b =>
+                {
+                    b.Navigation("Account");
                 });
 #pragma warning restore 612, 618
         }

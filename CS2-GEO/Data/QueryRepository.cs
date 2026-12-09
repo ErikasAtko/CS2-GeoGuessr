@@ -33,5 +33,9 @@ public class QueryRepository<TEntity>(GameDbContext db) where TEntity : class
 
     public void Add(TEntity entity) => db.Set<TEntity>().Add(entity);
 
+    /// <summary>Deletes every entity matching <paramref name="predicate"/> in one statement, without loading them first.</summary>
+    public Task<int> DeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken) =>
+        db.Set<TEntity>().Where(predicate).ExecuteDeleteAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

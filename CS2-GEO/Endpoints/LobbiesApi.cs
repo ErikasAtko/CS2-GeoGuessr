@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using CS2_GEO.Auth;
 using CS2_GEO.Dtos;
 using CS2_GEO.Services;
 
@@ -7,16 +9,13 @@ public static class LobbiesApi
 {
     public static void MapLobbiesApi(this WebApplication app)
     {
-        var group = app.MapGroup("/api/lobbies");
+        // Every lobby action is done as a player, guest or registered: no session token, 401.
+        var group = app.MapGroup("/api/lobbies").RequireAuthorization();
 
         // POST /api/lobbies - creates a lobby hosted by the caller, returning a join code to share with friends
-        group.MapPost("/", async (CreateLobbyRequestDto request, HttpRequest http, ILobbyService lobbyService, IGuestSessionService sessions, CancellationToken cancellationToken) =>
+        group.MapPost("/", async (CreateLobbyRequestDto request, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
         {
-            var playerId = await GuestAuth.ResolvePlayerIdAsync(http, sessions, cancellationToken);
-            if (playerId is null)
-                return Results.Unauthorized();
-
-            var result = await lobbyService.CreateAsync(playerId.Value, request.MapCode, request.RoundCount, cancellationToken);
+            var result = await lobbyService.CreateAsync(user.GetPlayerId(), request.MapCode, request.RoundCount, cancellationToken);
             return result.Error switch
             {
                 CreateLobbyError.TooFewRounds => Results.BadRequest("A lobby needs at least one round"),
@@ -25,13 +24,9 @@ public static class LobbiesApi
         });
 
         // POST /api/lobbies/{joinCode}/join - adds the caller to a waiting lobby, or 409s if it just filled up
-        group.MapPost("/{joinCode}/join", async (string joinCode, HttpRequest http, ILobbyService lobbyService, IGuestSessionService sessions, CancellationToken cancellationToken) =>
+        group.MapPost("/{joinCode}/join", async (string joinCode, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
         {
-            var playerId = await GuestAuth.ResolvePlayerIdAsync(http, sessions, cancellationToken);
-            if (playerId is null)
-                return Results.Unauthorized();
-
-            var result = await lobbyService.JoinAsync(joinCode, playerId.Value, cancellationToken);
+            var result = await lobbyService.JoinAsync(joinCode, user.GetPlayerId(), cancellationToken);
             return result.Error switch
             {
                 JoinLobbyError.NotFound => Results.NotFound("Lobby not found"),
@@ -41,14 +36,10 @@ public static class LobbiesApi
         });
 
         // GET /api/lobbies/current - resumes the caller into their active lobby (and its current match
-        // round, if one's running), since a reloaded page only has the guest token, not that state.
-        group.MapGet("/current", async (HttpRequest http, ILobbyService lobbyService, IMatchService matchService, IGuestSessionService sessions, CancellationToken cancellationToken) =>
+        // round, if one's running), since a reloaded page only has the session token, not that state.
+        group.MapGet("/current", async (ClaimsPrincipal user, ILobbyService lobbyService, IMatchService matchService, CancellationToken cancellationToken) =>
         {
-            var playerId = await GuestAuth.ResolvePlayerIdAsync(http, sessions, cancellationToken);
-            if (playerId is null)
-                return Results.Unauthorized();
-
-            var lobby = await lobbyService.GetCurrentAsync(playerId.Value, cancellationToken);
+            var lobby = await lobbyService.GetCurrentAsync(user.GetPlayerId(), cancellationToken);
             if (lobby is null)
                 return Results.NotFound();
 

@@ -1,20 +1,45 @@
-@host = http://localhost:5080
-
-GET {{host}}/api/maps
-###
-GET {{host}}/api/maps/de_mirage
-###
-GET {{host}}/api/rounds/random?map=de_mirage
-###
-GET {{host}}/api/games/new?map=de_dust2&rounds=5
-###
-POST {{host}}/api/games/summary
-Content-Type: application/json
-
-{
-  "guesses": [
-    { "locationId": 1, "x": 0.2, "y": 0.2 },
-    { "locationId": 2, "x": 0.5, "y": 0.5 }
-  ]
-}
-###
+@host = http://localhost:5080r
+r
+GET {{host}}/api/mapsr
+###r
+GET {{host}}/api/maps/de_mirager
+###r
+GET {{host}}/api/rounds/random?map=de_mirager
+###r
+GET {{host}}/api/games/new?map=de_dust2&rounds=5r
+###r
+POST {{host}}/api/games/summaryr
+Content-Type: application/jsonr
+r
+{r
+  "guesses": [r
+    { "locationId": 1, "x": 0.2, "y": 0.2 },r
+    { "locationId": 2, "x": 0.5, "y": 0.5 }r
+  ]r
+}r
+###r
+# Accounts: register or log in, then paste the returned token into @tokenr
+@token = paste-token-herer
+r
+POST {{host}}/api/accounts/register
+Content-Type: application/jsonr
+r
+{ "email": "s1mple@example.com", "username": "s1mple", "password": "hunter2-hunter2" }r
+###r
+POST {{host}}/api/accounts/loginr
+Content-Type: application/jsonr
+r
+{ "email": "s1mple@example.com", "password": "hunter2-hunter2" }r
+###r
+GET {{host}}/api/accounts/mer
+Authorization: Bearer {{token}}r
+###r
+POST {{host}}/api/accounts/logoutr
+Authorization: Bearer {{token}}r
+###r
+# Player statistics (finished multiplayer matches only)r
+GET {{host}}/api/players/1/statsr
+###r
+GET {{host}}/api/players/me/statsr
+Authorization: Bearer {{token}}r
+###r

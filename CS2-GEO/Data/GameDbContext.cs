@@ -1,3 +1,4 @@
+using CS2_GEO.Auth;
 using CS2_GEO.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     public DbSet<Location> Locations => Set<Location>();
 
     public DbSet<Player> Players => Set<Player>();
-    public DbSet<GuestSession> GuestSessions => Set<GuestSession>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<PlayerSession> PlayerSessions => Set<PlayerSession>();
     public DbSet<Lobby> Lobbies => Set<Lobby>();
     public DbSet<LobbyMembership> LobbyMemberships => Set<LobbyMembership>();
     public DbSet<Match> Matches => Set<Match>();
@@ -23,9 +25,28 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
             .HasIndex(m => m.Code)
             .IsUnique();
 
-        modelBuilder.Entity<GuestSession>()
-            .HasIndex(s => s.Token)
-            .IsUnique();
+        // One account per player, and the player row goes with it if it's ever deleted.
+        modelBuilder.Entity<Account>(account =>
+        {
+            account.HasOne(a => a.Player)
+                .WithOne(p => p.Account)
+                .HasForeignKey<Account>(a => a.PlayerId);
+
+            account.Property(a => a.Email).HasMaxLength(AccountRules.EmailMaxLength);
+            account.Property(a => a.NormalizedEmail).HasMaxLength(AccountRules.EmailMaxLength);
+            account.Property(a => a.Username).HasMaxLength(AccountRules.UsernameMaxLength);
+            account.Property(a => a.NormalizedUsername).HasMaxLength(AccountRules.UsernameMaxLength);
+
+            // Two concurrent registrations of the same email or name collide here instead of both succeeding.
+            account.HasIndex(a => a.NormalizedEmail).IsUnique().HasDatabaseName(Account.UniqueEmailIndex);
+            account.HasIndex(a => a.NormalizedUsername).IsUnique().HasDatabaseName(Account.UniqueUsernameIndex);
+        });
+
+        modelBuilder.Entity<PlayerSession>(session =>
+        {
+            session.Property(s => s.TokenHash).HasMaxLength(64); // hex SHA-256
+            session.HasIndex(s => s.TokenHash).IsUnique();
+        });
 
         modelBuilder.Entity<Lobby>()
             .HasIndex(l => l.JoinCode)

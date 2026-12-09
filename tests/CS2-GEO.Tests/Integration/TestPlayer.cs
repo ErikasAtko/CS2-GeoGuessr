@@ -35,7 +35,7 @@ public sealed class TestPlayer : IAsyncDisposable
     {
         var http = factory.CreateClient();
 
-        // Nicknames now reconnect to the same player (see GuestSessionRepository.CreateAsync), and
+        // Guest nicknames reconnect to the same player (see GuestSessionService.CreateAsync), and
         // the whole suite shares one database (Cs2GeoApiFactory), so two tests both asking for
         // "Alice" would otherwise land on the same player. The suffix keeps every call its own
         // player without touching what any test passes in or asserts on.

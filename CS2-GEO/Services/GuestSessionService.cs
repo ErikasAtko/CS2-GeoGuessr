@@ -1,31 +1,38 @@
-using System.Security.Cryptography;
+using CS2_GEO.Auth;
+using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 
 namespace CS2_GEO.Services;
 
-public class GuestSessionService(IGuestSessionRepository sessions) : IGuestSessionService
+public class GuestSessionService(
+    IPlayerRepository players,
+    IAccountRepository accounts,
+    ISessionService sessions,
+    TimeProvider time) : IGuestSessionService
 {
+    private const int NicknameMaxLength = 32;
+
     public async Task<CreateGuestSessionResult> CreateAsync(string nickname, CancellationToken cancellationToken)
     {
         // System.Text.Json doesn't enforce non-nullable reference types at runtime, so a missing
         // field in the request body still binds to null despite the parameter's compile-time type.
         nickname = nickname?.Trim() ?? "";
-        if (nickname.Length is < 1 or > 32)
+        if (nickname.Length is < 1 or > NicknameMaxLength)
             return new CreateGuestSessionResult(null, CreateGuestSessionError.InvalidNickname);
 
-        var token = GenerateToken();
-        var session = await sessions.CreateAsync(nickname, token, cancellationToken);
+        // Without this a guest could take a registered player's name and pass for them in a lobby.
+        if (await accounts.FindByNormalizedUsernameAsync(AccountRules.NormalizeUsername(nickname), cancellationToken) is not null)
+            return new CreateGuestSessionResult(null, CreateGuestSessionError.NicknameTaken);
 
-        return new CreateGuestSessionResult(new GuestSessionDto(session.PlayerId, session.Player.Nickname, token), null);
+        // No password behind a guest: typing a taken guest name reclaims that player outright, active
+        // game included. Case-insensitive so "Bob" and "bob" land on the same player instead of
+        // silently forking into two.
+        var player = await players.FindGuestByNicknameAsync(nickname, cancellationToken)
+            ?? new Player { Nickname = nickname, CreatedAt = time.GetUtcNow().UtcDateTime };
+
+        var session = await sessions.IssueAsync(player, cancellationToken);
+
+        return new CreateGuestSessionResult(new GuestSessionDto(player.Id, player.Nickname, session.Token), null);
     }
-
-    public async Task<int?> ResolvePlayerIdAsync(string token, CancellationToken cancellationToken)
-    {
-        var session = await sessions.GetByTokenAsync(token, cancellationToken);
-        return session?.PlayerId;
-    }
-
-    // 256 bits of randomness is a reconnect credential, not a password - it only needs to be unguessable, not hashed.
-    private static string GenerateToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 }

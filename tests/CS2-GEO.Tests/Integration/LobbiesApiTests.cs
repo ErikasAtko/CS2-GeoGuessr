@@ -20,7 +20,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    // No password backs this yet: typing a taken name reclaims that player, token and all. Uses the
+    // No password backs a guest: typing a taken guest name reclaims that player, token and all. Uses the
     // raw client, not TestPlayer.CreateAsync, which uniquifies nicknames so unrelated tests sharing
     // the one database (Cs2GeoApiFactory) don't reconnect into each other's players - here the
     // collision is exactly what's under test, so both calls need the identical literal nickname.
@@ -48,6 +48,19 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
 
         Assert.Equal(first.PlayerId, second.PlayerId);
         Assert.Equal(nickname, second.Nickname);
+    }
+
+    // '_' and '%' are wildcards in the case-insensitive LIKE match; escaped, they only match a guest
+    // literally named that, so "Bob-…_" can't reclaim "Bob-…x".
+    [Fact]
+    public async Task CreateGuestSession_NicknameWithLikeWildcard_DoesNotReclaimAnotherGuest()
+    {
+        var nickname = $"Bob-{Guid.NewGuid():N}"[..32];
+        var bob = await CreateSessionAsync(nickname);
+
+        var wildcard = await CreateSessionAsync(nickname[..^1] + "_");
+
+        Assert.NotEqual(bob.PlayerId, wildcard.PlayerId);
     }
 
     private async Task<GuestSessionDto> CreateSessionAsync(string nickname)

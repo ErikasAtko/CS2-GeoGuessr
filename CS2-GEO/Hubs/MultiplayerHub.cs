@@ -8,19 +8,21 @@ namespace CS2_GEO.Hubs;
 /// (so they stay easy to test and keep one source of truth); this hub only fans the result out
 /// to everyone else already connected to that lobby's group.
 /// </summary>
-public class MultiplayerHub(ConnectionRegistry connections, IGuestSessionService sessions, IMatchService matchService) : Hub
+public class MultiplayerHub(ConnectionRegistry connections, ISessionService sessions, IMatchService matchService) : Hub
 {
     /// <summary>
     /// Subscribes the caller's connection to a lobby's live updates. Called again after every automatic
     /// reconnect, because a reconnected client gets a new connection id that isn't in any group yet.
     /// </summary>
-    public async Task JoinLobbyGroup(int lobbyId, string guestToken)
+    /// <param name="lobbyId">The lobby whose updates to receive.</param>
+    /// <param name="sessionToken">The caller's session token, from a guest session or an account login.</param>
+    public async Task JoinLobbyGroup(int lobbyId, string sessionToken)
     {
-        var playerId = await sessions.ResolvePlayerIdAsync(guestToken, Context.ConnectionAborted)
-            ?? throw new HubException("Unknown guest token");
+        var identity = await sessions.ResolveAsync(sessionToken, Context.ConnectionAborted)
+            ?? throw new HubException("Unknown or expired session token");
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(lobbyId), Context.ConnectionAborted);
-        connections.Add(Context.ConnectionId, lobbyId, playerId);
+        connections.Add(Context.ConnectionId, lobbyId, identity.PlayerId);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)

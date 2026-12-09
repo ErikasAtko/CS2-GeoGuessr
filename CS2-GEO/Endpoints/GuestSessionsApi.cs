@@ -16,6 +16,7 @@ public static class GuestSessionsApi
             return result.Error switch
             {
                 CreateGuestSessionError.InvalidNickname => Results.BadRequest("Nickname must be 1-32 characters"),
+                CreateGuestSessionError.NicknameTaken => Results.Conflict("That nickname belongs to a registered account; log in instead"),
                 _ => Results.Ok(result.Session),
             };
         });
