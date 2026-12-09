@@ -51,7 +51,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     // '_' and '%' are wildcards in the case-insensitive LIKE match; escaped, they only match a guest
-    // literally named that, so "Bob-…_" can't reclaim "Bob-…x".
+    // literally named that, so "Bob_" can't reclaim "Bobx".
     [Fact]
     public async Task CreateGuestSession_NicknameWithLikeWildcard_DoesNotReclaimAnotherGuest()
     {

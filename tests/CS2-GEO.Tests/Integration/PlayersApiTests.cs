@@ -8,6 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CS2_GEO.Tests.Integration;
 
+// Player statistics through the real API and PostgreSQL: the sums the database does, and who may see
+// which stats. The averaging and ranking rules themselves are in PlayerStatsCalculatorTests.
 public class PlayersApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
 {
     private readonly List<TestPlayer> _players = [];
@@ -42,7 +44,7 @@ public class PlayersApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var lobby = new Lobby { JoinCode = Guid.NewGuid().ToString("N"), HostPlayer = alice, Status = LobbyStatus.Finished, CreatedAt = DateTime.UtcNow };
         var finishedAt = DateTime.UtcNow.AddHours(-2);
 
-        // Alice loses the first match 7000 to 9000...
+        // First match: Alice loses 7000 to 9000.
         var first = NewMatch(lobby, MatchStatus.Finished, finishedAt);
         var round1 = AddRound(first, 1, locations[0]);
         var round2 = AddRound(first, 2, locations[1]);
@@ -53,7 +55,7 @@ public class PlayersApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         AddGuess(round1, bob, 4500, distance: 10);
         AddGuess(round2, bob, 4500, distance: 10);
 
-        // ...ties the second one, which is a shared first place...
+        // Second match: a 3000 to 3000 tie, which is a shared first place.
         var second = NewMatch(lobby, MatchStatus.Finished, finishedAt.AddHours(1));
         var round3 = AddRound(second, 1, locations[0]);
         AddParticipant(second, alice, 3000);
@@ -61,7 +63,7 @@ public class PlayersApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         AddGuess(round3, alice, 3000, distance: 100);
         AddGuess(round3, bob, 3000, distance: 100);
 
-        // ...and is still playing a third, which doesn't count yet.
+        // Third match: still in progress, so it doesn't count yet.
         var third = NewMatch(lobby, MatchStatus.InProgress, finishedAt: null);
         var round4 = AddRound(third, 1, locations[0]);
         AddParticipant(third, alice, 5000);

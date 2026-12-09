@@ -13,19 +13,36 @@ public static class ResetPasswordCommand
 {
     public const string Name = "reset-password";
 
-    public static async Task<int> RunAsync(IServiceProvider services, string[] arguments)
+    public const int Success = 0;
+    public const int Failure = 1;
+    public const int UsageError = 2;
+
+    /// <summary>Runs the command on the real console.</summary>
+    public static Task<int> RunAsync(IServiceProvider services, string[] arguments) =>
+        RunAsync(services, arguments, ReadNewPasswordFromConsole, Console.Out, Console.Error);
+
+    /// <summary>
+    /// Runs the command with its input and output supplied by the caller, so tests can drive it without a terminal.
+    /// <paramref name="readNewPassword"/> returns the new password, or <c>null</c> if the two typed copies differed.
+    /// </summary>
+    public static async Task<int> RunAsync(
+        IServiceProvider services,
+        string[] arguments,
+        Func<string?> readNewPassword,
+        TextWriter output,
+        TextWriter error)
     {
         if (arguments is not [var email])
         {
-            Console.Error.WriteLine($"Usage: dotnet run -- {Name} <email>");
-            return 2;
+            await error.WriteLineAsync($"Usage: dotnet run -- {Name} <email>");
+            return UsageError;
         }
 
-        var password = ReadNewPassword();
+        var password = readNewPassword();
         if (password is null)
         {
-            Console.Error.WriteLine("The passwords don't match; nothing was changed.");
-            return 1;
+            await error.WriteLineAsync("The passwords don't match; nothing was changed.");
+            return Failure;
         }
 
         using var scope = services.CreateScope();
@@ -35,19 +52,19 @@ public static class ResetPasswordCommand
         switch (result)
         {
             case PasswordResetResult.Reset:
-                Console.WriteLine($"Password reset for {email}. Every session of the account was signed out.");
-                return 0;
+                await output.WriteLineAsync($"Password reset for {email}. Every session of the account was signed out.");
+                return Success;
             case PasswordResetResult.AccountNotFound:
-                Console.Error.WriteLine($"No account is registered with {email}.");
-                return 1;
+                await error.WriteLineAsync($"No account is registered with {email}.");
+                return Failure;
             default:
-                Console.Error.WriteLine("The password doesn't meet the rules (see AccountRules); nothing was changed.");
-                return 1;
+                await error.WriteLineAsync("The password doesn't meet the rules (see AccountRules); nothing was changed.");
+                return Failure;
         }
     }
 
-    // null when the two typed passwords differ.
-    private static string? ReadNewPassword()
+    // null when the two typed passwords differ. Not covered by tests: it needs a real keyboard.
+    private static string? ReadNewPasswordFromConsole()
     {
         if (Console.IsInputRedirected)
             return Console.In.ReadLine() ?? "";

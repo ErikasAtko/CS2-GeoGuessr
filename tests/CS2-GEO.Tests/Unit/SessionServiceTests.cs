@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Tests.Unit;
 
+// SessionService with the in-memory store and a fake clock, so a 30-day expiry is tested by moving
+// the clock instead of waiting. The token service is the real one: the hashing is part of what's checked.
 public class SessionServiceTests
 {
     private static readonly TimeSpan _lifetime = TimeSpan.FromDays(30);
