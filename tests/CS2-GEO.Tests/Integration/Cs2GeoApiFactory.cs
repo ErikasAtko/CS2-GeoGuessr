@@ -42,7 +42,11 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             throw new InvalidOperationException("The app under test is not using the test database; refusing to run tests against it.");
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        // The real register/login rate limit stays on: each request gets its own client address instead.
+        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestClientAddresses>());
+
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Default"] = _database!.ConnectionString,
@@ -52,10 +56,8 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // reach the tests as exceptions.
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "None",
-            // Every test request comes from the same (absent) IP address, so the real login rate limit
-            // would start refusing the suite's own registrations. AccountsApiTests checks the limit itself.
-            ["RateLimiting:Auth:PermitLimit"] = "100000",
         }));
+    }
 
     /// <summary>
     /// A hub connection that goes through the in-memory test server instead of a real port.
