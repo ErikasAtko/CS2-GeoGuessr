@@ -9,6 +9,7 @@ public class GuestSessionService(
     IPlayerRepository players,
     IAccountRepository accounts,
     ISessionService sessions,
+    PlayerNameGate names,
     TimeProvider time) : IGuestSessionService
 {
     private const int NicknameMaxLength = 32;
@@ -20,6 +21,10 @@ public class GuestSessionService(
         nickname = nickname?.Trim() ?? "";
         if (nickname.Length is < 1 or > NicknameMaxLength)
             return new CreateGuestSessionResult(null, CreateGuestSessionError.InvalidNickname);
+
+        // Held until the session (and a new guest with it) is saved, so a registration or another guest
+        // sign-in with the same name waits and then sees this player.
+        using var _ = await names.AcquireAsync(nickname, cancellationToken);
 
         // Without this a guest could take a registered player's name and pass for them in a lobby.
         if (await accounts.FindByNormalizedUsernameAsync(AccountRules.NormalizeUsername(nickname), cancellationToken) is not null)

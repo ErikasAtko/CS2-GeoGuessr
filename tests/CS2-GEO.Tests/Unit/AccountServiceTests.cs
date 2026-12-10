@@ -30,7 +30,7 @@ public class AccountServiceTests
         _sessions = new SessionService(_store, new SessionTokenService(), Options.Create(new PlayerSessionOptions()), _time);
 
     private AccountService CreateService(IPasswordHasher<Account>? hasher = null) =>
-        new(_store, _store, _sessions, new CredentialsPolicy(), hasher ?? new PasswordHasher<Account>(), _time);
+        new(_store, _store, _sessions, new CredentialsPolicy(), hasher ?? new PasswordHasher<Account>(), new PlayerNameGate(), _time);
 
     private Task<RegisterResult> RegisterIevaAsync(AccountService? service = null) =>
         (service ?? CreateService()).RegisterAsync(Email, "Ieva", Password, Cancellation);
@@ -159,7 +159,7 @@ public class AccountServiceTests
     {
         var accounts = Substitute.For<IAccountRepository>();
         accounts.AddAsync(Arg.Any<Account>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new EmailTakenException()));
-        var service = new AccountService(accounts, _store, _sessions, new CredentialsPolicy(), new PasswordHasher<Account>(), _time);
+        var service = new AccountService(accounts, _store, _sessions, new CredentialsPolicy(), new PasswordHasher<Account>(), new PlayerNameGate(), _time);
 
         await Assert.ThrowsAsync<EmailTakenException>(() => RegisterIevaAsync(service));
     }

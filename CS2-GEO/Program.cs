@@ -73,9 +73,10 @@ builder.Services.AddSessionAuthentication(builder.Configuration);
 builder.Services.AddScoped<ILobbyService, LobbyService>();
 builder.Services.AddScoped<IMatchService, MatchService>();
 
-// Per-lobby locking and live-connection tracking both have to outlive a single request's
+// Per-lobby and per-name locking and live-connection tracking all have to outlive a single request's
 // scoped services, so they're singletons.
 builder.Services.AddSingleton<LobbyGate>();
+builder.Services.AddSingleton<PlayerNameGate>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 
 builder.Services.AddSingleton<GameMetrics>();

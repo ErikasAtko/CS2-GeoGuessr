@@ -12,6 +12,7 @@ public class AccountService(
     ISessionService sessions,
     ICredentialsPolicy credentials,
     IPasswordHasher<Account> passwordHasher,
+    PlayerNameGate names,
     TimeProvider time) : IAccountService
 {
     public async Task<RegisterResult> RegisterAsync(string email, string username, string password, CancellationToken cancellationToken)
@@ -32,31 +33,36 @@ public class AccountService(
         if (await accounts.FindByNormalizedEmailAsync(normalizedEmail, cancellationToken) is not null)
             return new RegisterResult(null, RegisterError.EmailTaken);
 
-        var normalizedUsername = AccountRules.NormalizeUsername(username);
-        if (await accounts.FindByNormalizedUsernameAsync(normalizedUsername, cancellationToken) is not null)
-            return new RegisterResult(null, RegisterError.UsernameTaken);
-
-        // A guest already plays under this name. Registering it would put two players with one name in
-        // lobbies, and lock the guest out once their token expires: from then on their nickname would
-        // belong to the account (see GuestSessionService).
-        if (await players.FindGuestByNicknameAsync(username, cancellationToken) is not null)
-            return new RegisterResult(null, RegisterError.UsernameTaken);
-
         var now = time.GetUtcNow().UtcDateTime;
         var account = new Account
         {
             Email = email,
             NormalizedEmail = normalizedEmail,
             Username = username,
-            NormalizedUsername = normalizedUsername,
+            NormalizedUsername = AccountRules.NormalizeUsername(username),
             CreatedAt = now,
             // A registered player always starts fresh, with no guest history: a guest's name may have been
             // typed by anyone, so nobody can claim one by registering it.
             Player = new Player { Nickname = username, CreatedAt = now },
         };
+        // Hashed before taking the name's lock, so the slow part doesn't keep anyone else waiting.
         account.PasswordHash = passwordHasher.HashPassword(account, password);
 
-        await accounts.AddAsync(account, cancellationToken);
+        // Held from the checks until the account is saved: a guest sign-in with this name can't slip in
+        // between, it waits and then finds the name taken (see GuestSessionService).
+        using (await names.AcquireAsync(username, cancellationToken))
+        {
+            if (await accounts.FindByNormalizedUsernameAsync(account.NormalizedUsername, cancellationToken) is not null)
+                return new RegisterResult(null, RegisterError.UsernameTaken);
+
+            // A guest already plays under this name. Registering it would put two players with one name in
+            // lobbies, and lock the guest out once their token expires: from then on their nickname would
+            // belong to the account.
+            if (await players.FindGuestByNicknameAsync(username, cancellationToken) is not null)
+                return new RegisterResult(null, RegisterError.UsernameTaken);
+
+            await accounts.AddAsync(account, cancellationToken);
+        }
 
         return new RegisterResult(await SignInAsync(account, cancellationToken), null);
     }
