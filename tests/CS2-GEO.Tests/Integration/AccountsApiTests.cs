@@ -217,6 +217,19 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    // The other direction: a guest already playing under a name keeps it, so registering that name is refused
+    // too. Uses the raw client, not TestPlayer.CreateAsync, which would add a suffix to the nickname.
+    [Fact]
+    public async Task Register_NicknameOfAGuest_Returns409()
+    {
+        var nickname = UniqueUsername();
+        (await factory.CreateClient().PostAsJsonAsync("/api/guest-sessions", new { nickname }, Cancellation)).EnsureSuccessStatusCode();
+
+        var response = await RegisterAsync(EmailOf(nickname), nickname.ToUpperInvariant());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
     // One machine trying passwords: every attempt comes from the same address (see TestClientAddresses),
     // against the real limit. Not a second app instance with a lower limit: disposing one took the shared
     // CS2Geo meter down with it, and the metrics tests running after it found no game metrics at all.

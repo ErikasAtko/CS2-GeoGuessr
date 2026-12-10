@@ -27,7 +27,7 @@ public class PasswordResetServiceTests
     {
         _sessions = new SessionService(_store, new SessionTokenService(), Options.Create(new PlayerSessionOptions()), _time);
         var hasher = new PasswordHasher<Account>();
-        _accounts = new AccountService(_store, _sessions, new CredentialsPolicy(), hasher, _time);
+        _accounts = new AccountService(_store, _store, _sessions, new CredentialsPolicy(), hasher, _time);
         _reset = new PasswordResetService(_store, _sessions, new CredentialsPolicy(), hasher);
     }
 

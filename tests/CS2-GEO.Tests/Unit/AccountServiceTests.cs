@@ -30,7 +30,7 @@ public class AccountServiceTests
         _sessions = new SessionService(_store, new SessionTokenService(), Options.Create(new PlayerSessionOptions()), _time);
 
     private AccountService CreateService(IPasswordHasher<Account>? hasher = null) =>
-        new(_store, _sessions, new CredentialsPolicy(), hasher ?? new PasswordHasher<Account>(), _time);
+        new(_store, _store, _sessions, new CredentialsPolicy(), hasher ?? new PasswordHasher<Account>(), _time);
 
     private Task<RegisterResult> RegisterIevaAsync(AccountService? service = null) =>
         (service ?? CreateService()).RegisterAsync(Email, "Ieva", Password, Cancellation);
@@ -127,16 +127,29 @@ public class AccountServiceTests
         Assert.Equal(RegisterError.UsernameTaken, result.Error);
     }
 
-    // A guest's history may belong to anyone who typed that name, so registering doesn't inherit it.
-    [Fact]
-    public async Task Register_GuestWithTheSameNicknameExists_CreatesASeparatePlayer()
+    // Otherwise a guest "Ieva" and the account "ieva" would play side by side under one name, and the guest
+    // would lose their player once their token expired: the name would then belong to the account.
+    [Theory]
+    [InlineData("Ieva")]
+    [InlineData("IEVA")]
+    public async Task Register_NicknameOfAGuest_ReturnsUsernameTaken(string username)
     {
-        var guest = new Player { Nickname = "Ieva" };
-        await _sessions.IssueAsync(guest, Cancellation);
+        await _sessions.IssueAsync(new Player { Nickname = "Ieva" }, Cancellation);
+
+        var result = await CreateService().RegisterAsync(Email, username, Password, Cancellation);
+
+        Assert.Equal(RegisterError.UsernameTaken, result.Error);
+        Assert.Single(_store.Players);
+    }
+
+    [Fact]
+    public async Task Register_GuestWithAnotherNickname_DoesNotBlockIt()
+    {
+        await _sessions.IssueAsync(new Player { Nickname = "Jonas" }, Cancellation);
 
         var result = await RegisterIevaAsync();
 
-        Assert.NotEqual(guest.Id, result.Session!.PlayerId);
+        Assert.Null(result.Error);
     }
 
     // The case the service's own availability check can't see: the repository throws when the
@@ -146,7 +159,7 @@ public class AccountServiceTests
     {
         var accounts = Substitute.For<IAccountRepository>();
         accounts.AddAsync(Arg.Any<Account>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(new EmailTakenException()));
-        var service = new AccountService(accounts, _sessions, new CredentialsPolicy(), new PasswordHasher<Account>(), _time);
+        var service = new AccountService(accounts, _store, _sessions, new CredentialsPolicy(), new PasswordHasher<Account>(), _time);
 
         await Assert.ThrowsAsync<EmailTakenException>(() => RegisterIevaAsync(service));
     }

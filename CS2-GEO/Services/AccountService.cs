@@ -8,6 +8,7 @@ namespace CS2_GEO.Services;
 
 public class AccountService(
     IAccountRepository accounts,
+    IPlayerRepository players,
     ISessionService sessions,
     ICredentialsPolicy credentials,
     IPasswordHasher<Account> passwordHasher,
@@ -35,6 +36,12 @@ public class AccountService(
         if (await accounts.FindByNormalizedUsernameAsync(normalizedUsername, cancellationToken) is not null)
             return new RegisterResult(null, RegisterError.UsernameTaken);
 
+        // A guest already plays under this name. Registering it would put two players with one name in
+        // lobbies, and lock the guest out once their token expires: from then on their nickname would
+        // belong to the account (see GuestSessionService).
+        if (await players.FindGuestByNicknameAsync(username, cancellationToken) is not null)
+            return new RegisterResult(null, RegisterError.UsernameTaken);
+
         var now = time.GetUtcNow().UtcDateTime;
         var account = new Account
         {
@@ -43,7 +50,8 @@ public class AccountService(
             Username = username,
             NormalizedUsername = normalizedUsername,
             CreatedAt = now,
-            // A registered player always starts fresh: a guest with the same name may have been anyone.
+            // A registered player always starts fresh, with no guest history: a guest's name may have been
+            // typed by anyone, so nobody can claim one by registering it.
             Player = new Player { Nickname = username, CreatedAt = now },
         };
         account.PasswordHash = passwordHasher.HashPassword(account, password);
