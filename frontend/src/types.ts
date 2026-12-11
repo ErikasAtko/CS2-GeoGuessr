@@ -58,3 +58,20 @@ export interface GuessPoint {
   x: number
   y: number
 }
+
+export interface AuthSessionDto {
+  accountId: number
+  playerId: number
+  username: string
+  email: string
+  token: string
+  expiresAt: string
+}
+
+export interface AccountDto {
+  id: number
+  playerId: number
+  username: string
+  email: string
+  createdAt: string
+}

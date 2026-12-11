@@ -1,18 +1,21 @@
 import { useEffect, useRef } from 'react'
 import AppHeader from '../components/AppHeader'
 import HeaderBackButton from '../components/HeaderBackButton'
+import type { AuthSessionDto } from '../types'
 import { useMultiplayer } from './useMultiplayer'
 import LobbyScreen from './LobbyScreen'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
 
 interface Props {
+  account: AuthSessionDto | null
   joinCode: string | null
+  onLogIn: () => void
   onBackToModes: () => void
 }
 
-export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
-  const mp = useMultiplayer()
+export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToModes }: Props) {
+  const mp = useMultiplayer(account)
   const joinAttempted = useRef(false)
   const { identity, lobby, joinLobbyAction } = mp
 
@@ -37,6 +40,7 @@ export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
           startingMatch={mp.startingMatch}
           error={mp.error}
           onIdentify={mp.identify}
+          onLogIn={onLogIn}
           onCreateLobby={mp.createLobbyAction}
           onJoinLobby={mp.joinLobbyAction}
           onStartMatch={mp.startMatchAction}

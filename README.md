@@ -67,6 +67,7 @@ frontend/
 └── src/
     ├── components/      StartScreen, GameScreen, MinimapGuesser, ResultScreen, SummaryScreen
     ├── hooks/useGame.ts  game state and backend calls for the start -> play -> result -> summary loop
+    ├── hooks/useAccount.ts  who is logged in: log in, register, log out, and remembering it in this browser
     ├── api.ts           typed fetch calls to the backend
     ├── types.ts          TS shapes matching the backend DTOs
     └── App.tsx           picks which screen to render from useGame's state
@@ -84,6 +85,7 @@ Every caller is a player, either a **guest** (`POST /api/guest-sessions`, nickna
 - `GET /api/accounts/me` and `POST /api/accounts/logout` need a token; `me` is for accounts only (403 for guests).
 - Registering takes an email, a username and a password. Both the email and the username are unique, ignoring case. Players **log in with email and password**; the username is only the name other players see.
 - Register and login are rate-limited per IP address (`RateLimiting:Auth`, 10 a minute by default).
+- In the frontend a login is kept in `localStorage`, so every tab shares it, while a guest lives in `sessionStorage`, one per tab. Opening multiplayer while logged in plays as the account and skips the nickname.
 
 ### Resetting a password
 
