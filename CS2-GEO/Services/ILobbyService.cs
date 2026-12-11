@@ -37,6 +37,12 @@ public interface ILobbyService
     /// </summary>
     Task<LeaveLobbyError?> LeaveAsync(string joinCode, int playerId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Takes the players out of a lobby that hasn't started who joined before that time and aren't connected
+    /// to it now, the same way as <see cref="LeaveAsync"/>. A player who joined later may still be connecting.
+    /// </summary>
+    Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, CancellationToken cancellationToken);
+
     /// <summary>The caller's active (not yet finished) lobby, or <c>null</c> if they're not in one.</summary>
     Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken);
 }

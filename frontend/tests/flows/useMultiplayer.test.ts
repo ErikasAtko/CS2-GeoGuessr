@@ -106,7 +106,7 @@ describe('useMultiplayer: the lobby', () => {
 
     expect(result.current.screen).toBe('lobby')
     expect(result.current.isHost).toBe(true)
-    expect(hub.joinLobbyGroup).toHaveBeenCalledWith(expect.anything(), 7, 'token-1')
+    expect(hub.joinLobbyGroup).toHaveBeenCalledWith(expect.anything(), 7, 'token-1', expect.any(Function))
   })
 
   it('drops straight back into a match that was running before the reload', async () => {
@@ -164,6 +164,40 @@ describe('useMultiplayer: the lobby', () => {
     expect(result.current.startingMatch).toBe(true)
     const starts = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/matches/start'))
     expect(starts).toHaveLength(1)
+  })
+
+  it('goes back to creating or joining when an update no longer lists the player', async () => {
+    const { result } = await inLobby()
+
+    broadcast('LobbyUpdated', { ...lobby, members: [{ playerId: 2, nickname: 'bo', isReady: true, isHost: true }] })
+
+    expect(result.current.lobby).toBeNull()
+    expect(result.current.error).toBe('You were disconnected, so you are no longer in the lobby.')
+    expect(hub.stop).toHaveBeenCalled()
+  })
+
+  it('finds out after a reconnect that it was away long enough to leave the lobby', async () => {
+    let calls = 0
+    const { result } = await inLobby({
+      'GET /api/lobbies/current': () => (calls++ === 0 ? json(200, { lobby, match: null }) : json(404, 'No lobby')),
+    })
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() => expect(result.current.lobby).toBeNull())
+    expect(result.current.error).toBe('You were disconnected, so you are no longer in the lobby.')
+  })
+
+  it('stays in the lobby after a reconnect when the server still has the player in it', async () => {
+    const { result, fetchMock } = await inLobby()
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/current'))).toHaveLength(2),
+    )
+    expect(result.current.lobby).toEqual(lobby)
+    expect(result.current.error).toBeNull()
   })
 
   it('leaves the lobby on the server and stops listening to it', async () => {

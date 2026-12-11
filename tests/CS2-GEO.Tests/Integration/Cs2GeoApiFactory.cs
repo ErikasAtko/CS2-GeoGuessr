@@ -56,6 +56,8 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // reach the tests as exceptions.
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "None",
+            // Shorter than the real 5 seconds, so the tests of closing the tab don't wait that long.
+            ["Lobbies:ReconnectGrace"] = "00:00:01",
         }));
     }
 

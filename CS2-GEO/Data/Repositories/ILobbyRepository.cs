@@ -8,6 +8,12 @@ public interface ILobbyRepository
     /// <summary>The lobby for a join code, with <see cref="Lobby.Members"/> and their players loaded, or <c>null</c> if unknown.</summary>
     Task<Lobby?> GetByJoinCodeAsync(string joinCode, CancellationToken cancellationToken);
 
+    /// <summary>The lobby with that id, with <see cref="Lobby.Members"/> and their players loaded, or <c>null</c> if unknown.</summary>
+    Task<Lobby?> GetByIdAsync(int lobbyId, CancellationToken cancellationToken);
+
+    /// <summary>Ids of the lobbies created before that time whose match hasn't started.</summary>
+    Task<List<int>> GetWaitingIdsAsync(DateTime createdBefore, CancellationToken cancellationToken);
+
     /// <summary>
     /// Just the id for a join code, without loading or tracking the lobby. Callers use it to take the
     /// lobby's lock before reading its state: once EF tracks an entity, querying it again inside the
@@ -27,8 +33,8 @@ public interface ILobbyRepository
     Task AddMemberAsync(int lobbyId, int playerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes a membership from a lobby loaded by this repository, and saves it together with whatever else
-    /// changed on that lobby (a new host, its status).
+    /// Removes memberships from a lobby loaded by this repository, and saves that together with whatever else
+    /// changed on the lobby (a new host, its status).
     /// </summary>
-    Task RemoveMemberAsync(Lobby lobby, LobbyMembership membership, CancellationToken cancellationToken);
+    Task RemoveMembersAsync(Lobby lobby, IReadOnlyCollection<LobbyMembership> memberships, CancellationToken cancellationToken);
 }

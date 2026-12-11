@@ -356,6 +356,78 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(match.LobbyId, (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.Id);
     }
 
+    [Fact]
+    public async Task CloseTab_BeforeTheMatch_LeavesTheLobby()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.ConnectAsync(lobby.Id);
+        await guest.ConnectAsync(lobby.Id);
+
+        await guest.LeaveAsync();
+
+        var update = await host.WaitForAsync<LobbyDto>("LobbyUpdated", l => l.Members.Count == 1);
+        Assert.Equal(host.Id, Assert.Single(update.Members).PlayerId);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetCurrentAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task CloseTab_Host_ThePlayerWhoJoinedNextBecomesHost()
+    {
+        var host = await PlayerAsync("Host");
+        var second = await PlayerAsync("Second");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await second.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.ConnectAsync(lobby.Id);
+        await second.ConnectAsync(lobby.Id);
+
+        await host.LeaveAsync();
+
+        var update = await second.WaitForAsync<LobbyDto>("LobbyUpdated", l => l.Members.Count == 1);
+        Assert.True(Assert.Single(update.Members, m => m.PlayerId == second.Id).IsHost);
+    }
+
+    // A reload drops the connection too, and the page connects again right away: that must not leave the lobby.
+    [Fact]
+    public async Task CloseTab_BackWithinAFewSeconds_StaysInTheLobby()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.ConnectAsync(lobby.Id);
+        await guest.ConnectAsync(lobby.Id);
+
+        await guest.LeaveAsync();
+        await guest.ConnectAsync(lobby.Id);
+        await Task.Delay(TimeSpan.FromSeconds(2), Cancellation); // twice the grace the test server gives (Cs2GeoApiFactory)
+
+        var current = (await (await guest.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
+        Assert.Equal(2, current.Lobby.Members.Count);
+        Assert.Empty(host.Received<LobbyDto>("LobbyUpdated"));
+    }
+
+    // What the server does with the lobbies it finds after a restart: who was in them before and hasn't
+    // connected since is out, and whoever joined later stays.
+    [Fact]
+    public async Task RemoveDisconnected_OnlyThoseWhoJoinedBeforeAndAreNotConnected()
+    {
+        var host = await PlayerAsync("Host");
+        var latecomer = await PlayerAsync("Latecomer");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        var restartedAt = DateTime.UtcNow;
+        (await latecomer.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        using (var scope = factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<ILobbyService>().RemoveDisconnectedAsync(lobby.Id, restartedAt, Cancellation);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await host.GetCurrentAsync()).StatusCode);
+        var current = (await (await latecomer.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
+        Assert.True(Assert.Single(current.Lobby.Members).IsHost);
+    }
+
     private async Task<TestPlayer> PlayerAsync(string nickname)
     {
         var player = await TestPlayer.CreateAsync(factory, nickname);

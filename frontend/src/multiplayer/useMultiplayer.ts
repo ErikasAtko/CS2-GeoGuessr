@@ -56,6 +56,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
   const [error, setError] = useState<string | null>(null)
   const [startingMatch, setStartingMatch] = useState(false)
   const [autoAdvanceSeconds, setAutoAdvanceSeconds] = useState<number | null>(null)
+  const [reconnects, setReconnects] = useState(0)
 
   const connectionRef = useRef<HubConnection | null>(null)
 
@@ -91,7 +92,9 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     const connection = createConnection()
     connectionRef.current = connection
 
-    connection.on('LobbyUpdated', (dto: LobbyDto) => setLobby(dto))
+    connection.on('LobbyUpdated', (dto: LobbyDto) =>
+      dto.members.some((m) => m.playerId === identity.playerId) ? setLobby(dto) : leftWhileAway(),
+    )
     connection.on('MatchStarted', (dto: StartMatchResultDto) => {
       setMatch(dto)
       setSubmitted(false)
@@ -113,7 +116,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
       setScreen((current) => (current === 'roundResult' ? current : 'finished'))
     })
 
-    joinLobbyGroup(connection, lobby.id, identity.token).catch((e) => {
+    joinLobbyGroup(connection, lobby.id, identity.token, () => setReconnects((n) => n + 1)).catch((e) => {
       if (!cancelled) setError(String(e))
     })
 
@@ -124,6 +127,28 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     // Only (re)connect when the lobby itself changes, not on every member-list update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lobby?.id])
+
+  // Before the match starts, a player whose connection is gone for a few seconds has left the lobby on the
+  // server, the same as closing the tab. After a reconnect (a laptop waking up) this tab finds out.
+  useEffect(() => {
+    if (reconnects === 0 || screen !== 'lobby' || !lobby || !identity) return
+    let cancelled = false
+    getCurrentSession(identity.token)
+      .then((session) => {
+        if (!cancelled && session?.lobby.id !== lobby.id) leftWhileAway()
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reconnects])
+
+  // Back to creating or joining a lobby. Clearing the lobby also closes its connection (see above).
+  const leftWhileAway = () => {
+    setLobby(null)
+    setError('You were disconnected, so you are no longer in the lobby.')
+  }
 
   const identify = (nickname: string) => {
     createGuestSession(nickname)

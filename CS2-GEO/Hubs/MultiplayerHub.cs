@@ -8,7 +8,11 @@ namespace CS2_GEO.Hubs;
 /// (so they stay easy to test and keep one source of truth); this hub only fans the result out
 /// to everyone else already connected to that lobby's group.
 /// </summary>
-public class MultiplayerHub(ConnectionRegistry connections, ISessionService sessions, IMatchService matchService) : Hub
+public class MultiplayerHub(
+    ConnectionRegistry connections,
+    ISessionService sessions,
+    IMatchService matchService,
+    LobbyDepartures departures) : Hub
 {
     /// <summary>
     /// Subscribes the caller's connection to a lobby's live updates. Called again after every automatic
@@ -33,9 +37,12 @@ public class MultiplayerHub(ConnectionRegistry connections, ISessionService sess
             await Clients.Group(GroupName(left.LobbyId)).SendAsync("PlayerDisconnected", left.PlayerId);
 
             // If they were the last player the current round was waiting on, finish it without them
-            // instead of leaving everyone else stuck.
+            // instead of leaving everyone else stuck. Before the match, closing the tab leaves the lobby.
             if (!connections.OnlinePlayers(left.LobbyId).Contains(left.PlayerId))
+            {
                 await matchService.HandlePlayerLeftAsync(left.LobbyId);
+                departures.PlayerDisconnected(left.LobbyId);
+            }
         }
 
         await base.OnDisconnectedAsync(exception);
