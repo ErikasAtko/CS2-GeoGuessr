@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
+import { joinSession } from '../../src/sessionTabs'
 import { fakeBackend, json } from '../helpers'
 
 // Logging in and out through the real App. Only the backend and the SignalR hub are faked.
@@ -80,7 +81,7 @@ describe('accounts', () => {
 
     expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
     expect(localStorage.getItem('cs2geo.account')).toBeNull()
-    expect(tokensSentTo(fetchMock, '/logout')).toEqual(['Bearer account-token'])
+    await waitFor(() => expect(tokensSentTo(fetchMock, '/logout')).toEqual(['Bearer account-token']))
   })
 
   it('logs out a player whose session has ended since the last visit', async () => {
@@ -153,5 +154,77 @@ describe('playing multiplayer with an account', () => {
 
     expect(await screen.findByRole('button', { name: 'Create lobby' })).toBeTruthy()
     await waitFor(() => expect(screen.queryByText(/Nickname belongs to a registered player/)).toBeNull())
+  })
+})
+
+// Solo testing depends on this: two tabs of one browser as two different accounts.
+describe('several tabs', () => {
+  const jonas = { ...session, accountId: 6, playerId: 10, username: 'Jonas', token: 'jonas-token' }
+
+  // jsdom has no Web Locks. Enough of them for sessionTabs: any number of tabs share a lock, and
+  // asking with ifAvailable says whether someone still holds it.
+  beforeEach(() => {
+    const holders = new Map<string, number>()
+    const request = async (
+      name: string,
+      options: { ifAvailable?: boolean },
+      callback: (lock: object | null) => unknown,
+    ) => {
+      if (options.ifAvailable) return callback(holders.get(name) ? null : {})
+      holders.set(name, (holders.get(name) ?? 0) + 1)
+      await callback({})
+      holders.set(name, holders.get(name)! - 1)
+    }
+    Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true })
+  })
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks')
+  })
+
+  it('logs out only this tab while another one still uses the session', async () => {
+    storeAccount()
+    const otherTab = joinSession(session.token)
+    const fetchMock = fakeBackend({
+      'GET /api/accounts/me': {},
+      'POST /api/accounts/logout': () => new Response(null, { status: 204 }),
+    })
+    const first = render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeTruthy()
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(tokensSentTo(fetchMock, '/logout')).toEqual([])
+    first.unmount()
+
+    otherTab.leave()
+    storeAccount()
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    await waitFor(() => expect(tokensSentTo(fetchMock, '/logout')).toEqual(['Bearer account-token']))
+  })
+
+  it('stays the same account after a reload when another tab has logged in to a different one', () => {
+    storeAccount()
+    fakeBackend({ 'GET /api/accounts/me': {} })
+    const first = render(<App />)
+    localStorage.setItem('cs2geo.account', JSON.stringify(jonas))
+    first.unmount()
+
+    render(<App />)
+
+    expect(screen.getByText('Ieva')).toBeTruthy()
+  })
+
+  it("logging out keeps another tab's account remembered for the next visit", () => {
+    sessionStorage.setItem('cs2geo.account', JSON.stringify(session))
+    localStorage.setItem('cs2geo.account', JSON.stringify(jonas))
+    fakeBackend({ 'GET /api/accounts/me': {}, 'POST /api/accounts/logout': () => new Response(null, { status: 204 }) })
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+
+    expect(sessionStorage.getItem('cs2geo.account')).toBeNull()
+    expect(localStorage.getItem('cs2geo.account')).toContain('jonas-token')
   })
 })

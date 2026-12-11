@@ -85,7 +85,7 @@ Every caller is a player, either a **guest** (`POST /api/guest-sessions`, nickna
 - `GET /api/accounts/me` and `POST /api/accounts/logout` need a token; `me` is for accounts only (403 for guests).
 - Registering takes an email, a username and a password. Both the email and the username are unique, ignoring case. Players **log in with email and password**; the username is only the name other players see.
 - Register and login are rate-limited per IP address (`RateLimiting:Auth`, 10 a minute by default).
-- In the frontend a login is kept in `localStorage`, so every tab shares it, while a guest lives in `sessionStorage`, one per tab. Opening multiplayer while logged in plays as the account and skips the nickname.
+- In the frontend every tab has its own login, like it has its own guest (both in `sessionStorage`), so two tabs can play as two accounts. A new tab starts with the latest login, which `localStorage` remembers. Logging out affects only that tab; the session itself ends when the last tab using it logs out. Opening multiplayer while logged in plays as the account and skips the nickname.
 
 ### Resetting a password
 
