@@ -8,6 +8,8 @@ public enum RegisterError
     InvalidUsername,
     InvalidPassword,
     EmailTaken,
+
+    /// <summary>Another account has this username, or a guest plays under it as a nickname.</summary>
     UsernameTaken,
 }
 

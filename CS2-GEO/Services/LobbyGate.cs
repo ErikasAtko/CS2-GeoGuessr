@@ -21,7 +21,7 @@ public class LobbyGate
     {
         var semaphore = _locks.GetOrAdd(lobbyId, _ => new SemaphoreSlim(1, 1));
         await semaphore.WaitAsync(cancellationToken);
-        return new Releaser(semaphore);
+        return new SemaphoreReleaser(semaphore);
     }
 
     /// <summary>
@@ -30,15 +30,4 @@ public class LobbyGate
     /// the lobby's finished status.
     /// </summary>
     public void Forget(int lobbyId) => _locks.TryRemove(lobbyId, out _);
-
-    private sealed class Releaser(SemaphoreSlim semaphore) : IDisposable
-    {
-        private int _released;
-
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref _released, 1) == 0)
-                semaphore.Release();
-        }
-    }
 }

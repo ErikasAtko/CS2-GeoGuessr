@@ -217,6 +217,56 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    // The other direction: a guest already playing under a name keeps it, so registering that name is refused
+    // too. Uses the raw client, not TestPlayer.CreateAsync, which would add a suffix to the nickname.
+    [Fact]
+    public async Task Register_NicknameOfAGuest_Returns409()
+    {
+        var nickname = UniqueUsername();
+        (await factory.CreateClient().PostAsJsonAsync("/api/guest-sessions", new { nickname }, Cancellation)).EnsureSuccessStatusCode();
+
+        var response = await RegisterAsync(EmailOf(nickname), nickname.ToUpperInvariant());
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    // Both checks above happen before anything is saved, and no index covers guest nicknames, so only
+    // PlayerNameGate stops a guest and a registration that arrive together from both getting the name.
+    // Several names at once, so the requests really overlap.
+    [Fact]
+    public async Task RegisterAndGuestSignIn_AtOnceWithTheSameName_ExactlyOneGetsIt()
+    {
+        var names = Enumerable.Range(0, 5).Select(_ => UniqueUsername()).ToArray();
+
+        var pairs = await Task.WhenAll(names.Select(async name =>
+            await Task.WhenAll(RegisterAsync(EmailOf(name), name), CreateGuestAsync(name))));
+
+        Assert.All(pairs, pair =>
+        {
+            var (registered, guest) = (pair[0].StatusCode, pair[1].StatusCode);
+            Assert.True(
+                (registered, guest) is (HttpStatusCode.Created, HttpStatusCode.Conflict) or (HttpStatusCode.Conflict, HttpStatusCode.OK),
+                $"register {registered}, guest {guest}");
+        });
+    }
+
+    // Guests with the same name share one player (GuestSessionService), so five arriving together must not
+    // create five players with that name.
+    [Fact]
+    public async Task GuestSignIn_FiveAtOnceWithTheSameName_AllGetOnePlayer()
+    {
+        var nickname = UniqueUsername();
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => CreateGuestAsync(nickname)));
+
+        var sessions = await Task.WhenAll(responses.Select(r =>
+        {
+            r.EnsureSuccessStatusCode();
+            return r.Content.ReadFromJsonAsync<GuestSessionDto>(Cancellation);
+        }));
+        Assert.Single(sessions.Select(s => s!.PlayerId).Distinct());
+    }
+
     // One machine trying passwords: every attempt comes from the same address (see TestClientAddresses),
     // against the real limit. Not a second app instance with a lower limit: disposing one took the shared
     // CS2Geo meter down with it, and the metrics tests running after it found no game metrics at all.
@@ -254,6 +304,9 @@ public class AccountsApiTests(Cs2GeoApiFactory factory)
 
     private Task<HttpResponseMessage> RegisterAsync(string email, string username) =>
         factory.CreateClient().PostAsJsonAsync("/api/accounts/register", new { email, username, password = Password }, Cancellation);
+
+    private Task<HttpResponseMessage> CreateGuestAsync(string nickname) =>
+        factory.CreateClient().PostAsJsonAsync("/api/guest-sessions", new { nickname }, Cancellation);
 
     private async Task<AuthSessionDto> RegisterSessionAsync(string username)
     {

@@ -80,7 +80,7 @@ tests/CS2-GEO.Tests/
 
 Every caller is a player, either a **guest** (`POST /api/guest-sessions`, nickname only) or a **registered account** (`POST /api/accounts/register`, then `/api/accounts/login`). Both get a session token, valid for 30 days (`Sessions:Lifetime`). It goes in `Authorization: Bearer <token>`; the older `X-Guest-Token` header is still accepted. Only a SHA-256 hash of the token is stored, and passwords are hashed with ASP.NET Core Identity's `PasswordHasher`.
 
-- A guest name that belongs to an account is refused (409): only the account's owner can play under it.
+- A guest name that belongs to an account is refused (409): only the account's owner can play under it. The other way round too: registering a username a guest already plays under is refused (409), so no two players share a name.
 - `GET /api/accounts/me` and `POST /api/accounts/logout` need a token; `me` is for accounts only (403 for guests).
 - Registering takes an email, a username and a password. Both the email and the username are unique, ignoring case. Players **log in with email and password**; the username is only the name other players see.
 - Register and login are rate-limited per IP address (`RateLimiting:Auth`, 10 a minute by default).

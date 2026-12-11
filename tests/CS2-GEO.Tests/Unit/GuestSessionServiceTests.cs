@@ -17,7 +17,7 @@ public class GuestSessionServiceTests
     {
         var time = new ManualTimeProvider();
         var sessions = new SessionService(_store, new SessionTokenService(), Options.Create(new PlayerSessionOptions()), time);
-        _service = new GuestSessionService(_store, _store, sessions, time);
+        _service = new GuestSessionService(_store, _store, sessions, new PlayerNameGate(), time);
     }
 
     [Fact]
