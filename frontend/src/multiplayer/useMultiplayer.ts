@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
-import { createGuestSession, createLobby, getCurrentSession, joinLobby, startMatch, submitMatchGuess } from './api'
+import {
+  createGuestSession,
+  createLobby,
+  getCurrentSession,
+  joinLobby,
+  leaveLobby,
+  startMatch,
+  submitMatchGuess,
+} from './api'
 import { createConnection, joinLobbyGroup } from './connection'
 import type { GuestSessionDto, LobbyDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
 import type { AuthSessionDto, GuessPoint } from '../types'
@@ -140,6 +148,14 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
       .catch((e) => setError(String(e)))
   }
 
+  // Its live updates stop first: the others hear about the leave, and this tab has no need to see itself go.
+  // If the request fails the player is still in the lobby, and opening multiplayer again resumes it.
+  const leaveLobbyAction = async () => {
+    if (!identity || !lobby) return
+    connectionRef.current?.stop()
+    await leaveLobby(identity.token, lobby.joinCode).catch(() => {})
+  }
+
   const startMatchAction = () => {
     if (!identity || !lobby || startingMatch) return
     // Disabled until MatchStarted arrives, so a double click can't send a second start.
@@ -211,6 +227,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     identify,
     createLobbyAction,
     joinLobbyAction,
+    leaveLobbyAction,
     startMatchAction,
     submitGuess,
     showStandings,

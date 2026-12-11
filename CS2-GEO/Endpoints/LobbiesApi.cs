@@ -35,6 +35,19 @@ public static class LobbiesApi
             };
         });
 
+        // POST /api/lobbies/{joinCode}/leave - takes the caller out of a waiting lobby; the next player becomes host if
+        // the host left, and a lobby nobody is left in closes
+        group.MapPost("/{joinCode}/leave", async (string joinCode, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
+        {
+            var error = await lobbyService.LeaveAsync(joinCode, user.GetPlayerId(), cancellationToken);
+            return error switch
+            {
+                LeaveLobbyError.NotFound => Results.NotFound("Lobby not found"),
+                LeaveLobbyError.AlreadyStarted => Results.BadRequest("The match has already started"),
+                _ => Results.NoContent(),
+            };
+        });
+
         // GET /api/lobbies/current - resumes the caller into their active lobby (and its current match
         // round, if one's running), since a reloaded page only has the session token, not that state.
         group.MapGet("/current", async (ClaimsPrincipal user, ILobbyService lobbyService, IMatchService matchService, CancellationToken cancellationToken) =>

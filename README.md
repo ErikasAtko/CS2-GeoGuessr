@@ -197,7 +197,7 @@ The integration tests never touch your own database. They create an empty one fo
 
 - `unit/` - plain functions and the API clients: formatting, tiers, the saved last match, the URLs and bodies sent to the backend, and how error responses become messages.
 - `components/` - one screen at a time: the home screen, map choice, round, result and summary screens.
-- `flows/` - several screens together through the real `App`: a whole singleplayer game, "Last match" and "Play again", joining a lobby from the home screen, and the multiplayer hook driven by fake SignalR events.
+- `flows/` - several screens together through the real `App`: a whole singleplayer game, "Last match" and "Play again", joining a lobby from the home screen and leaving it, and the multiplayer hook driven by fake SignalR events.
 
 `fetch` is replaced by a fake backend (`tests/helpers.ts`) and the SignalR hub by a fake connection, so the tests never need the API running. They find elements by role, label and text, the way a player or a screen reader does, never by CSS class, so a restyle doesn't break them. The one exception is the home screen carousel, whose position only exists as a class.
 

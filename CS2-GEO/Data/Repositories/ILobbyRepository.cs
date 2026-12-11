@@ -25,4 +25,10 @@ public interface ILobbyRepository
     Task<Lobby> CreateAsync(int hostPlayerId, string joinCode, string? mapCode, int roundCount, CancellationToken cancellationToken);
 
     Task AddMemberAsync(int lobbyId, int playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes a membership from a lobby loaded by this repository, and saves it together with whatever else
+    /// changed on that lobby (a new host, its status).
+    /// </summary>
+    Task RemoveMemberAsync(Lobby lobby, LobbyMembership membership, CancellationToken cancellationToken);
 }
