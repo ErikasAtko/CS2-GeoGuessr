@@ -4,7 +4,10 @@ import HowToPlayDialog from './HowToPlayDialog'
 interface Props {
   hasLastMatch: boolean
   nickname: string | null
+  loggedIn: boolean
   onOpenLastMatch: () => void
+  onLogIn: () => void
+  onLogOut: () => void
 }
 
 function initialsOf(nickname: string) {
@@ -13,7 +16,14 @@ function initialsOf(nickname: string) {
   return letters.toUpperCase()
 }
 
-export default function HomeHeaderActions({ hasLastMatch, nickname, onOpenLastMatch }: Props) {
+export default function HomeHeaderActions({
+  hasLastMatch,
+  nickname,
+  loggedIn,
+  onOpenLastMatch,
+  onLogIn,
+  onLogOut,
+}: Props) {
   const [showHelp, setShowHelp] = useState(false)
 
   return (
@@ -34,6 +44,24 @@ export default function HomeHeaderActions({ hasLastMatch, nickname, onOpenLastMa
           <span className="profile-chip-initials">{initialsOf(nickname)}</span>
           {nickname}
         </span>
+      )}
+      {loggedIn ? (
+        <button className="header-pill" onClick={onLogOut}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 4H5v16h5" />
+            <path d="M15 8l4 4-4 4" />
+            <path d="M19 12H10" />
+          </svg>
+          Log out
+        </button>
+      ) : (
+        <button className="header-pill" onClick={onLogIn}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
+          </svg>
+          Log in
+        </button>
       )}
       {showHelp && <HowToPlayDialog onClose={() => setShowHelp(false)} />}
     </>

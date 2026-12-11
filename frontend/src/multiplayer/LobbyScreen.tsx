@@ -8,6 +8,7 @@ interface Props {
   startingMatch: boolean
   error: string | null
   onIdentify: (nickname: string) => void
+  onLogIn: () => void
   onCreateLobby: (mapCode: string | null, roundCount: number) => void
   onJoinLobby: (joinCode: string) => void
   onStartMatch: () => void
@@ -20,6 +21,7 @@ export default function LobbyScreen({
   startingMatch,
   error,
   onIdentify,
+  onLogIn,
   onCreateLobby,
   onJoinLobby,
   onStartMatch,
@@ -47,6 +49,12 @@ export default function LobbyScreen({
           />
           <button type="submit">Continue</button>
         </form>
+        <p>
+          Have an account?{' '}
+          <button type="button" className="link-button" onClick={onLogIn}>
+            Log in
+          </button>
+        </p>
         {error && <p className="error-text">{error}</p>}
       </div>
     )

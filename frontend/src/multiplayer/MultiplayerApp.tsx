@@ -1,18 +1,21 @@
 import { useEffect, useRef } from 'react'
 import AppHeader from '../components/AppHeader'
 import HeaderBackButton from '../components/HeaderBackButton'
+import type { AuthSessionDto } from '../types'
 import { useMultiplayer } from './useMultiplayer'
 import LobbyScreen from './LobbyScreen'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
 
 interface Props {
+  account: AuthSessionDto | null
   joinCode: string | null
+  onLogIn: () => void
   onBackToModes: () => void
 }
 
-export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
-  const mp = useMultiplayer()
+export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToModes }: Props) {
+  const mp = useMultiplayer(account)
   const joinAttempted = useRef(false)
   const { identity, lobby, joinLobbyAction } = mp
 
@@ -22,13 +25,20 @@ export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
     joinLobbyAction(joinCode)
   }, [joinCode, identity, lobby, joinLobbyAction])
 
-  // Not while a round is being played: leaving then would only be a misclick away. The lobby stays
-  // joined on the server, so coming back to multiplayer resumes it (see useMultiplayer).
+  // Not while a round is being played: leaving then would only be a misclick away. Closing or reloading
+  // the tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer).
   const canLeave = mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished'
+
+  // Going back leaves the lobby, so "Create a lobby" afterwards makes a new one. Waits for the leave, or
+  // a quick click on "Create a lobby" could still find the player in the old one.
+  const backToModes = () => {
+    if (!lobby) return onBackToModes()
+    void mp.leaveLobbyAction().then(onBackToModes)
+  }
 
   return (
     <>
-      <AppHeader>{canLeave && <HeaderBackButton onClick={onBackToModes}>Back to modes</HeaderBackButton>}</AppHeader>
+      <AppHeader>{canLeave && <HeaderBackButton onClick={backToModes}>Back to modes</HeaderBackButton>}</AppHeader>
       {(mp.screen === 'nickname' || mp.screen === 'lobby') && (
         <LobbyScreen
           hasIdentity={!!mp.identity}
@@ -37,6 +47,7 @@ export default function MultiplayerApp({ joinCode, onBackToModes }: Props) {
           startingMatch={mp.startingMatch}
           error={mp.error}
           onIdentify={mp.identify}
+          onLogIn={onLogIn}
           onCreateLobby={mp.createLobbyAction}
           onJoinLobby={mp.joinLobbyAction}
           onStartMatch={mp.startMatchAction}

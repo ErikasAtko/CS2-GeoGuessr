@@ -67,6 +67,7 @@ frontend/
 └── src/
     ├── components/      StartScreen, GameScreen, MinimapGuesser, ResultScreen, SummaryScreen
     ├── hooks/useGame.ts  game state and backend calls for the start -> play -> result -> summary loop
+    ├── hooks/useAccount.ts  who is logged in: log in, register, log out, and remembering it in this browser
     ├── api.ts           typed fetch calls to the backend
     ├── types.ts          TS shapes matching the backend DTOs
     └── App.tsx           picks which screen to render from useGame's state
@@ -84,6 +85,7 @@ Every caller is a player, either a **guest** (`POST /api/guest-sessions`, nickna
 - `GET /api/accounts/me` and `POST /api/accounts/logout` need a token; `me` is for accounts only (403 for guests).
 - Registering takes an email, a username and a password. Both the email and the username are unique, ignoring case. Players **log in with email and password**; the username is only the name other players see.
 - Register and login are rate-limited per IP address (`RateLimiting:Auth`, 10 a minute by default).
+- In the frontend every tab has its own login, like it has its own guest (both in `sessionStorage`), so two tabs can play as two accounts. A new tab starts with the latest login, which `localStorage` remembers. Logging out affects only that tab; the session itself ends when the last tab using it logs out. Opening multiplayer while logged in plays as the account and skips the nickname.
 
 ### Resetting a password
 
@@ -94,6 +96,10 @@ dotnet run -- reset-password player@example.com
 ```
 
 It asks for the new password twice, hidden (or reads one line from standard input when piped), applies the usual password rules, and signs the account out on every device. Give the player the new password privately.
+
+## Leaving a lobby
+
+Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), so a page reload doesn't leave. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, leaving isn't possible.
 
 ## Player statistics
 
@@ -195,7 +201,7 @@ The integration tests never touch your own database. They create an empty one fo
 
 - `unit/` - plain functions and the API clients: formatting, tiers, the saved last match, the URLs and bodies sent to the backend, and how error responses become messages.
 - `components/` - one screen at a time: the home screen, map choice, round, result and summary screens.
-- `flows/` - several screens together through the real `App`: a whole singleplayer game, "Last match" and "Play again", joining a lobby from the home screen, and the multiplayer hook driven by fake SignalR events.
+- `flows/` - several screens together through the real `App`: a whole singleplayer game, "Last match" and "Play again", joining a lobby from the home screen and leaving it, and the multiplayer hook driven by fake SignalR events.
 
 `fetch` is replaced by a fake backend (`tests/helpers.ts`) and the SignalR hub by a fake connection, so the tests never need the API running. They find elements by role, label and text, the way a player or a screen reader does, never by CSS class, so a restyle doesn't break them. The one exception is the home screen carousel, whose position only exists as a class.
 

@@ -79,6 +79,10 @@ builder.Services.AddSingleton<LobbyGate>();
 builder.Services.AddSingleton<PlayerNameGate>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 
+builder.Services.Configure<LobbyOptions>(builder.Configuration.GetSection(LobbyOptions.SectionName));
+builder.Services.AddSingleton<LobbyDepartures>();
+builder.Services.AddHostedService(services => services.GetRequiredService<LobbyDepartures>());
+
 builder.Services.AddSingleton<GameMetrics>();
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");

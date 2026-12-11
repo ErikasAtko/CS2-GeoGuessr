@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace CS2_GEO.Services;
 
-public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<MultiplayerHub> hub) : ILobbyService
+public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<MultiplayerHub> hub, ConnectionRegistry connections) : ILobbyService
 {
     private const string JoinCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I - avoids ambiguity when read aloud
 
@@ -53,6 +53,61 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", dto);
 
         return new JoinLobbyResult(dto, null);
+    }
+
+    public async Task<LeaveLobbyError?> LeaveAsync(string joinCode, int playerId, CancellationToken cancellationToken)
+    {
+        var lobbyId = await lobbies.GetIdByJoinCodeAsync(joinCode, cancellationToken);
+        if (lobbyId is null)
+            return LeaveLobbyError.NotFound;
+
+        // Same lock as joining and starting: a match must not start with a player who has just left, and the
+        // host can't hand over to someone whose own leave is half done.
+        using var _ = await gate.AcquireAsync(lobbyId.Value, cancellationToken);
+
+        var lobby = (await lobbies.GetByJoinCodeAsync(joinCode, cancellationToken))!;
+        var membership = lobby.Members.FirstOrDefault(m => m.PlayerId == playerId);
+        if (membership is null || lobby.Status == LobbyStatus.Finished)
+            return null;
+        if (lobby.Status != LobbyStatus.Waiting)
+            return LeaveLobbyError.AlreadyStarted;
+
+        await RemoveMembersAsync(lobby, [membership]);
+        return null;
+    }
+
+    public async Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, CancellationToken cancellationToken)
+    {
+        using var _ = await gate.AcquireAsync(lobbyId, cancellationToken);
+
+        var lobby = await lobbies.GetByIdAsync(lobbyId, cancellationToken);
+        if (lobby is null || lobby.Status != LobbyStatus.Waiting)
+            return;
+
+        var online = connections.OnlinePlayers(lobbyId);
+        var gone = lobby.Members.Where(m => m.JoinedAt < joinedBefore && !online.Contains(m.PlayerId)).ToList();
+        if (gone.Count > 0)
+            await RemoveMembersAsync(lobby, gone);
+    }
+
+    // Call while holding the lobby's lock. The player who joined first of those staying becomes host if the
+    // host is leaving, and the lobby closes when nobody stays: nobody could start it, and its code stops
+    // letting anyone in.
+    private async Task RemoveMembersAsync(Lobby lobby, IReadOnlyCollection<LobbyMembership> leaving)
+    {
+        var next = lobby.Members.Except(leaving).OrderBy(m => m.JoinedAt).ThenBy(m => m.Id).FirstOrDefault();
+        if (next is null)
+            lobby.Status = LobbyStatus.Finished;
+        else if (leaving.Any(m => m.PlayerId == lobby.HostPlayerId))
+            lobby.HostPlayerId = next.PlayerId;
+
+        // From here on, finish even if the caller gives up, like JoinAsync: the others need the broadcast.
+        await lobbies.RemoveMembersAsync(lobby, leaving, CancellationToken.None);
+
+        if (next is null)
+            gate.Forget(lobby.Id);
+        else
+            await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", ToDto(lobby));
     }
 
     public async Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken)

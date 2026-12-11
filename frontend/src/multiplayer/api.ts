@@ -1,32 +1,8 @@
-import { BASE_URL } from '../api'
+import { ApiError, request } from '../api'
 import type { CurrentSessionDto, GuestSessionDto, LobbyDto, StartMatchResultDto, SubmitGuessAckDto } from './types'
 
-async function request<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (token) headers['X-Guest-Token'] = token
-
-  const res = await fetch(`${BASE_URL}${path}`, { headers, ...init })
-  if (!res.ok) throw new Error(await errorMessage(res))
-  return res.json() as Promise<T>
-}
-
-async function errorMessage(res: Response): Promise<string> {
-  const text = await res.text().catch(() => '')
-  const detail = (parseJson(text) as { detail?: unknown } | null)?.detail
-  if (typeof detail === 'string' && detail) return detail
-  return text || `${res.status} ${res.statusText}`
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
 export function createGuestSession(nickname: string) {
-  return request<GuestSessionDto>('/api/guest-sessions', null, {
+  return request<GuestSessionDto>('/api/guest-sessions', {
     method: 'POST',
     body: JSON.stringify({ nickname }),
   })
@@ -35,33 +11,38 @@ export function createGuestSession(nickname: string) {
 // Not just `request`: a reloaded page with no active lobby is the normal case, not an error, so a
 // 404 here resolves to null instead of throwing.
 export async function getCurrentSession(token: string): Promise<CurrentSessionDto | null> {
-  const res = await fetch(`${BASE_URL}/api/lobbies/current`, { headers: { 'X-Guest-Token': token } })
-  if (res.status === 404) return null
-  if (!res.ok) throw new Error(await errorMessage(res))
-  return res.json() as Promise<CurrentSessionDto>
+  try {
+    return await request<CurrentSessionDto>('/api/lobbies/current', undefined, token)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null
+    throw e
+  }
 }
 
 export function createLobby(token: string, mapCode: string | null, roundCount: number) {
-  return request<LobbyDto>('/api/lobbies', token, {
-    method: 'POST',
-    body: JSON.stringify({ mapCode, roundCount }),
-  })
+  return request<LobbyDto>('/api/lobbies', { method: 'POST', body: JSON.stringify({ mapCode, roundCount }) }, token)
 }
 
 export function joinLobby(token: string, joinCode: string) {
-  return request<LobbyDto>(`/api/lobbies/${joinCode}/join`, token, { method: 'POST' })
+  return request<LobbyDto>(`/api/lobbies/${joinCode}/join`, { method: 'POST' }, token)
+}
+
+export function leaveLobby(token: string, joinCode: string) {
+  return request<void>(`/api/lobbies/${joinCode}/leave`, { method: 'POST' }, token)
 }
 
 export function startMatch(token: string, joinCode: string) {
-  return request<StartMatchResultDto>('/api/matches/start', token, {
-    method: 'POST',
-    body: JSON.stringify({ joinCode }),
-  })
+  return request<StartMatchResultDto>(
+    '/api/matches/start',
+    { method: 'POST', body: JSON.stringify({ joinCode }) },
+    token,
+  )
 }
 
 export function submitMatchGuess(token: string, matchId: number, roundNumber: number, x: number, y: number) {
-  return request<SubmitGuessAckDto>(`/api/matches/${matchId}/guess`, token, {
-    method: 'POST',
-    body: JSON.stringify({ roundNumber, x, y }),
-  })
+  return request<SubmitGuessAckDto>(
+    `/api/matches/${matchId}/guess`,
+    { method: 'POST', body: JSON.stringify({ roundNumber, x, y }) },
+    token,
+  )
 }
