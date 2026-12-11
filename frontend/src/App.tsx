@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import './App.css'
+import AccountDialog from './components/AccountDialog'
 import AppHeader from './components/AppHeader'
 import HomeHeaderActions from './components/HomeHeaderActions'
 import HomeScreen from './components/HomeScreen'
 import SinglePlayerApp from './components/SinglePlayerApp'
+import { useAccount } from './hooks/useAccount'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
-import { getStoredNickname } from './multiplayer/useMultiplayer'
+import { forgetGuest, getStoredNickname } from './multiplayer/useMultiplayer'
 import { loadLastMatch } from './lastMatch'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
@@ -20,9 +22,13 @@ function App() {
     sessionStorage.getItem(MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'home',
   )
   const [joinCode, setJoinCode] = useState<string | null>(null)
+  const { account, logIn, register, logOut } = useAccount()
+  const [showAccountDialog, setShowAccountDialog] = useState(false)
   const lastMatch = useMemo(() => (mode === 'home' || mode === 'lastMatch' ? loadLastMatch() : null), [mode])
 
   const openMultiplayer = (code: string | null) => {
+    // From here on this tab plays as the account, not as the guest it may have been before logging in.
+    if (account) forgetGuest()
     sessionStorage.setItem(MODE_KEY, 'multiplayer')
     setJoinCode(code)
     setMode('multiplayer')
@@ -41,8 +47,11 @@ function App() {
         <AppHeader>
           <HomeHeaderActions
             hasLastMatch={lastMatch !== null}
-            nickname={getStoredNickname()}
+            nickname={account?.username ?? getStoredNickname()}
+            loggedIn={account !== null}
             onOpenLastMatch={() => setMode('lastMatch')}
+            onLogIn={() => setShowAccountDialog(true)}
+            onLogOut={logOut}
           />
         </AppHeader>
       )}
@@ -56,7 +65,17 @@ function App() {
       {(mode === 'single' || mode === 'lastMatch') && (
         <SinglePlayerApp initialMatch={lastMatch} onBackToModes={backToModes} />
       )}
-      {mode === 'multiplayer' && <MultiplayerApp joinCode={joinCode} onBackToModes={backToModes} />}
+      {mode === 'multiplayer' && (
+        <MultiplayerApp
+          account={account}
+          joinCode={joinCode}
+          onLogIn={() => setShowAccountDialog(true)}
+          onBackToModes={backToModes}
+        />
+      )}
+      {showAccountDialog && (
+        <AccountDialog onLogIn={logIn} onRegister={register} onClose={() => setShowAccountDialog(false)} />
+      )}
     </>
   )
 }

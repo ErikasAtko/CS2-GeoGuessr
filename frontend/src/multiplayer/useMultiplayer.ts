@@ -3,7 +3,7 @@ import type { HubConnection } from '@microsoft/signalr'
 import { createGuestSession, createLobby, getCurrentSession, joinLobby, startMatch, submitMatchGuess } from './api'
 import { createConnection, joinLobbyGroup } from './connection'
 import type { GuestSessionDto, LobbyDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
-import type { GuessPoint } from '../types'
+import type { AuthSessionDto, GuessPoint } from '../types'
 
 export type MultiplayerScreen = 'nickname' | 'lobby' | 'playing' | 'roundResult' | 'finished'
 
@@ -12,14 +12,18 @@ const AUTO_ADVANCE_SECONDS = 5
 
 // sessionStorage (not localStorage) is deliberate: it's per-tab, so two tabs in the same
 // browser naturally become two different guest players instead of sharing one identity.
-function loadStoredIdentity(): GuestSessionDto | null {
+function loadStoredGuest(): GuestSessionDto | null {
   const raw = sessionStorage.getItem(STORAGE_KEY)
   return raw ? (JSON.parse(raw) as GuestSessionDto) : null
 }
 
 // For the home screen's header: the nickname this tab plays multiplayer under, if it has one yet.
 export function getStoredNickname(): string | null {
-  return loadStoredIdentity()?.nickname ?? null
+  return loadStoredGuest()?.nickname ?? null
+}
+
+export function forgetGuest() {
+  sessionStorage.removeItem(STORAGE_KEY)
 }
 
 interface CurrentMatch {
@@ -29,9 +33,13 @@ interface CurrentMatch {
   round: StartMatchResultDto['round']
 }
 
-export function useMultiplayer() {
-  const [identity, setIdentity] = useState<GuestSessionDto | null>(() => loadStoredIdentity())
-  const [screen, setScreen] = useState<MultiplayerScreen>(() => (loadStoredIdentity() ? 'lobby' : 'nickname'))
+export function useMultiplayer(account: AuthSessionDto | null = null) {
+  const [guest, setGuest] = useState<GuestSessionDto | null>(loadStoredGuest)
+  // The guest first: a tab that is playing as one stays that player after a reload, even if someone has
+  // logged in from another tab since. Opening multiplayer while logged in drops the guest (see App).
+  const identity =
+    guest ?? (account && { playerId: account.playerId, nickname: account.username, token: account.token })
+  const [screen, setScreen] = useState<Exclude<MultiplayerScreen, 'nickname'>>('lobby')
   const [lobby, setLobby] = useState<LobbyDto | null>(null)
   const [match, setMatch] = useState<CurrentMatch | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -48,6 +56,8 @@ export function useMultiplayer() {
   useEffect(() => {
     if (!identity) return
     let cancelled = false
+    // Whatever went wrong before, like a refused nickname, was about who the player was until now.
+    setError(null)
     getCurrentSession(identity.token)
       .then((session) => {
         if (cancelled || !session) return
@@ -111,8 +121,7 @@ export function useMultiplayer() {
     createGuestSession(nickname)
       .then((session) => {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-        setIdentity(session)
-        setScreen('lobby')
+        setGuest(session)
       })
       .catch((e) => setError(String(e)))
   }
@@ -188,7 +197,7 @@ export function useMultiplayer() {
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
 
   return {
-    screen,
+    screen: identity ? screen : 'nickname',
     identity,
     lobby,
     match,
