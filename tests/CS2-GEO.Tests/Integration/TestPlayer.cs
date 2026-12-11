@@ -91,8 +91,11 @@ public sealed class TestPlayer : IAsyncDisposable
         return (await response.Content.ReadFromJsonAsync<StartMatchResultDto>(Cancellation))!;
     }
 
+    /// <summary>Connects to the lobby's live updates, again after <see cref="LeaveAsync"/> like a reloaded page.</summary>
     public async Task ConnectAsync(int lobbyId)
     {
+        if (_hub is not null)
+            await _hub.DisposeAsync();
         _hub = _factory.CreateHubConnection();
         _hub.On<LobbyDto>("LobbyUpdated", e => Record("LobbyUpdated", e));
         _hub.On<StartMatchResultDto>("MatchStarted", e => Record("MatchStarted", e));

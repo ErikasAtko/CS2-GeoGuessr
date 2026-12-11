@@ -52,4 +52,15 @@ describe('multiplayer hub connection', () => {
     expect(connection.invoke).toHaveBeenCalledTimes(3)
     expect(connection.invoke).toHaveBeenLastCalledWith('JoinLobbyGroup', 7, 'token-1')
   })
+
+  it('tells the caller once it has subscribed again after a reconnect', async () => {
+    const { connection, reconnect } = fakeConnection(HubConnectionState.Disconnected)
+    const onRejoined = vi.fn()
+    await joinLobbyGroup(connection as unknown as HubConnection, 7, 'token-1', onRejoined)
+    expect(onRejoined).not.toHaveBeenCalled()
+
+    reconnect()
+
+    await vi.waitFor(() => expect(onRejoined).toHaveBeenCalledOnce())
+  })
 })

@@ -11,6 +11,18 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) :
             q => q.Include(l => l.Members).ThenInclude(m => m.Player),
             cancellationToken);
 
+    public Task<Lobby?> GetByIdAsync(int lobbyId, CancellationToken cancellationToken) =>
+        lobbies.FindAsync(
+            l => l.Id == lobbyId,
+            q => q.Include(l => l.Members).ThenInclude(m => m.Player),
+            cancellationToken);
+
+    public Task<List<int>> GetWaitingIdsAsync(DateTime createdBefore, CancellationToken cancellationToken) =>
+        db.Lobbies
+            .Where(l => l.Status == LobbyStatus.Waiting && l.CreatedAt < createdBefore)
+            .Select(l => l.Id)
+            .ToListAsync(cancellationToken);
+
     public Task<int?> GetIdByJoinCodeAsync(string joinCode, CancellationToken cancellationToken) =>
         db.Lobbies.Where(l => l.JoinCode == joinCode).Select(l => (int?)l.Id).FirstOrDefaultAsync(cancellationToken);
 
@@ -46,10 +58,10 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) :
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task RemoveMemberAsync(Lobby lobby, LobbyMembership membership, CancellationToken cancellationToken)
+    public async Task RemoveMembersAsync(Lobby lobby, IReadOnlyCollection<LobbyMembership> memberships, CancellationToken cancellationToken)
     {
-        lobby.Members.Remove(membership);
-        db.LobbyMemberships.Remove(membership);
+        lobby.Members.RemoveAll(memberships.Contains);
+        db.LobbyMemberships.RemoveRange(memberships);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

@@ -97,6 +97,10 @@ dotnet run -- reset-password player@example.com
 
 It asks for the new password twice, hidden (or reads one line from standard input when piped), applies the usual password rules, and signs the account out on every device. Give the player the new password privately.
 
+## Leaving a lobby
+
+Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), so a page reload doesn't leave. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, leaving isn't possible.
+
 ## Player statistics
 
 `GET /api/players/{playerId}/stats` returns a player's record: matches played and won, win rate, total, average and best match score, rounds played, average and best round score, perfect rounds, average distance, every map ranked by average round score (best first), and the 10 latest matches with placements. `GET /api/players/me/stats` returns the caller's own and needs a token.
