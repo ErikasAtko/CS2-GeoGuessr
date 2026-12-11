@@ -269,6 +269,93 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(HttpStatusCode.NotFound, current.StatusCode);
     }
 
+    // Going back to the home screen leaves the lobby: the others see them go, and they aren't put back into it.
+    [Fact]
+    public async Task Leave_Member_TheOthersSeeThemGoAndTheyAreNoLongerInIt()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.ConnectAsync(lobby.Id);
+
+        var response = await guest.LeaveLobbyAsync(lobby.JoinCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var update = await host.WaitForAsync<LobbyDto>("LobbyUpdated", l => l.Members.Count == 1);
+        Assert.Equal(host.Id, Assert.Single(update.Members).PlayerId);
+        Assert.Equal(HttpStatusCode.NotFound, (await guest.GetCurrentAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task Leave_Host_ThePlayerWhoJoinedNextBecomesHostAndCanStart()
+    {
+        var host = await PlayerAsync("Host");
+        var second = await PlayerAsync("Second");
+        var third = await PlayerAsync("Third");
+        var lobby = await host.CreateLobbyAsync(rounds: 1);
+        (await second.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        (await third.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        (await host.LeaveLobbyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        var current = (await (await third.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
+        Assert.Equal(second.Id, Assert.Single(current.Lobby.Members, m => m.IsHost).PlayerId);
+        Assert.Equal(HttpStatusCode.OK, (await second.StartAsync(lobby.JoinCode)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Leave_LastPlayer_ClosesTheLobby()
+    {
+        var host = await PlayerAsync("Host");
+        var latecomer = await PlayerAsync("Latecomer");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+
+        (await host.LeaveLobbyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await host.GetCurrentAsync()).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await latecomer.JoinAsync(lobby.JoinCode)).StatusCode);
+    }
+
+    // The back button may be clicked twice, or after the match finished: nothing to do, and no error.
+    [Fact]
+    public async Task Leave_NotAMember_DoesNothing()
+    {
+        var host = await PlayerAsync("Host");
+        var stranger = await PlayerAsync("Stranger");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+
+        var response = await stranger.LeaveLobbyAsync(lobby.JoinCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await host.GetCurrentAsync()).StatusCode);
+    }
+
+    [Fact]
+    public async Task Leave_UnknownCode_Returns404()
+    {
+        var player = await PlayerAsync("Player");
+
+        var response = await player.LeaveLobbyAsync("NOPE00");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // Leaving mid-match would need its own rules for the rounds; the frontend offers no way out then anyway.
+    [Fact]
+    public async Task Leave_DuringTheMatch_Returns400()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+        var joinCode = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.JoinCode;
+
+        var response = await bob.LeaveLobbyAsync(joinCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(match.LobbyId, (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.Id);
+    }
+
     private async Task<TestPlayer> PlayerAsync(string nickname)
     {
         var player = await TestPlayer.CreateAsync(factory, nickname);

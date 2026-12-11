@@ -166,6 +166,18 @@ describe('useMultiplayer: the lobby', () => {
     expect(starts).toHaveLength(1)
   })
 
+  it('leaves the lobby on the server and stops listening to it', async () => {
+    const { result, fetchMock } = await inLobby({
+      'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
+    })
+
+    await act(() => result.current.leaveLobbyAction())
+
+    expect(hub.stop).toHaveBeenCalled()
+    const leave = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/leave'))!
+    expect(new Headers(leave[1]?.headers).get('Authorization')).toBe('Bearer token-1')
+  })
+
   it('stops listening to the lobby when the player leaves multiplayer', async () => {
     const { unmount } = await inLobby()
 

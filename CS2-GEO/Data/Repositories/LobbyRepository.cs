@@ -45,4 +45,11 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) :
         db.LobbyMemberships.Add(new LobbyMembership { LobbyId = lobbyId, PlayerId = playerId, JoinedAt = DateTime.UtcNow });
         await db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task RemoveMemberAsync(Lobby lobby, LobbyMembership membership, CancellationToken cancellationToken)
+    {
+        lobby.Members.Remove(membership);
+        db.LobbyMemberships.Remove(membership);
+        await db.SaveChangesAsync(cancellationToken);
+    }
 }
