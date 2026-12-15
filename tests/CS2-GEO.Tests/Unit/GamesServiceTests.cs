@@ -2,6 +2,7 @@ using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Game;
+using CS2_GEO.Observability;
 using CS2_GEO.Services;
 using CS2_GEO.Tests.Unit.Fakes;
 using NSubstitute;
@@ -19,6 +20,7 @@ public class GamesServiceTests
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private readonly InMemoryLocationRepository _locations = new();
+    private readonly IGameActivityMetrics _metrics = Substitute.For<IGameActivityMetrics>();
     private readonly ExponentialScoreCalculator _calculator;
     private readonly GamesService _service;
 
@@ -26,7 +28,7 @@ public class GamesServiceTests
     {
         var options = new ScoringOptions();
         _calculator = new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options));
-        _service = new GamesService(_locations, new GameScorer(_calculator), _calculator);
+        _service = new GamesService(_locations, new GameScorer(_calculator), _calculator, _metrics);
     }
 
     // The request's token has to reach the repository: if the service dropped it, a closed tab
@@ -37,12 +39,32 @@ public class GamesServiceTests
         var locations = Substitute.For<ILocationRepository>();
         locations.GetRandomAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<Location>()));
-        var service = new GamesService(locations, new GameScorer(_calculator), _calculator);
+        var service = new GamesService(locations, new GameScorer(_calculator), _calculator, _metrics);
         using var request = new CancellationTokenSource();
 
         await service.CreateNewGameAsync("de_dust2", 5, request.Token);
 
         await locations.Received(1).GetRandomAsync("de_dust2", 5, request.Token);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_CountsOneSingleplayerGameHoweverManyRounds()
+    {
+        _locations.Add(_dust2, 0.1, 0.1);
+        _locations.Add(_dust2, 0.9, 0.9);
+
+        await _service.CreateNewGameAsync("de_dust2", 2, Cancellation);
+
+        _metrics.Received(1).GameStarted(GameMode.Singleplayer);
+    }
+
+    // A refused request is not a game: counting it would make the dashboard show players where there are none.
+    [Fact]
+    public async Task CreateNewGame_NoLocations_CountsNoGame()
+    {
+        await _service.CreateNewGameAsync("de_dust2", 5, Cancellation);
+
+        _metrics.DidNotReceive().GameStarted(Arg.Any<GameMode>());
     }
 
     [Theory]

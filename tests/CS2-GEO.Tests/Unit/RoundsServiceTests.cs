@@ -1,8 +1,10 @@
 using CS2_GEO.Data.Entities;
 using CS2_GEO.Dtos;
 using CS2_GEO.Game;
+using CS2_GEO.Observability;
 using CS2_GEO.Services;
 using CS2_GEO.Tests.Unit.Fakes;
+using NSubstitute;
 
 namespace CS2_GEO.Tests.Unit;
 
@@ -16,10 +18,25 @@ public class RoundsServiceTests
         var options = new ScoringOptions(MaxScore: 1000);
         var locations = new InMemoryLocationRepository();
         var location = locations.Add(_dust2, 0.5, 0.5);
-        var service = new RoundsService(locations, new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options)));
+        var metrics = Substitute.For<IGameActivityMetrics>();
+        var service = new RoundsService(locations, new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options)), metrics);
 
         var result = await service.SubmitGuessAsync(location.Id, new GuessRequestDto(0.9, 0.9), TestContext.Current.CancellationToken);
 
         Assert.Equal(1000, result!.MaxScore);
+    }
+
+    [Fact]
+    public async Task SubmitGuess_RecordsTheScoreThePlayerGot()
+    {
+        var options = new ScoringOptions();
+        var locations = new InMemoryLocationRepository();
+        var location = locations.Add(_dust2, 0.5, 0.5);
+        var metrics = Substitute.For<IGameActivityMetrics>();
+        var service = new RoundsService(locations, new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options)), metrics);
+
+        var result = await service.SubmitGuessAsync(location.Id, new GuessRequestDto(0.6, 0.5), TestContext.Current.CancellationToken);
+
+        metrics.Received(1).GuessScored(GameMode.Singleplayer, result!.Score);
     }
 }

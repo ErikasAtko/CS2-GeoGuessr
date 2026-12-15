@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
+using CS2_GEO.Dtos;
 
 namespace CS2_GEO.Tests.Integration;
 
@@ -19,13 +21,92 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Health_DatabaseReachable_ReturnsHealthy()
+    [Theory]
+    [InlineData("/health/live")]
+    [InlineData("/health/ready")]
+    public async Task Health_DatabaseReachable_ReturnsHealthy(string url)
     {
-        var response = await factory.CreateClient().GetAsync("/health", Cancellation);
+        var response = await factory.CreateClient().GetAsync(url, Cancellation);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync(Cancellation));
+    }
+
+    // With the database down the app can't serve players, but restarting it wouldn't help: ready fails, live
+    // doesn't. The metric behind the alert follows, down and up again.
+    [Fact]
+    public async Task DatabaseDown_IsLiveButNotReadyUntilItIsBack()
+    {
+        var client = factory.CreateClient();
+        await WaitForGaugeAsync("cs2geo_ready", 1);
+        try
+        {
+            factory.DatabaseLooksDown = true;
+
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live", Cancellation)).StatusCode);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/health/ready", Cancellation)).StatusCode);
+            await WaitForGaugeAsync("cs2geo_ready", 0);
+            // Asking a dead database would hold up the scrape, so these say nothing rather than something wrong.
+            Assert.DoesNotContain("cs2geo_lobbies_active{", await MetricsAsync());
+        }
+        finally
+        {
+            factory.DatabaseLooksDown = false;
+        }
+
+        await WaitForGaugeAsync("cs2geo_ready", 1);
+        Assert.Contains("cs2geo_lobbies_active{", await MetricsAsync());
+    }
+
+    [Fact]
+    public async Task GamesStarted_CountsEachModeByItself()
+    {
+        const string started = "cs2geo_games_started_total";
+        await using var host = await TestPlayer.CreateAsync(factory, nameof(GamesStarted_CountsEachModeByItself));
+        var singleplayer = await MetricAsync(started, "singleplayer");
+        var multiplayer = await MetricAsync(started, "multiplayer");
+
+        (await host.Http.GetAsync("/api/games/new?rounds=3", Cancellation)).EnsureSuccessStatusCode();
+        Assert.Equal(singleplayer + 1, await MetricAsync(started, "singleplayer"));
+        Assert.Equal(multiplayer, await MetricAsync(started, "multiplayer"));
+
+        await host.HostMatchAsync(rounds: 1);
+        Assert.Equal(singleplayer + 1, await MetricAsync(started, "singleplayer"));
+        Assert.Equal(multiplayer + 1, await MetricAsync(started, "multiplayer"));
+    }
+
+    [Fact]
+    public async Task GuessScore_RecordsThePointsOfAMultiplayerGuess()
+    {
+        const string points = "cs2geo_guess_score_sum";
+        await using var host = await TestPlayer.CreateAsync(factory, nameof(GuessScore_RecordsThePointsOfAMultiplayerGuess));
+        var match = await host.HostMatchAsync(rounds: 2);
+        // Two guesses, because the histogram only exists after the first one ever.
+        (await host.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        var before = await MetricAsync(points, "multiplayer");
+
+        var response = await host.GuessAsync(match.MatchId, roundNumber: 2);
+
+        var ack = (await response.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!;
+        Assert.Equal(before + ack.Score, await MetricAsync(points, "multiplayer"));
+    }
+
+    // Prometheus and the health checks call these every few seconds; counted, they would look like players.
+    [Fact]
+    public async Task Metrics_LeaveOutTheMonitoringsOwnRequests()
+    {
+        var client = factory.CreateClient();
+        await client.GetAsync("/health/ready", Cancellation);
+        await client.GetAsync("/api/maps", Cancellation);
+        await client.GetAsync("/metrics", Cancellation);
+
+        var requests = (await client.GetStringAsync(new Uri("/metrics", UriKind.Relative), Cancellation))
+            .Split('\n')
+            .Where(l => l.StartsWith("http_server_request_duration_seconds_count", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Contains(requests, l => l.Contains("/api/maps"));
+        Assert.DoesNotContain(requests, l => l.Contains("health") || l.Contains("metrics") || l.Contains("hubs"));
     }
 
     [Fact]
@@ -70,12 +151,17 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
         await WaitForGaugeAsync("cs2geo_matches_active", before);
     }
 
-    private async Task<double> GaugeAsync(string name)
+    private Task<string> MetricsAsync() =>
+        factory.CreateClient().GetStringAsync(new Uri("/metrics", UriKind.Relative), Cancellation);
+
+    private Task<double> GaugeAsync(string name) => MetricAsync(name, mode: null);
+
+    /// <summary>The value of the one line with that name, and with that <c>mode</c> label if it has one.</summary>
+    private async Task<double> MetricAsync(string name, string? mode)
     {
-        var body = await factory.CreateClient().GetStringAsync(new Uri("/metrics", UriKind.Relative), Cancellation);
-        var line = body
+        var line = (await MetricsAsync())
             .Split('\n')
-            .Single(l => l.StartsWith(name, StringComparison.Ordinal) && !l.StartsWith('#'));
+            .Single(l => l.StartsWith($"{name}{{", StringComparison.Ordinal) && (mode is null || l.Contains($"mode=\"{mode}\"")));
         return double.Parse(line.Split(' ')[^1], CultureInfo.InvariantCulture);
     }
 

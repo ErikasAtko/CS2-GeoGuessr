@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 [assembly: AssemblyFixture(typeof(CS2_GEO.Tests.Integration.Cs2GeoApiFactory))]
 
@@ -25,6 +26,13 @@ namespace CS2_GEO.Tests.Integration;
 public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private TestDatabase? _database;
+    private volatile bool _databaseLooksDown;
+
+    /// <summary>
+    /// While set, the database health check fails as if the server were gone, without touching the real one that
+    /// the other tests use. Only for tests that don't run in parallel with others.
+    /// </summary>
+    public bool DatabaseLooksDown { get => _databaseLooksDown; set => _databaseLooksDown = value; }
 
     public async ValueTask InitializeAsync()
     {
@@ -47,6 +55,20 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // The real register/login rate limit stays on: each request gets its own client address instead.
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestClientAddresses>());
 
+        builder.ConfigureServices(services =>
+        {
+            services.PostConfigure<HealthCheckServiceOptions>(options =>
+            {
+                foreach (var registration in options.Registrations)
+                {
+                    var realCheck = registration.Factory;
+                    registration.Factory = provider => DatabaseLooksDown ? new FailingCheck() : realCheck(provider);
+                }
+            });
+            // More often than the real 5 seconds, so the tests don't wait that long for the next check.
+            services.PostConfigure<HealthCheckPublisherOptions>(options => options.Period = TimeSpan.FromSeconds(1));
+        });
+
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Default"] = _database!.ConnectionString,
@@ -57,6 +79,12 @@ public class Cs2GeoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "None",
         }));
+    }
+
+    private sealed class FailingCheck : IHealthCheck
+    {
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
+            Task.FromResult(HealthCheckResult.Unhealthy("Cannot connect to the database."));
     }
 
     /// <summary>

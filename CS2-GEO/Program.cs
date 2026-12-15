@@ -9,7 +9,6 @@ using CS2_GEO.Hubs;
 using CS2_GEO.Observability;
 using CS2_GEO.Services;
 using Microsoft.EntityFrameworkCore;
-using OpenTelemetry.Metrics;
 
 // "dotnet run -- reset-password <email>" runs a developer command instead of the server (see ResetPasswordCommand).
 // Its arguments are not configuration, so the builder doesn't get them.
@@ -79,16 +78,7 @@ builder.Services.AddSingleton<LobbyGate>();
 builder.Services.AddSingleton<PlayerNameGate>();
 builder.Services.AddSingleton<ConnectionRegistry>();
 
-builder.Services.AddSingleton<GameMetrics>();
-builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database");
-
-builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
-    .AddMeter(GameMetrics.MeterName)
-    .AddAspNetCoreInstrumentation()
-    // GameMetrics' gauges read the database fresh on every call; the exporter's default
-    // response caching would otherwise serve a stale scrape to anyone polling faster than that.
-    .AddPrometheusExporter(options => options.ScrapeResponseCacheDurationMilliseconds = 0));
+builder.Services.AddObservability();
 
 var app = builder.Build();
 
@@ -97,11 +87,6 @@ if (isResetPassword)
     Environment.ExitCode = await ResetPasswordCommand.RunAsync(app.Services, args[1..]);
     return;
 }
-
-// Nothing else in the app depends on GameMetrics (its gauges are read straight from the
-// database, not updated from request code), so without this the DI container would never
-// construct it - and its observable instruments would never be registered at all.
-app.Services.GetRequiredService<GameMetrics>();
 
 await app.InitializeDatabaseAsync();
 
@@ -112,8 +97,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapHealthChecks("/health");
-app.MapPrometheusScrapingEndpoint("/metrics");
+app.MapObservability();
 
 app.MapMapsApi();
 app.MapRoundsApi();
@@ -123,6 +107,7 @@ app.MapAccountsApi();
 app.MapPlayersApi();
 app.MapLobbiesApi();
 app.MapMatchesApi();
-app.MapHub<MultiplayerHub>("/hubs/multiplayer");
+// A hub connection is one request that lasts as long as the tab is open, which would ruin the request durations.
+app.MapHub<MultiplayerHub>("/hubs/multiplayer").DisableHttpMetrics();
 
 await app.RunAsync();

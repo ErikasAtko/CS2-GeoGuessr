@@ -4,6 +4,7 @@ using CS2_GEO.Dtos;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
 using CS2_GEO.Hubs;
+using CS2_GEO.Observability;
 using Microsoft.AspNetCore.SignalR;
 
 namespace CS2_GEO.Services;
@@ -15,7 +16,9 @@ public class MatchService(
     IScoreCalculator calculator,
     LobbyGate gate,
     ConnectionRegistry connections,
-    IHubContext<MultiplayerHub> hub) : IMatchService
+    IHubContext<MultiplayerHub> hub,
+    IGameActivityMetrics metrics,
+    ILogger<MatchService> logger) : IMatchService
 {
     // Every method that reads lobby/match state and then acts on it takes the lobby's lock first and
     // only then loads that state, so the read is fresh and no other request can change it mid-way.
@@ -45,6 +48,11 @@ public class MatchService(
             return new StartMatchResult(null, StartMatchError.NoLocationsFound);
 
         var match = await matches.CreateAsync(lobby, roundLocations, CancellationToken.None);
+        metrics.GameStarted(GameMode.Multiplayer);
+        logger.LogInformation(
+            "Match {MatchId} started in lobby {LobbyId}: {PlayerCount} players, {RoundCount} rounds",
+            match.Id, lobby.Id, match.Participants.Count, match.Rounds.Count);
+
         var dto = ToStartDto(match);
 
         await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("MatchStarted", dto);
@@ -90,6 +98,7 @@ public class MatchService(
 
         participant.TotalScore += result.Score;
         await matches.AddGuessAsync(guess, CancellationToken.None);
+        metrics.GuessScored(GameMode.Multiplayer, result.Score);
 
         await CompleteRoundIfDoneAsync(match, currentRound);
 
@@ -185,6 +194,7 @@ public class MatchService(
         match.FinishedAt = DateTime.UtcNow;
         match.Lobby.Status = LobbyStatus.Finished;
         await matches.SaveChangesAsync(CancellationToken.None);
+        logger.LogInformation("Match {MatchId} in lobby {LobbyId} finished", match.Id, match.LobbyId);
 
         var standings = match.Participants
             .OrderByDescending(p => p.TotalScore)

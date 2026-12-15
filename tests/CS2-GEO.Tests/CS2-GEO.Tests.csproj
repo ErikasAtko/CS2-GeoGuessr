@@ -30,6 +30,8 @@
         <!-- A throwaway PostgreSQL in Docker when no team database server is configured (e.g. in CI) -->
         <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
         <PackageReference Include="xunit.v3" Version="4.0.3" />
+        <!-- MetricCollector: records what a counter or histogram was given, so tests can check it -->
+        <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" Version="10.11.1" />
     </ItemGroup>
 
     <ItemGroup>
