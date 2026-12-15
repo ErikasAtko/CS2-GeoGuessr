@@ -90,6 +90,39 @@ describe('entering multiplayer from the home screen', () => {
     expect(screen.getByText('AC')).toBeTruthy()
   })
 
+  it('leaves the lobby when the player goes back to the home screen', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    const fetchMock = fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': { lobby, match: null },
+      'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
+    })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+
+    expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(1)
+  })
+
+  it('goes back to the home screen even when leaving the lobby fails', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': { lobby, match: null },
+      'POST /api/lobbies/K7Q2XM/leave': () => Promise.reject(new TypeError('Failed to fetch')),
+    })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+
+    expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+  })
+
   it('does not join the old code again when multiplayer is opened a second time', async () => {
     const fetchMock = fakeBackend({
       'GET /api/maps': [],

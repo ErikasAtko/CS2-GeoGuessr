@@ -60,6 +60,9 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> JoinAsync(string joinCode) =>
         Http.PostAsync($"/api/lobbies/{joinCode}/join", content: null, Cancellation);
 
+    public Task<HttpResponseMessage> LeaveLobbyAsync(string joinCode) =>
+        Http.PostAsync($"/api/lobbies/{joinCode}/leave", content: null, Cancellation);
+
     public Task<HttpResponseMessage> StartAsync(string joinCode) =>
         Http.PostAsJsonAsync("/api/matches/start", new { joinCode }, Cancellation);
 
@@ -88,9 +91,13 @@ public sealed class TestPlayer : IAsyncDisposable
         return (await response.Content.ReadFromJsonAsync<StartMatchResultDto>(Cancellation))!;
     }
 
+    /// <summary>Connects to the lobby's live updates, again after <see cref="LeaveAsync"/> like a reloaded page.</summary>
     public async Task ConnectAsync(int lobbyId)
     {
+        if (_hub is not null)
+            await _hub.DisposeAsync();
         _hub = _factory.CreateHubConnection();
+        _hub.On<LobbyDto>("LobbyUpdated", e => Record("LobbyUpdated", e));
         _hub.On<StartMatchResultDto>("MatchStarted", e => Record("MatchStarted", e));
         _hub.On<RoundCompletedDto>("RoundCompleted", e => Record("RoundCompleted", e));
         _hub.On<List<PlayerStandingDto>>("MatchFinished", e => Record("MatchFinished", e));

@@ -9,11 +9,20 @@ export function createConnection(): signalR.HubConnection {
 /**
  * Starts the connection and subscribes it to the lobby's group, and re-subscribes after every
  * automatic reconnect: a reconnected client gets a new connection id that isn't in any group,
- * so without this it would silently stop receiving lobby and match updates.
+ * so without this it would silently stop receiving lobby and match updates. `onRejoined` runs once
+ * it has, to catch up on what happened while the connection was gone.
  */
-export async function joinLobbyGroup(connection: signalR.HubConnection, lobbyId: number, guestToken: string) {
+export async function joinLobbyGroup(
+  connection: signalR.HubConnection,
+  lobbyId: number,
+  guestToken: string,
+  onRejoined: () => void = () => {},
+) {
   connection.onreconnected(() => {
-    connection.invoke('JoinLobbyGroup', lobbyId, guestToken).catch(() => {})
+    connection
+      .invoke('JoinLobbyGroup', lobbyId, guestToken)
+      .then(onRejoined)
+      .catch(() => {})
   })
   if (connection.state === signalR.HubConnectionState.Disconnected) await connection.start()
   await connection.invoke('JoinLobbyGroup', lobbyId, guestToken)

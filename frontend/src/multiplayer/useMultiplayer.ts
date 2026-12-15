@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
-import { createGuestSession, createLobby, getCurrentSession, joinLobby, startMatch, submitMatchGuess } from './api'
+import {
+  createGuestSession,
+  createLobby,
+  getCurrentSession,
+  joinLobby,
+  leaveLobby,
+  startMatch,
+  submitMatchGuess,
+} from './api'
 import { createConnection, joinLobbyGroup } from './connection'
 import type { GuestSessionDto, LobbyDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
-import type { GuessPoint } from '../types'
+import type { AuthSessionDto, GuessPoint } from '../types'
 
 export type MultiplayerScreen = 'nickname' | 'lobby' | 'playing' | 'roundResult' | 'finished'
 
@@ -12,14 +20,18 @@ const AUTO_ADVANCE_SECONDS = 5
 
 // sessionStorage (not localStorage) is deliberate: it's per-tab, so two tabs in the same
 // browser naturally become two different guest players instead of sharing one identity.
-function loadStoredIdentity(): GuestSessionDto | null {
+function loadStoredGuest(): GuestSessionDto | null {
   const raw = sessionStorage.getItem(STORAGE_KEY)
   return raw ? (JSON.parse(raw) as GuestSessionDto) : null
 }
 
 // For the home screen's header: the nickname this tab plays multiplayer under, if it has one yet.
 export function getStoredNickname(): string | null {
-  return loadStoredIdentity()?.nickname ?? null
+  return loadStoredGuest()?.nickname ?? null
+}
+
+export function forgetGuest() {
+  sessionStorage.removeItem(STORAGE_KEY)
 }
 
 interface CurrentMatch {
@@ -29,9 +41,13 @@ interface CurrentMatch {
   round: StartMatchResultDto['round']
 }
 
-export function useMultiplayer() {
-  const [identity, setIdentity] = useState<GuestSessionDto | null>(() => loadStoredIdentity())
-  const [screen, setScreen] = useState<MultiplayerScreen>(() => (loadStoredIdentity() ? 'lobby' : 'nickname'))
+export function useMultiplayer(account: AuthSessionDto | null = null) {
+  const [guest, setGuest] = useState<GuestSessionDto | null>(loadStoredGuest)
+  // The guest first: a tab that is playing as one stays that player after a reload, even if someone has
+  // logged in from another tab since. Opening multiplayer while logged in drops the guest (see App).
+  const identity =
+    guest ?? (account && { playerId: account.playerId, nickname: account.username, token: account.token })
+  const [screen, setScreen] = useState<Exclude<MultiplayerScreen, 'nickname'>>('lobby')
   const [lobby, setLobby] = useState<LobbyDto | null>(null)
   const [match, setMatch] = useState<CurrentMatch | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -40,6 +56,7 @@ export function useMultiplayer() {
   const [error, setError] = useState<string | null>(null)
   const [startingMatch, setStartingMatch] = useState(false)
   const [autoAdvanceSeconds, setAutoAdvanceSeconds] = useState<number | null>(null)
+  const [reconnects, setReconnects] = useState(0)
 
   const connectionRef = useRef<HubConnection | null>(null)
 
@@ -48,6 +65,8 @@ export function useMultiplayer() {
   useEffect(() => {
     if (!identity) return
     let cancelled = false
+    // Whatever went wrong before, like a refused nickname, was about who the player was until now.
+    setError(null)
     getCurrentSession(identity.token)
       .then((session) => {
         if (cancelled || !session) return
@@ -73,7 +92,9 @@ export function useMultiplayer() {
     const connection = createConnection()
     connectionRef.current = connection
 
-    connection.on('LobbyUpdated', (dto: LobbyDto) => setLobby(dto))
+    connection.on('LobbyUpdated', (dto: LobbyDto) =>
+      dto.members.some((m) => m.playerId === identity.playerId) ? setLobby(dto) : leftWhileAway(),
+    )
     connection.on('MatchStarted', (dto: StartMatchResultDto) => {
       setMatch(dto)
       setSubmitted(false)
@@ -95,7 +116,7 @@ export function useMultiplayer() {
       setScreen((current) => (current === 'roundResult' ? current : 'finished'))
     })
 
-    joinLobbyGroup(connection, lobby.id, identity.token).catch((e) => {
+    joinLobbyGroup(connection, lobby.id, identity.token, () => setReconnects((n) => n + 1)).catch((e) => {
       if (!cancelled) setError(String(e))
     })
 
@@ -107,12 +128,33 @@ export function useMultiplayer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lobby?.id])
 
+  // Before the match starts, a player whose connection is gone for a few seconds has left the lobby on the
+  // server, the same as closing the tab. After a reconnect (a laptop waking up) this tab finds out.
+  useEffect(() => {
+    if (reconnects === 0 || screen !== 'lobby' || !lobby || !identity) return
+    let cancelled = false
+    getCurrentSession(identity.token)
+      .then((session) => {
+        if (!cancelled && session?.lobby.id !== lobby.id) leftWhileAway()
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reconnects])
+
+  // Back to creating or joining a lobby. Clearing the lobby also closes its connection (see above).
+  const leftWhileAway = () => {
+    setLobby(null)
+    setError('You were disconnected, so you are no longer in the lobby.')
+  }
+
   const identify = (nickname: string) => {
     createGuestSession(nickname)
       .then((session) => {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-        setIdentity(session)
-        setScreen('lobby')
+        setGuest(session)
       })
       .catch((e) => setError(String(e)))
   }
@@ -129,6 +171,14 @@ export function useMultiplayer() {
     joinLobby(identity.token, joinCode)
       .then(setLobby)
       .catch((e) => setError(String(e)))
+  }
+
+  // Its live updates stop first: the others hear about the leave, and this tab has no need to see itself go.
+  // If the request fails the player is still in the lobby, and opening multiplayer again resumes it.
+  const leaveLobbyAction = async () => {
+    if (!identity || !lobby) return
+    connectionRef.current?.stop()
+    await leaveLobby(identity.token, lobby.joinCode).catch(() => {})
   }
 
   const startMatchAction = () => {
@@ -188,7 +238,7 @@ export function useMultiplayer() {
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
 
   return {
-    screen,
+    screen: identity ? screen : 'nickname',
     identity,
     lobby,
     match,
@@ -202,6 +252,7 @@ export function useMultiplayer() {
     identify,
     createLobbyAction,
     joinLobbyAction,
+    leaveLobbyAction,
     startMatchAction,
     submitGuess,
     showStandings,

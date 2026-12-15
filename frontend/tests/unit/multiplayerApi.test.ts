@@ -3,13 +3,13 @@ import { createGuestSession, getCurrentSession, joinLobby } from '../../src/mult
 import { fakeBackend, json } from '../helpers'
 
 describe('multiplayer API client', () => {
-  it('sends the guest token with every lobby request', async () => {
+  it('sends the session token with every lobby request', async () => {
     const fetchMock = fakeBackend({ 'POST /api/lobbies/K7Q2XM/join': { id: 1 } })
 
     await joinLobby('secret-token', 'K7Q2XM')
 
     const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>
-    expect(headers['X-Guest-Token']).toBe('secret-token')
+    expect(headers.Authorization).toBe('Bearer secret-token')
   })
 
   it("shows the server's own explanation when it sends one", async () => {
@@ -18,6 +18,12 @@ describe('multiplayer API client', () => {
     })
 
     await expect(joinLobby('token', 'K7Q2XM')).rejects.toThrow('The lobby is full.')
+  })
+
+  it('shows an explanation sent as a plain JSON string without its quotes', async () => {
+    fakeBackend({ 'POST /api/lobbies/K7Q2XM/join': () => json(404, 'Lobby not found') })
+
+    await expect(joinLobby('token', 'K7Q2XM')).rejects.toThrow(/^Lobby not found$/)
   })
 
   it('falls back to the status when the error has no explanation', async () => {

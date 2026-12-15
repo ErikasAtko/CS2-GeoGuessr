@@ -1,4 +1,12 @@
-import type { GameDto, GameSummaryDto, GuessResultDto, MapDto, RoundGuessDto } from './types'
+import type {
+  AccountDto,
+  AuthSessionDto,
+  GameDto,
+  GameSummaryDto,
+  GuessResultDto,
+  MapDto,
+  RoundGuessDto,
+} from './types'
 
 export const BASE_URL = 'http://localhost:5080'
 
@@ -9,13 +17,42 @@ export function assetUrl(path: string) {
   return `${BASE_URL}${path}`
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+/** The backend answered with an error status. No answer at all is fetch's own TypeError instead. */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** The token is a guest's or an account's: the backend accepts both the same way. */
+export async function request<T>(path: string, init?: RequestInit, token?: string): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(`${BASE_URL}${path}`, { headers, ...init })
+  if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
+  if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
+}
+
+// The backend explains an error either as a problem's "detail" or as a plain JSON string.
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text().catch(() => '')
+  const body = parseJson(text)
+  const explanation = typeof body === 'string' ? body : (body as { detail?: unknown } | null)?.detail
+  if (typeof explanation === 'string' && explanation) return explanation
+  return (body === null && text) || `${res.status} ${res.statusText}`
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
 }
 
 export function getMaps() {
@@ -40,4 +77,26 @@ export function submitGuess(locationId: number, x: number, y: number) {
     method: 'POST',
     body: JSON.stringify({ x, y }),
   })
+}
+
+export function register(email: string, username: string, password: string) {
+  return request<AuthSessionDto>('/api/accounts/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, username, password }),
+  })
+}
+
+export function logIn(email: string, password: string) {
+  return request<AuthSessionDto>('/api/accounts/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export function logOut(token: string) {
+  return request<void>('/api/accounts/logout', { method: 'POST' }, token)
+}
+
+export function getAccount(token: string) {
+  return request<AccountDto>('/api/accounts/me', undefined, token)
 }

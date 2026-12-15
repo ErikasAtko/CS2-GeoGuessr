@@ -2,13 +2,17 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import HomeHeaderActions from '../../src/components/HomeHeaderActions'
 
+const guest = { loggedIn: false, onLogIn: vi.fn(), onLogOut: vi.fn() }
+
 describe('HomeHeaderActions', () => {
   it('only offers "Last match" once a match has been finished', () => {
-    const { rerender } = render(<HomeHeaderActions hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
+    const { rerender } = render(
+      <HomeHeaderActions {...guest} hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />,
+    )
     expect(screen.getByRole('button', { name: 'Last match' })).toHaveProperty('disabled', true)
 
     const onOpenLastMatch = vi.fn()
-    rerender(<HomeHeaderActions hasLastMatch nickname={null} onOpenLastMatch={onOpenLastMatch} />)
+    rerender(<HomeHeaderActions {...guest} hasLastMatch nickname={null} onOpenLastMatch={onOpenLastMatch} />)
     fireEvent.click(screen.getByRole('button', { name: 'Last match' }))
 
     expect(onOpenLastMatch).toHaveBeenCalledOnce()
@@ -18,14 +22,30 @@ describe('HomeHeaderActions', () => {
     ['shadow fox', 'SF'],
     ['ace', 'AC'],
   ])('shows the nickname "%s" with the initials %s', (nickname, initials) => {
-    render(<HomeHeaderActions hasLastMatch={false} nickname={nickname} onOpenLastMatch={vi.fn()} />)
+    render(<HomeHeaderActions {...guest} hasLastMatch={false} nickname={nickname} onOpenLastMatch={vi.fn()} />)
 
     expect(screen.getByText(initials)).toBeTruthy()
     expect(screen.getByText(nickname)).toBeTruthy()
   })
 
+  it('offers to log in, or to log out once logged in', () => {
+    const onLogIn = vi.fn()
+    const onLogOut = vi.fn()
+    const actions = { hasLastMatch: false, onOpenLastMatch: vi.fn(), onLogIn, onLogOut }
+    const { rerender } = render(<HomeHeaderActions {...actions} nickname={null} loggedIn={false} />)
+
+    expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(onLogIn).toHaveBeenCalledOnce()
+
+    rerender(<HomeHeaderActions {...actions} nickname="ace" loggedIn />)
+    expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
+    expect(onLogOut).toHaveBeenCalledOnce()
+  })
+
   it('opens "How to play" and closes it with "Got it"', () => {
-    render(<HomeHeaderActions hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
+    render(<HomeHeaderActions {...guest} hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'How to play' }))
     expect(screen.getByRole('dialog', { name: 'How to play' })).toBeTruthy()
@@ -35,7 +55,7 @@ describe('HomeHeaderActions', () => {
   })
 
   it('closes "How to play" when the player clicks outside it', () => {
-    render(<HomeHeaderActions hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
+    render(<HomeHeaderActions {...guest} hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'How to play' }))
     fireEvent.click(screen.getByRole('dialog'))
