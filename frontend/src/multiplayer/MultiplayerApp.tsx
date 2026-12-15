@@ -25,8 +25,8 @@ export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToMod
     joinLobbyAction(joinCode)
   }, [joinCode, identity, lobby, joinLobbyAction])
 
-  // Not while a round is being played: leaving then would only be a misclick away. Closing or reloading
-  // the tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer).
+  // Not while a round is being played: leaving then would only be a misclick away. Reloading the
+  // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer).
   const canLeave = mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished'
 
   // Going back leaves the lobby, so "Create a lobby" afterwards makes a new one. Waits for the leave, or

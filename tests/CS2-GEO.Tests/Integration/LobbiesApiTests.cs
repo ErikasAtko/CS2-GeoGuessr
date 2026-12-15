@@ -317,6 +317,22 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await latecomer.JoinAsync(lobby.JoinCode)).StatusCode);
     }
 
+    // Two tabs logged in to one account are one player. Leaving in one closes the lobby, and the other has to
+    // hear about it, or it keeps showing a lobby that can't be started any more.
+    [Fact]
+    public async Task Leave_LastPlayer_TheirOtherTabIsTold()
+    {
+        var host = await PlayerAsync("Host");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        await host.ConnectAsync(lobby.Id);
+
+        (await host.LeaveLobbyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        var update = await host.WaitForAsync<LobbyDto>("LobbyUpdated");
+        Assert.Empty(update.Members);
+        Assert.Equal("Finished", update.Status);
+    }
+
     // The back button may be clicked twice, or after the match finished: nothing to do, and no error.
     [Fact]
     public async Task Leave_NotAMember_DoesNothing()
@@ -421,7 +437,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         (await latecomer.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
 
         using (var scope = factory.Services.CreateScope())
-            await scope.ServiceProvider.GetRequiredService<ILobbyService>().RemoveDisconnectedAsync(lobby.Id, restartedAt, Cancellation);
+            await scope.ServiceProvider.GetRequiredService<ILobbyService>().RemoveDisconnectedAsync(lobby.Id, restartedAt, graceIsOver: _ => true, Cancellation);
 
         Assert.Equal(HttpStatusCode.NotFound, (await host.GetCurrentAsync()).StatusCode);
         var current = (await (await latecomer.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;

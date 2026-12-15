@@ -12,7 +12,7 @@ public class MultiplayerHub(
     ConnectionRegistry connections,
     ISessionService sessions,
     IMatchService matchService,
-    LobbyDepartures departures) : Hub
+    ILobbyDepartures departures) : Hub
 {
     /// <summary>
     /// Subscribes the caller's connection to a lobby's live updates. Called again after every automatic
@@ -40,8 +40,8 @@ public class MultiplayerHub(
             // instead of leaving everyone else stuck. Before the match, closing the tab leaves the lobby.
             if (!connections.OnlinePlayers(left.LobbyId).Contains(left.PlayerId))
             {
+                departures.PlayerDisconnected(left.LobbyId, left.PlayerId);
                 await matchService.HandlePlayerLeftAsync(left.LobbyId);
-                departures.PlayerDisconnected(left.LobbyId);
             }
         }
 

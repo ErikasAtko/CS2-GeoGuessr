@@ -25,6 +25,8 @@
         <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.15" />
         <!-- Collects line coverage while the tests run (dotnet test with the coverage option) -->
         <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+        <!-- FakeTimeProvider: a clock whose timers fire when a test moves it, so grace periods don't have to be waited for -->
+        <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
         <!-- Generates stubs from interfaces -->
         <PackageReference Include="NSubstitute" Version="6.2.0" />
         <!-- A throwaway PostgreSQL in Docker when no team database server is configured (e.g. in CI) -->

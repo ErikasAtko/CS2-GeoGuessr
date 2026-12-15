@@ -38,10 +38,17 @@ public interface ILobbyService
     Task<LeaveLobbyError?> LeaveAsync(string joinCode, int playerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Takes the players out of a lobby that hasn't started who joined before that time and aren't connected
-    /// to it now, the same way as <see cref="LeaveAsync"/>. A player who joined later may still be connecting.
+    /// Takes the players out of a lobby that hasn't started who are past their grace period and aren't connected
+    /// to it now, the same way as <see cref="LeaveAsync"/>.
     /// </summary>
-    Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, CancellationToken cancellationToken);
+    /// <param name="lobbyId">The lobby to clear.</param>
+    /// <param name="joinedBefore">A player who joined later than this may still be connecting, and stays.</param>
+    /// <param name="graceIsOver">
+    /// Whether a player, by id, has had their time to reconnect. Being offline right now isn't enough: the player
+    /// may be in the middle of a page reload.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the wait for the lobby's lock and the reads, not the removal.</param>
+    Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, Func<int, bool> graceIsOver, CancellationToken cancellationToken);
 
     /// <summary>The caller's active (not yet finished) lobby, or <c>null</c> if they're not in one.</summary>
     Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken);

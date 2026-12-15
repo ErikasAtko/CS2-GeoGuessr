@@ -81,6 +81,7 @@ builder.Services.AddSingleton<ConnectionRegistry>();
 
 builder.Services.Configure<LobbyOptions>(builder.Configuration.GetSection(LobbyOptions.SectionName));
 builder.Services.AddSingleton<LobbyDepartures>();
+builder.Services.AddSingleton<ILobbyDepartures>(services => services.GetRequiredService<LobbyDepartures>());
 builder.Services.AddHostedService(services => services.GetRequiredService<LobbyDepartures>());
 
 builder.Services.AddSingleton<GameMetrics>();

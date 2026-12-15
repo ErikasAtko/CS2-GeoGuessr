@@ -172,8 +172,18 @@ describe('useMultiplayer: the lobby', () => {
     broadcast('LobbyUpdated', { ...lobby, members: [{ playerId: 2, nickname: 'bo', isReady: true, isHost: true }] })
 
     expect(result.current.lobby).toBeNull()
-    expect(result.current.error).toBe('You were disconnected, so you are no longer in the lobby.')
+    expect(result.current.error).toBe('You are no longer in the lobby. You may have left it in another tab.')
     expect(hub.stop).toHaveBeenCalled()
+  })
+
+  // Two tabs logged in to one account are one player: leaving in the other tab closed the lobby for this one too.
+  it('goes back to creating or joining when the lobby closed because its last player left', async () => {
+    const { result } = await inLobby()
+
+    broadcast('LobbyUpdated', { ...lobby, status: 'Finished', members: [] })
+
+    expect(result.current.lobby).toBeNull()
+    expect(result.current.screen).toBe('lobby')
   })
 
   it('finds out after a reconnect that it was away long enough to leave the lobby', async () => {
@@ -198,6 +208,36 @@ describe('useMultiplayer: the lobby', () => {
     )
     expect(result.current.lobby).toEqual(lobby)
     expect(result.current.error).toBeNull()
+  })
+
+  // Otherwise this player sits in the lobby while everyone else waits for their guess.
+  it('enters the match that started while the connection was gone', async () => {
+    let calls = 0
+    const { result } = await inLobby({
+      'GET /api/lobbies/current': () => json(200, { lobby, match: calls++ === 0 ? null : match }),
+    })
+    expect(result.current.screen).toBe('lobby')
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() => expect(result.current.screen).toBe('playing'))
+    expect(result.current.match?.round.roundNumber).toBe(1)
+  })
+
+  it('becomes the host after a reconnect when the old host left in the meantime', async () => {
+    const withHost = (hostId: number): LobbyDto => ({
+      ...lobby,
+      members: [1, 2].map((id) => ({ playerId: id, nickname: `p${id}`, isReady: true, isHost: id === hostId })),
+    })
+    let calls = 0
+    const { result } = await inLobby({
+      'GET /api/lobbies/current': () => json(200, { lobby: withHost(calls++ === 0 ? 2 : 1), match: null }),
+    })
+    expect(result.current.isHost).toBe(false)
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() => expect(result.current.isHost).toBe(true))
   })
 
   it('leaves the lobby on the server and stops listening to it', async () => {
