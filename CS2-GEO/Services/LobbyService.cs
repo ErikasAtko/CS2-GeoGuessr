@@ -76,7 +76,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         return null;
     }
 
-    public async Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, CancellationToken cancellationToken)
+    public async Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, Func<int, bool> graceIsOver, CancellationToken cancellationToken)
     {
         using var _ = await gate.AcquireAsync(lobbyId, cancellationToken);
 
@@ -85,7 +85,9 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
             return;
 
         var online = connections.OnlinePlayers(lobbyId);
-        var gone = lobby.Members.Where(m => m.JoinedAt < joinedBefore && !online.Contains(m.PlayerId)).ToList();
+        var gone = lobby.Members
+            .Where(m => m.JoinedAt < joinedBefore && !online.Contains(m.PlayerId) && graceIsOver(m.PlayerId))
+            .ToList();
         if (gone.Count > 0)
             await RemoveMembersAsync(lobby, gone);
     }
@@ -104,10 +106,12 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         // From here on, finish even if the caller gives up, like JoinAsync: the others need the broadcast.
         await lobbies.RemoveMembersAsync(lobby, leaving, CancellationToken.None);
 
+        // Also when the lobby just closed: the same player may still have it open in another tab, which would
+        // otherwise keep showing a lobby that no longer exists.
+        await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", ToDto(lobby));
+
         if (next is null)
             gate.Forget(lobby.Id);
-        else
-            await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", ToDto(lobby));
     }
 
     public async Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken)

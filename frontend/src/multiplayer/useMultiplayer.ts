@@ -18,6 +18,10 @@ export type MultiplayerScreen = 'nickname' | 'lobby' | 'playing' | 'roundResult'
 const STORAGE_KEY = 'cs2geo.guest'
 const AUTO_ADVANCE_SECONDS = 5
 
+const DISCONNECTED_MESSAGE = 'You were disconnected, so you are no longer in the lobby.'
+// The server only says that the player is out, not why: two tabs logged in to one account are one player.
+const REMOVED_MESSAGE = 'You are no longer in the lobby. You may have left it in another tab.'
+
 // sessionStorage (not localStorage) is deliberate: it's per-tab, so two tabs in the same
 // browser naturally become two different guest players instead of sharing one identity.
 function loadStoredGuest(): GuestSessionDto | null {
@@ -93,17 +97,9 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     connectionRef.current = connection
 
     connection.on('LobbyUpdated', (dto: LobbyDto) =>
-      dto.members.some((m) => m.playerId === identity.playerId) ? setLobby(dto) : leftWhileAway(),
+      dto.members.some((m) => m.playerId === identity.playerId) ? setLobby(dto) : noLongerInLobby(REMOVED_MESSAGE),
     )
-    connection.on('MatchStarted', (dto: StartMatchResultDto) => {
-      setMatch(dto)
-      setSubmitted(false)
-      setRoundResult(null)
-      setStandings(null)
-      setStartingMatch(false)
-      setError(null)
-      setScreen('playing')
-    })
+    connection.on('MatchStarted', enterMatch)
     connection.on('RoundCompleted', (dto: RoundCompletedDto) => {
       setRoundResult(dto)
       setError(null)
@@ -128,14 +124,19 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lobby?.id])
 
-  // Before the match starts, a player whose connection is gone for a few seconds has left the lobby on the
-  // server, the same as closing the tab. After a reconnect (a laptop waking up) this tab finds out.
+  // Broadcasts sent while the connection was gone never reach this tab, so after a reconnect it asks what it
+  // missed: a player away for more than a few seconds has left the lobby, the same as closing the tab; the
+  // match may have started, and then everyone else is waiting for this player's guess; or the members or the
+  // host changed.
   useEffect(() => {
     if (reconnects === 0 || screen !== 'lobby' || !lobby || !identity) return
     let cancelled = false
     getCurrentSession(identity.token)
       .then((session) => {
-        if (!cancelled && session?.lobby.id !== lobby.id) leftWhileAway()
+        if (cancelled) return
+        if (session?.lobby.id !== lobby.id) return noLongerInLobby(DISCONNECTED_MESSAGE)
+        setLobby(session.lobby)
+        if (session.match) enterMatch(session.match)
       })
       .catch(() => {})
     return () => {
@@ -145,9 +146,19 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
   }, [reconnects])
 
   // Back to creating or joining a lobby. Clearing the lobby also closes its connection (see above).
-  const leftWhileAway = () => {
+  const noLongerInLobby = (message: string) => {
     setLobby(null)
-    setError('You were disconnected, so you are no longer in the lobby.')
+    setError(message)
+  }
+
+  const enterMatch = (started: CurrentMatch) => {
+    setMatch(started)
+    setSubmitted(false)
+    setRoundResult(null)
+    setStandings(null)
+    setStartingMatch(false)
+    setError(null)
+    setScreen('playing')
   }
 
   const identify = (nickname: string) => {

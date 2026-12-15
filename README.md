@@ -99,7 +99,7 @@ It asks for the new password twice, hidden (or reads one line from standard inpu
 
 ## Leaving a lobby
 
-Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), so a page reload doesn't leave. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, leaving isn't possible.
+Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), counted for each player from their own last disconnect, so a page reload doesn't leave, even while someone else is leaving. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. Two tabs logged in to one account are one player: leaving in one leaves in both. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, leaving isn't possible.
 
 ## Player statistics
 
