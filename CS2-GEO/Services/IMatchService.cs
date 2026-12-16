@@ -7,6 +7,8 @@ public enum StartMatchError
     LobbyNotFound,
     NotHost,
     AlreadyStarted,
+    NotEnoughPlayers,
+    NotEveryoneReady,
     NoLocationsFound,
 }
 

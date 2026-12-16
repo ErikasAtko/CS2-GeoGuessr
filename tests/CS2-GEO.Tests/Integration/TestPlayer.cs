@@ -63,6 +63,9 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> LeaveLobbyAsync(string joinCode) =>
         Http.PostAsync($"/api/lobbies/{joinCode}/leave", content: null, Cancellation);
 
+    public Task<HttpResponseMessage> SetReadyAsync(string joinCode, bool ready = true) =>
+        Http.PostAsJsonAsync($"/api/lobbies/{joinCode}/ready", new { ready }, Cancellation);
+
     public Task<HttpResponseMessage> StartAsync(string joinCode) =>
         Http.PostAsJsonAsync("/api/matches/start", new { joinCode }, Cancellation);
 
@@ -70,14 +73,17 @@ public sealed class TestPlayer : IAsyncDisposable
         Http.PostAsJsonAsync($"/api/matches/{matchId}/guess", new { roundNumber, x, y }, Cancellation);
 
     /// <summary>
-    /// Creates a lobby, lets the other players join, connects everyone to the hub (which is what makes
-    /// them count as online), starts the match and waits until everyone has been told it started.
+    /// Creates a lobby, lets the other players join and ready up, connects everyone to the hub (which is what
+    /// makes them count as online), starts the match and waits until everyone has been told it started.
     /// </summary>
     public async Task<StartMatchResultDto> HostMatchAsync(int rounds, params TestPlayer[] others)
     {
         var lobby = await CreateLobbyAsync(rounds);
         foreach (var player in others)
+        {
             (await player.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+            (await player.SetReadyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        }
 
         TestPlayer[] everyone = [this, .. others];
         foreach (var player in everyone)

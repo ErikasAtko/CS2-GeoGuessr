@@ -20,6 +20,10 @@ public class Lobby
     public DateTime CreatedAt { get; set; }
 
     public List<LobbyMembership> Members { get; set; } = new();
+
+    public bool CountsAsReady(LobbyMembership member) => member.PlayerId == HostPlayerId || member.IsReady;
+
+    public bool EveryoneReady() => Members.All(CountsAsReady);
 }
 
 /// <summary>One player's membership in a lobby: when they joined and whether they're ready to start.</summary>

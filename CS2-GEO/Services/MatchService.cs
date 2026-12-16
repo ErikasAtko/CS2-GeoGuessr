@@ -14,6 +14,8 @@ public class MatchService(
     IGameActivityMetrics metrics,
     ILogger<MatchService> logger) : IMatchService
 {
+    private const int MinPlayers = 2;
+
     // Every method here and in MatchRoundService that reads lobby/match state and then acts on it takes
     // the lobby's lock first and only then loads that state, so the read is fresh and no other request
     // can change it mid-way. Broadcasts go out while still holding the lock, so clients receive them in
@@ -36,6 +38,10 @@ public class MatchService(
             return new StartMatchResult(null, StartMatchError.NotHost);
         if (lobby.Status != LobbyStatus.Waiting)
             return new StartMatchResult(null, StartMatchError.AlreadyStarted);
+        if (lobby.Members.Count < MinPlayers)
+            return new StartMatchResult(null, StartMatchError.NotEnoughPlayers);
+        if (!lobby.EveryoneReady())
+            return new StartMatchResult(null, StartMatchError.NotEveryoneReady);
 
         var roundLocations = await locations.GetRandomAsync(lobby.MapCode, lobby.RoundCount, cancellationToken);
         if (roundLocations.Count == 0)

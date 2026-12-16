@@ -269,6 +269,23 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(HttpStatusCode.NotFound, current.StatusCode);
     }
 
+    [Fact]
+    public async Task SetReady_TheOthersSeeItAndPressingAgainUndoesIt()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.ConnectAsync(lobby.Id);
+
+        (await guest.SetReadyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await host.WaitForAsync<LobbyDto>("LobbyUpdated", l => l.Members.Any(m => m.PlayerId == guest.Id && m.IsReady));
+
+        (await guest.SetReadyAsync(lobby.JoinCode, ready: false)).EnsureSuccessStatusCode();
+        var current = (await (await host.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
+        Assert.False(Assert.Single(current.Lobby.Members, m => m.PlayerId == guest.Id).IsReady);
+    }
+
     // Going back to the home screen leaves the lobby: the others see them go, and they aren't put back into it.
     [Fact]
     public async Task Leave_Member_TheOthersSeeThemGoAndTheyAreNoLongerInIt()
@@ -296,11 +313,14 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var lobby = await host.CreateLobbyAsync(rounds: 1);
         (await second.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
         (await third.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        (await third.SetReadyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
 
         (await host.LeaveLobbyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
 
         var current = (await (await third.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
-        Assert.Equal(second.Id, Assert.Single(current.Lobby.Members, m => m.IsHost).PlayerId);
+        var newHost = Assert.Single(current.Lobby.Members, m => m.IsHost);
+        Assert.Equal(second.Id, newHost.PlayerId);
+        Assert.True(newHost.IsReady);
         Assert.Equal(HttpStatusCode.OK, (await second.StartAsync(lobby.JoinCode)).StatusCode);
     }
 
