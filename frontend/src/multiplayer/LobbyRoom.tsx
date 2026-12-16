@@ -1,4 +1,4 @@
-import Button from '../components/Button'
+import ReadyButton from '../components/ReadyButton'
 import { formatJoinCode } from '../format'
 import { useClipboardCopy } from '../hooks/useClipboardCopy'
 import { liveMapCodes } from '../mapCatalog'
@@ -14,8 +14,10 @@ interface Props {
   maps: MapDto[]
   isHost: boolean
   startingMatch: boolean
+  settingReady: boolean
   error: string | null
   onStartMatch: () => void
+  onSetReady: (ready: boolean) => void
 }
 
 function plural(count: number, word: string) {
@@ -23,7 +25,17 @@ function plural(count: number, word: string) {
 }
 
 /** The lobby the player is in, until the host starts the match. */
-export default function LobbyRoom({ lobby, playerId, maps, isHost, startingMatch, error, onStartMatch }: Props) {
+export default function LobbyRoom({
+  lobby,
+  playerId,
+  maps,
+  isHost,
+  startingMatch,
+  settingReady,
+  error,
+  onStartMatch,
+  onSetReady,
+}: Props) {
   const { status: copyStatus, copy } = useClipboardCopy()
   const copyCode = () => copy(formatJoinCode(lobby.joinCode))
   const host = lobby.members.find((m) => m.isHost)
@@ -53,13 +65,13 @@ export default function LobbyRoom({ lobby, playerId, maps, isHost, startingMatch
       />
 
       <div className="lobby-action">
-        {isHost ? (
-          <Button className="lobby-action-button" onClick={onStartMatch} disabled={startingMatch}>
-            {startingMatch ? 'Starting...' : 'Start game'}
-          </Button>
-        ) : (
-          <p className="lobby-action-line">Waiting for {host?.nickname ?? 'the host'} to start</p>
-        )}
+        <ReadyButton
+          players={lobby.members}
+          playerId={playerId}
+          busy={startingMatch || settingReady}
+          onStart={onStartMatch}
+          onSetReady={onSetReady}
+        />
         {error && <p className="error-text">{error}</p>}
       </div>
     </main>

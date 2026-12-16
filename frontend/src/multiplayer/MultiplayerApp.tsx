@@ -58,8 +58,10 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
           maps={maps}
           isHost={mp.isHost}
           startingMatch={mp.startingMatch}
+          settingReady={mp.settingReady}
           error={mp.error}
           onStartMatch={mp.startMatchAction}
+          onSetReady={mp.setReadyAction}
         />
       )}
       {mp.screen === 'playing' && mp.match && (
