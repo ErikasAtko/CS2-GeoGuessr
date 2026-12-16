@@ -48,6 +48,18 @@ public static class LobbiesApi
             };
         });
 
+        group.MapPost("/{joinCode}/ready", async (string joinCode, SetReadyRequestDto request, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
+        {
+            var result = await lobbyService.SetReadyAsync(joinCode, user.GetPlayerId(), request.Ready, cancellationToken);
+            return result.Error switch
+            {
+                SetReadyError.NotFound => Results.NotFound("Lobby not found"),
+                SetReadyError.NotAMember => EndpointResults.Forbidden("You are not in this lobby"),
+                SetReadyError.AlreadyStarted => Results.BadRequest("The match has already started"),
+                _ => Results.Ok(result.Lobby),
+            };
+        });
+
         // GET /api/lobbies/current - resumes the caller into their active lobby (and its current match
         // round, if one's running), since a reloaded page only has the session token, not that state.
         group.MapGet("/current", async (ClaimsPrincipal user, ILobbyService lobbyService, IMatchService matchService, CancellationToken cancellationToken) =>

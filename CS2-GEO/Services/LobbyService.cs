@@ -74,6 +74,31 @@ public class LobbyService(ILobbyRepository lobbies, ILobbyGate gate, ILobbyNotif
         return null;
     }
 
+    public async Task<SetReadyResult> SetReadyAsync(string joinCode, int playerId, bool ready, CancellationToken cancellationToken)
+    {
+        var lobbyId = await lobbies.GetIdByJoinCodeAsync(joinCode, cancellationToken);
+        if (lobbyId is null)
+            return new SetReadyResult(null, SetReadyError.NotFound);
+
+        using var _ = await gate.AcquireAsync(lobbyId.Value, cancellationToken);
+
+        var lobby = (await lobbies.GetByJoinCodeAsync(joinCode, cancellationToken))!;
+        var membership = lobby.Members.FirstOrDefault(m => m.PlayerId == playerId);
+        if (membership is null)
+            return new SetReadyResult(null, SetReadyError.NotAMember);
+        if (lobby.Status != LobbyStatus.Waiting)
+            return new SetReadyResult(null, SetReadyError.AlreadyStarted);
+        if (lobby.CountsAsReady(membership) == ready || playerId == lobby.HostPlayerId)
+            return new SetReadyResult(lobby.ToLobbyDto(), null);
+
+        await lobbies.SetReadyAsync(membership, ready, CancellationToken.None);
+
+        var dto = lobby.ToLobbyDto();
+        await notifier.LobbyUpdatedAsync(dto);
+
+        return new SetReadyResult(dto, null);
+    }
+
     public async Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, Func<int, bool> graceIsOver, CancellationToken cancellationToken)
     {
         using var _ = await gate.AcquireAsync(lobbyId, cancellationToken);

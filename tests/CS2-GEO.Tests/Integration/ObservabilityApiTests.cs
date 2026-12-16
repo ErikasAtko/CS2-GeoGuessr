@@ -63,6 +63,7 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
     {
         const string started = "cs2geo_games_started_total";
         await using var host = await TestPlayer.CreateAsync(factory, nameof(GamesStarted_CountsEachModeByItself));
+        await using var guest = await TestPlayer.CreateAsync(factory);
         var singleplayer = await MetricAsync(started, "singleplayer");
         var multiplayer = await MetricAsync(started, "multiplayer");
 
@@ -70,7 +71,7 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(singleplayer + 1, await MetricAsync(started, "singleplayer"));
         Assert.Equal(multiplayer, await MetricAsync(started, "multiplayer"));
 
-        await host.HostMatchAsync(rounds: 1);
+        await host.HostMatchAsync(rounds: 1, guest);
         Assert.Equal(singleplayer + 1, await MetricAsync(started, "singleplayer"));
         Assert.Equal(multiplayer + 1, await MetricAsync(started, "multiplayer"));
     }
@@ -80,9 +81,11 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
     {
         const string points = "cs2geo_guess_score_sum";
         await using var host = await TestPlayer.CreateAsync(factory, nameof(GuessScore_RecordsThePointsOfAMultiplayerGuess));
-        var match = await host.HostMatchAsync(rounds: 2);
+        await using var guest = await TestPlayer.CreateAsync(factory);
+        var match = await host.HostMatchAsync(rounds: 2, guest);
         // Two guesses, because the histogram only exists after the first one ever.
         (await host.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        (await guest.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
         var before = await MetricAsync(points, "multiplayer");
 
         var response = await host.GuessAsync(match.MatchId, roundNumber: 2);
@@ -142,12 +145,14 @@ public class ObservabilityApiTests(Cs2GeoApiFactory factory)
     public async Task ActiveMatches_StopCountingAMatchEveryoneLeft()
     {
         await using var host = await TestPlayer.CreateAsync(factory, nameof(ActiveMatches_StopCountingAMatchEveryoneLeft));
+        await using var guest = await TestPlayer.CreateAsync(factory);
         var before = await GaugeAsync("cs2geo_matches_active");
 
-        await host.HostMatchAsync(rounds: 3);
+        await host.HostMatchAsync(rounds: 3, guest);
         Assert.Equal(before + 1, await GaugeAsync("cs2geo_matches_active"));
 
         await host.LeaveAsync();
+        await guest.LeaveAsync();
         await WaitForGaugeAsync("cs2geo_matches_active", before);
     }
 

@@ -23,6 +23,15 @@ public enum LeaveLobbyError
     AlreadyStarted,
 }
 
+public enum SetReadyError
+{
+    NotFound,
+    NotAMember,
+    AlreadyStarted,
+}
+
+public record SetReadyResult(LobbyDto? Lobby, SetReadyError? Error);
+
 public interface ILobbyService
 {
     Task<CreateLobbyResult> CreateAsync(int hostPlayerId, string? mapCode, int roundCount, CancellationToken cancellationToken);
@@ -36,6 +45,8 @@ public interface ILobbyService
     /// that has finished, does nothing. <c>null</c> when they're out.
     /// </summary>
     Task<LeaveLobbyError?> LeaveAsync(string joinCode, int playerId, CancellationToken cancellationToken);
+
+    Task<SetReadyResult> SetReadyAsync(string joinCode, int playerId, bool ready, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes the players out of a lobby that hasn't started who are past their grace period and aren't connected

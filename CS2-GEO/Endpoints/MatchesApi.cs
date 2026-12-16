@@ -19,8 +19,10 @@ public static class MatchesApi
             return result.Error switch
             {
                 StartMatchError.LobbyNotFound => Results.NotFound("Lobby not found"),
-                StartMatchError.NotHost => Forbidden("Only the host can start the match"),
+                StartMatchError.NotHost => EndpointResults.Forbidden("Only the host can start the match"),
                 StartMatchError.AlreadyStarted => Results.BadRequest("Match already started"),
+                StartMatchError.NotEnoughPlayers => Results.BadRequest("A match needs at least 2 players"),
+                StartMatchError.NotEveryoneReady => Results.BadRequest("Not everyone is ready yet"),
                 StartMatchError.NoLocationsFound => Results.NotFound("No locations found for this map"),
                 _ => Results.Ok(result.Match),
             };
@@ -34,14 +36,11 @@ public static class MatchesApi
             return result.Error switch
             {
                 SubmitGuessError.MatchNotFound => Results.NotFound("Match not found"),
-                SubmitGuessError.NotAParticipant => Forbidden("You are not playing in this match"),
+                SubmitGuessError.NotAParticipant => EndpointResults.Forbidden("You are not playing in this match"),
                 SubmitGuessError.MatchFinished => Results.BadRequest("Match already finished"),
                 SubmitGuessError.AlreadyGuessed => Results.BadRequest("Already guessed this round"),
                 _ => Results.Ok(result.Ack),
             };
         });
     }
-
-    // Not Results.Forbid(): that answers with an empty 403, and the client should see why it was refused.
-    private static IResult Forbidden(string message) => Results.Json(message, statusCode: StatusCodes.Status403Forbidden);
 }

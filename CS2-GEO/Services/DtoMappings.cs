@@ -44,7 +44,7 @@ public static class DtoMappings
         lobby.Members
             .OrderBy(m => m.JoinedAt)
             .ThenBy(m => m.Id)
-            .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, m.IsReady, m.PlayerId == lobby.HostPlayerId))
+            .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, lobby.CountsAsReady(m), m.PlayerId == lobby.HostPlayerId))
             .ToList());
 
     public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round) =>
