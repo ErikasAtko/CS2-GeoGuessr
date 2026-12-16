@@ -945,6 +945,230 @@ button:disabled {
   }
 }
 
+.map-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.map-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 11 / 10;
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel);
+  border: 2px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.map-card:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.map-card-selected,
+.map-card-selected:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.map-card:focus-visible,
+.map-picker-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.map-card:disabled {
+  cursor: not-allowed;
+}
+
+.map-card-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.map-card-emblem {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 42%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 10px var(--shadow-color));
+}
+
+.map-card-soon .map-card-art,
+.map-card-soon .map-card-emblem {
+  opacity: 0.3;
+}
+
+.map-card-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 9px 12px;
+  background: var(--backdrop-strong);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text);
+}
+
+.map-card-soon .map-card-name {
+  color: var(--text-muted);
+}
+
+.checkbox {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  background: var(--backdrop);
+}
+
+.checkbox-checked,
+.checkbox-partial {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.checkbox svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-card .checkbox {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.map-card .tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 8px;
+  border-color: transparent;
+  background: var(--bg-dark);
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.map-picker-bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+}
+
+.map-picker-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.map-picker-select-partial {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.map-picker-select:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.map-picker-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-picker-summary {
+  flex: 1;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--panel-border);
+  text-align: left;
+}
+
+.map-picker-summary-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.map-picker-summary-detail {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1000px) {
+  .map-picker-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .map-picker-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .map-picker-bar {
+    flex-wrap: wrap;
+  }
+
+  .map-picker-summary {
+    flex-basis: 100%;
+    order: -1;
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
 .stat-tile-value-accent {
   color: var(--accent);
 }
