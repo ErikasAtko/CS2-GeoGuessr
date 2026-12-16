@@ -286,6 +286,55 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.False(Assert.Single(current.Lobby.Members, m => m.PlayerId == guest.Id).IsReady);
     }
 
+    [Fact]
+    public async Task ChangeMaps_ByTheHost_EveryoneSeesTheNewMapsAndOnlyTheHostStaysReady()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        (await guest.SetReadyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        await guest.ConnectAsync(lobby.Id);
+        var codes = (await host.GetMapsAsync()).Take(2).Select(m => m.Code).ToArray();
+
+        var response = await host.ChangeMapsAsync(lobby.JoinCode, codes);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var update = await guest.WaitForAsync<LobbyDto>("LobbyUpdated", l => l.MapCodes.Count > 0);
+        Assert.Equal(codes, update.MapCodes);
+        Assert.False(Assert.Single(update.Members, m => m.PlayerId == guest.Id).IsReady);
+        Assert.True(Assert.Single(update.Members, m => m.PlayerId == host.Id).IsReady);
+    }
+
+    [Fact]
+    public async Task ChangeMaps_ByAPlayerWhoIsNotTheHost_Returns403()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        (await guest.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        var code = (await guest.GetMapsAsync()).First().Code;
+
+        var response = await guest.ChangeMapsAsync(lobby.JoinCode, code);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("de_nowhere")]
+    public async Task ChangeMaps_NoMapsOrAMapThatCannotBePlayed_Returns400(string? codes)
+    {
+        var host = await PlayerAsync("Host");
+        var lobby = await host.CreateLobbyAsync(rounds: 3);
+        var mapCodes = codes?.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        var response = await host.Http.PutAsJsonAsync($"/api/lobbies/{lobby.JoinCode}/maps", new { mapCodes }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     // Going back to the home screen leaves the lobby: the others see them go, and they aren't put back into it.
     [Fact]
     public async Task Leave_Member_TheOthersSeeThemGoAndTheyAreNoLongerInIt()

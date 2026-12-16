@@ -8,6 +8,8 @@ public record CreateLobbyRequestDto(string? MapCode, int RoundCount);
 
 public record SetReadyRequestDto(bool Ready);
 
+public record ChangeLobbyMapsRequestDto(List<string>? MapCodes);
+
 public record LobbyMemberDto(int PlayerId, string Nickname, bool IsReady, bool IsHost);
 
 public record LobbyDto(

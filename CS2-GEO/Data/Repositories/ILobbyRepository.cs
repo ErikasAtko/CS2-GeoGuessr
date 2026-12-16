@@ -34,6 +34,8 @@ public interface ILobbyRepository
 
     Task SetReadyAsync(LobbyMembership membership, bool ready, CancellationToken cancellationToken);
 
+    Task SetMapCodesAsync(Lobby lobby, IReadOnlyCollection<string> mapCodes, CancellationToken cancellationToken);
+
     /// <summary>
     /// Removes memberships from a lobby loaded by this repository, and saves that together with whatever else
     /// changed on the lobby (a new host, its status).

@@ -60,6 +60,20 @@ public static class LobbiesApi
             };
         });
 
+        group.MapPut("/{joinCode}/maps", async (string joinCode, ChangeLobbyMapsRequestDto request, ClaimsPrincipal user, ILobbyMapsService lobbyMaps, CancellationToken cancellationToken) =>
+        {
+            var result = await lobbyMaps.ChangeMapsAsync(joinCode, user.GetPlayerId(), request.MapCodes ?? [], cancellationToken);
+            return result.Error switch
+            {
+                ChangeMapsError.NotFound => Results.NotFound("Lobby not found"),
+                ChangeMapsError.NotHost => EndpointResults.Forbidden("Only the host can change the maps"),
+                ChangeMapsError.AlreadyStarted => Results.BadRequest("The match has already started"),
+                ChangeMapsError.NoMaps => Results.BadRequest("Pick at least one map"),
+                ChangeMapsError.UnplayableMaps => Results.BadRequest($"These maps can't be played: {string.Join(", ", result.UnplayableMaps!)}"),
+                _ => Results.Ok(result.Lobby),
+            };
+        });
+
         // GET /api/lobbies/current - resumes the caller into their active lobby (and its current match
         // round, if one's running), since a reloaded page only has the session token, not that state.
         group.MapGet("/current", async (ClaimsPrincipal user, ILobbyService lobbyService, IMatchService matchService, CancellationToken cancellationToken) =>

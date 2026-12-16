@@ -65,6 +65,12 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies, T
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetMapCodesAsync(Lobby lobby, IReadOnlyCollection<string> mapCodes, CancellationToken cancellationToken)
+    {
+        lobby.ChangeMaps(mapCodes);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task RemoveMembersAsync(Lobby lobby, IReadOnlyCollection<LobbyMembership> memberships, CancellationToken cancellationToken)
     {
         lobby.Members.RemoveAll(memberships.Contains);

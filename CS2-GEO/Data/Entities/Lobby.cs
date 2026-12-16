@@ -24,6 +24,13 @@ public class Lobby
     public bool CountsAsReady(LobbyMembership member) => member.PlayerId == HostPlayerId || member.IsReady;
 
     public bool EveryoneReady() => Members.All(CountsAsReady);
+
+    public void ChangeMaps(IReadOnlyCollection<string> mapCodes)
+    {
+        MapCodes = mapCodes.Distinct().ToList();
+        foreach (var member in Members.Where(m => m.PlayerId != HostPlayerId))
+            member.IsReady = false;
+    }
 }
 
 /// <summary>One player's membership in a lobby: when they joined and whether they're ready to start.</summary>
