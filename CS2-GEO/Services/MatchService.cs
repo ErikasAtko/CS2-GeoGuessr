@@ -43,11 +43,11 @@ public class MatchService(
         if (!lobby.EveryoneReady())
             return new StartMatchResult(null, StartMatchError.NotEveryoneReady);
 
-        var roundLocations = await locations.GetRandomAsync(lobby.MapCode, lobby.RoundCount, cancellationToken);
-        if (roundLocations.Count == 0)
+        var draw = await locations.DrawAcrossMapsAsync(lobby.MapCodes, lobby.RoundCount, cancellationToken);
+        if (draw.Locations.Count == 0)
             return new StartMatchResult(null, StartMatchError.NoLocationsFound);
 
-        var match = await matches.CreateAsync(lobby, roundLocations, CancellationToken.None);
+        var match = await matches.CreateAsync(lobby, draw.Locations, CancellationToken.None);
         metrics.GameStarted(GameMode.Multiplayer);
         logger.LogInformation(
             "Match {MatchId} started in lobby {LobbyId}: {PlayerCount} players, {RoundCount} rounds",

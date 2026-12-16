@@ -38,7 +38,7 @@ public static class DtoMappings
         lobby.Id,
         lobby.JoinCode,
         lobby.Status.ToString(),
-        lobby.MapCode,
+        lobby.MapCodes,
         lobby.RoundCount,
         lobby.MaxPlayers,
         lobby.Members

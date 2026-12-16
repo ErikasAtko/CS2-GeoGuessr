@@ -48,9 +48,11 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
             session.HasIndex(s => s.TokenHash).IsUnique();
         });
 
-        modelBuilder.Entity<Lobby>()
-            .HasIndex(l => l.JoinCode)
-            .IsUnique();
+        modelBuilder.Entity<Lobby>(lobby =>
+        {
+            lobby.HasIndex(l => l.JoinCode).IsUnique();
+            lobby.Property(l => l.MapCodes).HasDefaultValueSql("'{}'");
+        });
 
         // A player can only be in a lobby once, so concurrent duplicate joins collide on this index instead of creating two rows.
         modelBuilder.Entity<LobbyMembership>()
