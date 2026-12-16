@@ -18,7 +18,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       // main.tsx only mounts <App /> into the page; type-only files have no lines that run.
-      exclude: ['src/main.tsx', 'src/types.ts', 'src/multiplayer/types.ts', 'src/mapChoice.ts'],
+      exclude: ['src/main.tsx', 'src/types.ts', 'src/multiplayer/types.ts'],
       // cobertura is the same format the backend's coverage uses, so ReportGenerator merges both into one report.
       reporter: ['text-summary', 'cobertura', 'html'],
       reportsDirectory: 'coverage',

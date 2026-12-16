@@ -3,6 +3,7 @@ import type {
   AuthSessionDto,
   GameDto,
   GameSummaryDto,
+  GuessPoint,
   GuessResultDto,
   MapDto,
   RoundGuessDto,
@@ -59,9 +60,9 @@ export function getMaps() {
   return request<MapDto[]>('/api/maps')
 }
 
-export function startGame(mapCode?: string, rounds = ROUNDS_PER_GAME) {
+export function startGame(mapCodes: string[], rounds = ROUNDS_PER_GAME) {
   const params = new URLSearchParams({ rounds: String(rounds) })
-  if (mapCode) params.set('map', mapCode)
+  if (mapCodes.length > 0) params.set('maps', mapCodes.join(','))
   return request<GameDto>(`/api/games/new?${params}`)
 }
 
@@ -72,10 +73,10 @@ export function getSummary(guesses: RoundGuessDto[]) {
   })
 }
 
-export function submitGuess(locationId: number, x: number, y: number) {
+export function submitGuess(locationId: number, point: GuessPoint | null) {
   return request<GuessResultDto>(`/api/rounds/${locationId}/guess`, {
     method: 'POST',
-    body: JSON.stringify({ x, y }),
+    body: JSON.stringify({ x: point?.x ?? null, y: point?.y ?? null }),
   })
 }
 

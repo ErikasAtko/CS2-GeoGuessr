@@ -1,19 +1,19 @@
 namespace CS2_GEO.Dtos;
 
-public record GameDto(string? MapCode, List<RoundDto> Rounds);
+public record GameDto(List<string> MapCodes, List<RoundDto> Rounds);
 
-public record RoundGuessDto(int LocationId, double X, double Y);
+public record RoundGuessDto(int LocationId, double? X, double? Y);
 
 public record GameSummaryRequestDto(List<RoundGuessDto> Guesses);
 
 public record RoundSummaryDto(
     int RoundNumber,
     string ImageUrl,
-    double DistanceUnits,
+    double? DistanceUnits,
     int Score,
     string Tier,
-    double GuessX,
-    double GuessY,
+    double? GuessX,
+    double? GuessY,
     double ActualX,
     double ActualY,
     string MapCode,

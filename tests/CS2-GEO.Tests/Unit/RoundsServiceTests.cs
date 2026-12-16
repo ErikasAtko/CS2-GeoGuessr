@@ -39,4 +39,20 @@ public class RoundsServiceTests
 
         metrics.Received(1).GuessScored(GameMode.Singleplayer, result!.Score);
     }
+
+    [Fact]
+    public async Task SubmitGuess_NoPoint_ScoresZeroAndShowsTheSpotWithoutADistance()
+    {
+        var options = new ScoringOptions();
+        var locations = new InMemoryLocationRepository();
+        var location = locations.Add(_dust2, 0.3, 0.7);
+        var metrics = Substitute.For<IGameActivityMetrics>();
+        var service = new RoundsService(locations, new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options)), metrics);
+
+        var result = await service.SubmitGuessAsync(location.Id, new GuessRequestDto(null, null), TestContext.Current.CancellationToken);
+
+        Assert.Equal((0, "Miss"), (result!.Score, result.Tier));
+        Assert.Equal((0.3, 0.7), (result.ActualX, result.ActualY));
+        Assert.Null(result.DistanceUnits);
+    }
 }

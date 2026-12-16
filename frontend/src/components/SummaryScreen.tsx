@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import dust2Background from '../assets/design/backgrounds/dust2.jpg'
 import homeBackground from '../assets/design/backgrounds/home.jpg'
-import mirageBackground from '../assets/design/backgrounds/mirage.jpg'
 import { formatNumber } from '../format'
-import type { MapChoice } from '../mapChoice'
+import { catalogMapOf } from '../mapCatalog'
+import { joinMapNames, SEPARATOR } from '../mapPickSummary'
 import type { GameSummaryDto } from '../types'
 import Button from './Button'
 import Panel from './Panel'
@@ -13,37 +12,30 @@ import SummaryMap from './SummaryMap'
 
 interface Props {
   summary: GameSummaryDto
-  mapChoice: MapChoice
+  mapCodes: string[]
   mapNameOf: (mapCode: string) => string
   onPlayAgain: () => void
   onChangeMap: () => void
 }
 
-const BACKGROUNDS = new Map([
-  ['de_dust2', dust2Background],
-  ['de_mirage', mirageBackground],
-])
-
-function choiceName(choice: MapChoice, mapNameOf: (mapCode: string) => string) {
-  return choice.kind === 'map' ? mapNameOf(choice.code) : 'Any map'
+function backgroundOf(mapCodes: string[]) {
+  const map = mapCodes.length === 1 ? catalogMapOf(mapCodes[0]) : undefined
+  return map?.background ?? map?.keyArt ?? homeBackground
 }
 
-function backgroundOf(choice: MapChoice) {
-  return (choice.kind === 'map' && BACKGROUNDS.get(choice.code)) || homeBackground
-}
-
-export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAgain, onChangeMap }: Props) {
+export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgain, onChangeMap }: Props) {
   const [highlightedRound, setHighlightedRound] = useState<number | null>(null)
 
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
   const bestScore = Math.max(...rounds.map((round) => round.score))
-  const closestDistance = Math.min(...rounds.map((round) => round.distanceUnits))
+  const distances = rounds.flatMap((round) => (round.distanceUnits === null ? [] : [round.distanceUnits]))
+  const closest = distances.length > 0 ? `${formatNumber(Math.min(...distances))} units` : '–'
   const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
-  const label = ['Game over', choiceName(mapChoice, mapNameOf), `${rounds.length} rounds`].join(' · ')
+  const label = ['Game over', joinMapNames(mapCodes.map(mapNameOf)), `${rounds.length} rounds`].join(SEPARATOR)
 
   return (
     <main className="game-summary">
-      <img className="game-summary-backdrop" src={backgroundOf(mapChoice)} alt="" />
+      <img className="game-summary-backdrop" src={backgroundOf(mapCodes)} alt="" />
 
       <div className="game-summary-top">
         <div>
@@ -62,7 +54,7 @@ export default function SummaryScreen({ summary, mapChoice, mapNameOf, onPlayAga
               <StatTile label="Best round" value={formatNumber(bestScore)} />
             </Panel>
             <Panel>
-              <StatTile label="Closest" value={`${formatNumber(closestDistance)} units`} />
+              <StatTile label="Closest" value={closest} />
             </Panel>
           </div>
           <div className="game-summary-actions">

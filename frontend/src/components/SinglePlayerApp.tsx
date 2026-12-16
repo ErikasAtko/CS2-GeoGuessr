@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useGame } from '../hooks/useGame'
 import type { FinishedMatch } from '../lastMatch'
-import type { MapChoice } from '../mapChoice'
 import AppHeader from './AppHeader'
 import ErrorBanner from './ErrorBanner'
 import GameScreen from './GameScreen'
@@ -28,8 +27,6 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
     game.backToStart()
   }
 
-  const playAgain = (choice: MapChoice) => game.start(choice.kind === 'map' ? choice.code : undefined)
-
   return (
     <>
       {screen !== 'result' && (
@@ -50,7 +47,7 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
       {game.failure && <ErrorBanner failure={game.failure} />}
       {screen === 'start' && !shownMatch && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
-      {screen === 'result' && round && guess && result && (
+      {screen === 'result' && round && result && (
         <ResultScreen
           round={round}
           guess={guess}
@@ -66,9 +63,9 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
       {shownMatch && (
         <SummaryScreen
           summary={shownMatch.summary}
-          mapChoice={shownMatch.mapChoice}
+          mapCodes={shownMatch.mapCodes}
           mapNameOf={game.mapNameOf}
-          onPlayAgain={() => playAgain(shownMatch.mapChoice)}
+          onPlayAgain={() => game.start(shownMatch.mapCodes)}
           onChangeMap={changeMap}
         />
       )}

@@ -11,7 +11,7 @@ import Tag from './Tag'
 
 interface Props {
   round: RoundDto
-  guess: GuessPoint
+  guess: GuessPoint | null
   result: GuessResultDto
   roundNumber: number
   totalRounds: number
@@ -39,19 +39,23 @@ export default function ResultScreen({
       <Panel className="radar-panel round-result-radar">
         <MinimapGuesser
           minimapUrl={assetUrl(round.minimapUrl)}
-          guess={guess}
+          guess={guess ?? undefined}
           actual={{ x: result.actualX, y: result.actualY }}
         />
         <div className="radar-legend">
           <span className="radar-legend-chip radar-legend-actual">Real spot</span>
-          <span className="radar-legend-chip radar-legend-guess">Your guess</span>
+          {guess && <span className="radar-legend-chip radar-legend-guess">Your guess</span>}
         </div>
       </Panel>
 
       <div className="round-result-details">
         <Tag variant={tierVariant(result.tier)}>{result.tier}</Tag>
         <h1 className="round-result-score">{formatNumber(result.score)}</h1>
-        <p className="round-result-distance">{formatNumber(result.distanceUnits)} units away</p>
+        <p className="round-result-distance">
+          {result.distanceUnits === null
+            ? 'Time ran out, no guess'
+            : `${formatNumber(result.distanceUnits)} units away`}
+        </p>
         <div className="score-bar">
           <div className="score-bar-fill" style={{ width: `${(result.score / result.maxScore) * 100}%` }} />
         </div>

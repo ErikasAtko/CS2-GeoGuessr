@@ -56,7 +56,7 @@ export const mirage: MapDto = {
 
 export function gameOn(map: MapDto, rounds: number): GameDto {
   return {
-    mapCode: map.code,
+    mapCodes: [map.code],
     rounds: Array.from({ length: rounds }, (_, i) => ({
       locationId: 100 + i,
       mapCode: map.code,

@@ -37,7 +37,9 @@ export default function RoundCard({ round, mapName, onHighlight }: Props) {
           <Tag variant={tierVariant(round.tier)}>{round.tier}</Tag>
         </span>
         <span className="round-card-score">{formatNumber(round.score)}</span>
-        <span className="round-card-distance">{formatNumber(round.distanceUnits)} units</span>
+        <span className="round-card-distance">
+          {round.distanceUnits === null ? 'No guess' : `${formatNumber(round.distanceUnits)} units`}
+        </span>
       </span>
     </button>
   )

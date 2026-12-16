@@ -19,13 +19,16 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
         if (location is null)
             return null;
 
-        var result = calculator.Calculate(new Point(guess.X, guess.Y), location.ToPoint());
+        var actual = location.ToPoint();
+        var result = guess.ToPoint() is { } point
+            ? calculator.Calculate(point, actual)
+            : GuessResult.NoGuess(actual);
         metrics.GuessScored(GameMode.Singleplayer, result.Score);
 
         return new GuessResultDto(
             ActualX: result.ActualLocation.X,
             ActualY: result.ActualLocation.Y,
-            DistanceUnits: location.ToMapUnits(result.Distance),
+            DistanceUnits: location.DistanceUnitsOf(result),
             Score: result.Score,
             MaxScore: calculator.MaxScore,
             Tier: result.Tier.ToString());

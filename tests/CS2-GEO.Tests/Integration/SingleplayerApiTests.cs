@@ -17,7 +17,7 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         (await _client.GetFromJsonAsync<List<MapDto>>("/api/maps", Cancellation))!.First();
 
     // Guessing a location reveals where it actually is; the tests use that to make a perfect guess.
-    private async Task<GuessResultDto> GuessAsync(int locationId, double x, double y)
+    private async Task<GuessResultDto> GuessAsync(int locationId, double? x, double? y)
     {
         var response = await _client.PostAsJsonAsync($"/api/rounds/{locationId}/guess", new { x, y }, Cancellation);
         response.EnsureSuccessStatusCode();
@@ -48,11 +48,25 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
     {
         var map = await AnyMapAsync();
 
-        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?map={map.Code}&rounds={map.LocationCount + 5}", Cancellation);
+        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?maps={map.Code}&rounds={map.LocationCount + 5}", Cancellation);
 
         Assert.Equal(map.LocationCount, game!.Rounds.Count);
         Assert.Equal(map.LocationCount, game.Rounds.Select(r => r.LocationId).Distinct().Count());
         Assert.All(game.Rounds, r => Assert.Equal(map.Code, r.MapCode));
+    }
+
+    [Fact]
+    public async Task NewGame_TwoMaps_OnlyUsesThoseMapsAndNoLocationTwice()
+    {
+        var maps = (await _client.GetFromJsonAsync<List<MapDto>>("/api/maps", Cancellation))!.Take(2).ToList();
+        var codes = maps.Select(m => m.Code).ToList();
+        var rounds = maps.Sum(m => m.LocationCount);
+
+        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?maps={string.Join(',', codes)}&rounds={rounds}", Cancellation);
+
+        Assert.Equal(codes, game!.MapCodes);
+        Assert.Equal(rounds, game.Rounds.Select(r => r.LocationId).Distinct().Count());
+        Assert.Equal(codes.Order(), game.Rounds.Select(r => r.MapCode).Distinct().Order());
     }
 
     [Fact]
@@ -64,11 +78,14 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
     }
 
     [Fact]
-    public async Task NewGame_UnknownMap_Returns404()
+    public async Task NewGame_UnknownMap_Returns404NamingIt()
     {
-        var response = await _client.GetAsync("/api/games/new?map=de_nowhere", Cancellation);
+        var map = await AnyMapAsync();
+
+        var response = await _client.GetAsync($"/api/games/new?maps={map.Code},de_nowhere", Cancellation);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("de_nowhere", await response.Content.ReadAsStringAsync(Cancellation));
     }
 
     [Fact]
@@ -82,7 +99,17 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(5000, perfect.Score);
         Assert.Equal(5000, perfect.MaxScore);
         Assert.Equal("Perfect", perfect.Tier);
-        Assert.Equal(0, perfect.DistanceUnits);
+        Assert.Equal(0d, perfect.DistanceUnits);
+    }
+
+    [Fact]
+    public async Task Guess_OnlyX_Returns400()
+    {
+        var round = await _client.GetFromJsonAsync<RoundDto>("/api/rounds/random", Cancellation);
+
+        var response = await _client.PostAsJsonAsync($"/api/rounds/{round!.LocationId}/guess", new { x = 0.5 }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
@@ -138,6 +165,26 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
             Assert.Equal(round.MapCode, summaryRound.MapCode);
             Assert.Equal(round.MinimapUrl, summaryRound.MinimapUrl);
         }
+    }
+
+    [Fact]
+    public async Task Summary_RoundWithNoGuess_IsSentWithoutAGuessOrDistance()
+    {
+        var game = await _client.GetFromJsonAsync<GameDto>("/api/games/new?rounds=2", Cancellation);
+        var guesses = new[]
+        {
+            new RoundGuessDto(game!.Rounds[0].LocationId, null, null),
+            new RoundGuessDto(game.Rounds[1].LocationId, 0.5, 0.5),
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/games/summary", new { guesses }, Cancellation);
+        response.EnsureSuccessStatusCode();
+        var summary = await response.Content.ReadFromJsonAsync<GameSummaryDto>(Cancellation);
+
+        var noGuess = summary!.Rounds.Single(r => r.RoundNumber == 1);
+        Assert.Equal(0, noGuess.Score);
+        Assert.Null(noGuess.GuessX);
+        Assert.Null(noGuess.DistanceUnits);
     }
 
     [Fact]

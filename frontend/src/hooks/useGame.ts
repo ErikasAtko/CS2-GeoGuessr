@@ -65,10 +65,10 @@ export function useGame() {
     return maps.find((map) => map.code === code)?.displayName ?? code
   }
 
-  const start = (code?: string) => {
+  const start = (mapCodes: string[]) => {
     request(
       'start the game',
-      () => startGame(code),
+      () => startGame(mapCodes),
       (nextGame) => {
         setGame(nextGame)
         setRoundIndex(0)
@@ -79,20 +79,23 @@ export function useGame() {
         setFinishedMatch(null)
         setScreen('playing')
       },
-      () => start(code),
+      () => start(mapCodes),
     )
   }
 
-  const makeGuess = (point: GuessPoint) => {
+  const makeGuess = (point: GuessPoint | null) => {
     if (!round) return
     request(
       'send your guess',
-      () => submitGuess(round.locationId, point.x, point.y),
+      () => submitGuess(round.locationId, point),
       (nextResult) => {
         setGuess(point)
         setResult(nextResult)
         setTotalScore((total) => total + nextResult.score)
-        setGuesses((previous) => [...previous, { locationId: round.locationId, x: point.x, y: point.y }])
+        setGuesses((previous) => [
+          ...previous,
+          { locationId: round.locationId, x: point?.x ?? null, y: point?.y ?? null },
+        ])
         setScreen('result')
       },
       () => makeGuess(point),
@@ -112,10 +115,7 @@ export function useGame() {
       'get the summary',
       () => getSummary(guesses),
       (summary) => {
-        const match: FinishedMatch = {
-          summary,
-          mapChoice: game?.mapCode ? { kind: 'map', code: game.mapCode } : { kind: 'any' },
-        }
+        const match: FinishedMatch = { summary, mapCodes: game?.mapCodes ?? [] }
         setFinishedMatch(match)
         saveLastMatch(match)
         setScreen('summary')
