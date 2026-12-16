@@ -180,6 +180,36 @@ public class GamesServiceTests
     }
 
     [Fact]
+    public async Task BuildSummary_OnlyOneCoordinate_ReturnsIncompleteGuess()
+    {
+        var location = _locations.Add(_dust2, 0.5, 0.5);
+
+        var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
+            [new RoundGuessDto(location.Id, 0.5, null)]), Cancellation);
+
+        Assert.Equal(SummaryError.IncompleteGuess, result.Error);
+    }
+
+    [Fact]
+    public async Task BuildSummary_RoundWithNoGuess_ScoresZeroWithoutAGuessOrDistance()
+    {
+        var timedOut = _locations.Add(_dust2, 0.2, 0.3);
+        var hit = _locations.Add(_dust2, 0.5, 0.5);
+
+        var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
+            [new RoundGuessDto(timedOut.Id, null, null), new RoundGuessDto(hit.Id, 0.5, 0.5)]), Cancellation);
+
+        var summary = result.Summary!;
+        var noGuess = summary.Rounds.Single(r => r.RoundNumber == 1);
+        Assert.Equal(5000, summary.TotalScore);
+        Assert.Equal((0, "Miss"), (noGuess.Score, noGuess.Tier));
+        Assert.Equal((0.2, 0.3), (noGuess.ActualX, noGuess.ActualY));
+        Assert.Null(noGuess.GuessX);
+        Assert.Null(noGuess.GuessY);
+        Assert.Null(noGuess.DistanceUnits);
+    }
+
+    [Fact]
     public async Task BuildSummary_UnknownLocation_ReportsWhichOne()
     {
         var location = _locations.Add(_dust2, 0.5, 0.5);
@@ -219,7 +249,7 @@ public class GamesServiceTests
         var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
             [new RoundGuessDto(onDust2.Id, 0.6, 0.5), new RoundGuessDto(onMirage.Id, 0.6, 0.5)]), Cancellation);
 
-        var distances = result.Summary!.Rounds.Select(r => r.DistanceUnits).Order().ToList();
+        var distances = result.Summary!.Rounds.Select(r => r.DistanceUnits!.Value).Order().ToList();
         Assert.Equal(450, distances[0], precision: 6); // 0.1 of Dust II's 4500 units
         Assert.Equal(500, distances[1], precision: 6); // 0.1 of Mirage's 5000 units
     }
@@ -235,7 +265,7 @@ public class GamesServiceTests
 
         var rounds = result.Summary!.Rounds;
         Assert.Equal([2, 1], rounds.Select(r => r.RoundNumber));
-        Assert.Equal([(0.505, 0.6), (0.9, 0.8)], rounds.Select(r => (r.GuessX, r.GuessY)));
+        Assert.Equal([(0.505, 0.6), (0.9, 0.8)], rounds.Select(r => (r.GuessX!.Value, r.GuessY!.Value)));
         Assert.Equal([(0.5, 0.6), (0.1, 0.2)], rounds.Select(r => (r.ActualX, r.ActualY)));
         Assert.Equal(["de_mirage", "de_dust2"], rounds.Select(r => r.MapCode));
         Assert.Equal(["/maps/mirage.png", "/maps/dust2.png"], rounds.Select(r => r.MinimapUrl));

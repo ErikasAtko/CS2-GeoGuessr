@@ -54,4 +54,19 @@ public class GameScorerTests
 
         Assert.Equal([2, 1], rounds.Select(r => r.LocationId));
     }
+
+    [Fact]
+    public void ScoreRounds_NoGuess_RanksBelowAGuessThatAlsoScoredZero()
+    {
+        var guesses = new[]
+        {
+            new RoundGuess(1, null, new Point(1, 0)),
+            Guess(locationId: 2, score: 0, distance: 0.9),
+        };
+
+        var rounds = _scorer.ScoreRounds(guesses);
+
+        Assert.Equal([2, 1], rounds.Select(r => r.LocationId));
+        Assert.Equal((0, ScoreTier.Miss), (rounds[1].Result.Score, rounds[1].Result.Tier));
+    }
 }

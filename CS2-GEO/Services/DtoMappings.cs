@@ -14,6 +14,20 @@ public static class DtoMappings
     public static double ToMapUnits(this Location location, double normalizedDistance) =>
         normalizedDistance * location.Map.SizeUnits;
 
+    public static double? DistanceUnitsOf(this Location location, GuessResult result) =>
+        result.HasGuess ? location.ToMapUnits(result.Distance) : null;
+
+    public static Point? ToPoint(this GuessRequestDto guess) => PointOf(guess.X, guess.Y);
+
+    public static Point? ToPoint(this RoundGuessDto guess) => PointOf(guess.X, guess.Y);
+
+    public static bool HasHalfAPoint(this GuessRequestDto guess) => guess.X.HasValue != guess.Y.HasValue;
+
+    public static bool HasHalfAPoint(this RoundGuessDto guess) => guess.X.HasValue != guess.Y.HasValue;
+
+    private static Point? PointOf(double? x, double? y) =>
+        x is { } knownX && y is { } knownY ? new Point(knownX, knownY) : null;
+
     public static RoundDto ToRoundDto(this Location location) =>
         new(location.Id, location.Map.Code, location.Map.MinimapUrl, location.ImageUrl);
 

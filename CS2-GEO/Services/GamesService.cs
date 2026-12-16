@@ -62,6 +62,9 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
         if (locationIds.Distinct().Count() != locationIds.Count)
             return new SummaryResult(null, SummaryError.DuplicateGuess);
 
+        if (request.Guesses.Any(g => g.HasHalfAPoint()))
+            return new SummaryResult(null, SummaryError.IncompleteGuess);
+
         // One query for all locations, then O(1) lookups while iterating.
         var found = await locations.GetByIdsAsync(locationIds, cancellationToken);
 
@@ -73,7 +76,7 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
             return new SummaryResult(null, SummaryError.LocationNotFound, missingLocationId);
 
         var guesses = request.Guesses
-            .Select(g => new RoundGuess(g.LocationId, new Point(g.X, g.Y), found[g.LocationId].ToPoint()))
+            .Select(g => new RoundGuess(g.LocationId, g.ToPoint(), found[g.LocationId].ToPoint()))
             .ToList();
 
         var guessesByLocation = guesses.ToDictionary(g => g.LocationId);
@@ -87,11 +90,11 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
                 return new RoundSummaryDto(
                     RoundNumber: r.RoundNumber,
                     ImageUrl: location.ImageUrl,
-                    DistanceUnits: location.ToMapUnits(r.Result.Distance),
+                    DistanceUnits: location.DistanceUnitsOf(r.Result),
                     Score: r.Result.Score,
                     Tier: r.Result.Tier.ToString(),
-                    GuessX: guess.Guess.X,
-                    GuessY: guess.Guess.Y,
+                    GuessX: guess.Guess?.X,
+                    GuessY: guess.Guess?.Y,
                     ActualX: guess.Actual.X,
                     ActualY: guess.Actual.Y,
                     MapCode: location.Map.Code,

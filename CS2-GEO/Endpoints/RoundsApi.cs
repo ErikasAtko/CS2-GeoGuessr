@@ -15,6 +15,9 @@ public static class RoundsApi
 
         app.MapPost("/api/rounds/{locationId:int}/guess", async (int locationId, GuessRequestDto guess, IRoundsService service, CancellationToken cancellationToken) =>
         {
+            if (guess.HasHalfAPoint())
+                return Results.BadRequest("Send both x and y for a guess, or neither when the round ran out of time");
+
             var result = await service.SubmitGuessAsync(locationId, guess, cancellationToken);
             return result is null ? Results.NotFound("Round not found") : Results.Ok(result);
         });

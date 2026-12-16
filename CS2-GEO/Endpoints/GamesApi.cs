@@ -34,6 +34,7 @@ public static class GamesApi
             {
                 SummaryError.NoGuesses => Results.BadRequest("No guesses submitted"),
                 SummaryError.DuplicateGuess => Results.BadRequest("Each location can only be guessed once per game"),
+                SummaryError.IncompleteGuess => Results.BadRequest("Send both x and y for a guess, or neither when the round ran out of time"),
                 SummaryError.LocationNotFound => Results.NotFound($"Location {result.MissingLocationId} not found"),
                 _ => Results.Ok(result.Summary),
             };
