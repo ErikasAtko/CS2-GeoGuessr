@@ -15,7 +15,7 @@ export interface LobbyDto {
   id: number
   joinCode: string
   status: string
-  mapCode: string | null
+  mapCodes: string[]
   roundCount: number
   maxPlayers: number
   members: LobbyMemberDto[]

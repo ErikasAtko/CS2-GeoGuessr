@@ -35,6 +35,14 @@ export function setReady(token: string, joinCode: string, ready: boolean) {
   return request<LobbyDto>(`/api/lobbies/${joinCode}/ready`, { method: 'POST', body: JSON.stringify({ ready }) }, token)
 }
 
+export function changeLobbyMaps(token: string, joinCode: string, mapCodes: string[]) {
+  return request<LobbyDto>(
+    `/api/lobbies/${joinCode}/maps`,
+    { method: 'PUT', body: JSON.stringify({ mapCodes }) },
+    token,
+  )
+}
+
 export function startMatch(token: string, joinCode: string) {
   return request<StartMatchResultDto>(
     '/api/matches/start',

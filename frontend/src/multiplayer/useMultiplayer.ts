@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
 import {
+  changeLobbyMaps,
   createGuestSession,
   createLobby,
   getCurrentSession,
@@ -229,6 +230,14 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
       .finally(() => setSettingReady(false))
   }
 
+  const changeMapsAction = (mapCodes: string[]) => {
+    if (!identity || !lobby) return
+    setError(null)
+    changeLobbyMaps(identity.token, lobby.joinCode, mapCodes)
+      .then(setLobby)
+      .catch((e) => setError(errorText('change the maps', e)))
+  }
+
   // Takes the point directly rather than reading it back from state, since the caller just
   // picked it in the same click and a separate "set pending, then submit" pair would read a
   // stale value until React re-renders.
@@ -272,6 +281,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     autoAdvanceSeconds,
     exit,
     identify,
+    changeMapsAction,
     leaveLobbyAction,
     setReadyAction,
     startMatchAction,

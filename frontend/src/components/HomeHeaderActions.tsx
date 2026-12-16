@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { initialsOf } from '../format'
 import HowToPlayDialog from './HowToPlayDialog'
 
 interface Props {
@@ -8,12 +9,6 @@ interface Props {
   onOpenLastMatch: () => void
   onLogIn: () => void
   onLogOut: () => void
-}
-
-function initialsOf(nickname: string) {
-  const words = nickname.trim().split(/\s+/)
-  const letters = words.length > 1 ? words[0][0] + words[1][0] : nickname.trim().slice(0, 2)
-  return letters.toUpperCase()
 }
 
 export default function HomeHeaderActions({

@@ -2,13 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import LobbyRoom from '../../src/multiplayer/LobbyRoom'
 import type { LobbyDto } from '../../src/multiplayer/types'
+import { dust2, mirage } from '../helpers'
 
 function lobbyWith(playerCount: number, readyIds: number[] = []): LobbyDto {
   return {
     id: 7,
     joinCode: 'K7Q2XM',
     status: 'Waiting',
-    mapCode: 'de_dust2',
+    mapCodes: ['de_dust2'],
     roundCount: 5,
     maxPlayers: 8,
     members: Array.from({ length: playerCount }, (_, i) => ({
@@ -25,22 +26,34 @@ interface RoomProps {
   playerId?: number
   onStartMatch?: () => void
   onSetReady?: (ready: boolean) => void
+  onChangeMaps?: (mapCodes: string[]) => void
 }
 
-function Room({ lobby, playerId = 1, onStartMatch = () => {}, onSetReady = () => {} }: RoomProps) {
+function Room({
+  lobby,
+  playerId = 1,
+  onStartMatch = () => {},
+  onSetReady = () => {},
+  onChangeMaps = () => {},
+}: RoomProps) {
   return (
     <LobbyRoom
       lobby={lobby}
       playerId={playerId}
-      maps={[]}
+      maps={[dust2, mirage]}
       isHost={playerId === 1}
       startingMatch={false}
       settingReady={false}
       error={null}
       onStartMatch={onStartMatch}
       onSetReady={onSetReady}
+      onChangeMaps={onChangeMaps}
     />
   )
+}
+
+function mapCard(name: string) {
+  return screen.getByRole('button', { name })
 }
 
 describe('LobbyRoom', () => {
@@ -96,5 +109,48 @@ describe('LobbyRoom', () => {
     rerender(<Room lobby={lobbyWith(2, [2])} playerId={2} onSetReady={onSetReady} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ready' }))
     expect(onSetReady).toHaveBeenLastCalledWith(false)
+  })
+
+  it('lets only the host change the maps', () => {
+    const { rerender } = render(<Room lobby={lobbyWith(2)} playerId={1} />)
+    expect(screen.getByRole('button', { name: 'Change maps' })).toBeTruthy()
+
+    rerender(<Room lobby={lobbyWith(2)} playerId={2} />)
+    expect(screen.queryByRole('button', { name: 'Change maps' })).toBeNull()
+    expect(screen.getByText('Host picks the maps')).toBeTruthy()
+  })
+
+  it('does not let the host save an empty map list', () => {
+    render(<Room lobby={lobbyWith(2)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change maps' }))
+
+    fireEvent.click(mapCard('Dust II'))
+
+    expect((screen.getByRole('button', { name: 'Save maps' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('throws away the picks when the host cancels', () => {
+    const onChangeMaps = vi.fn()
+    render(<Room lobby={lobbyWith(2)} onChangeMaps={onChangeMaps} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change maps' }))
+    fireEvent.click(mapCard('Mirage'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Change maps' }))
+
+    expect(onChangeMaps).not.toHaveBeenCalled()
+    expect(mapCard('Mirage').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it("sends the host's picks and closes the dialog on Save", () => {
+    const onChangeMaps = vi.fn()
+    render(<Room lobby={lobbyWith(2)} onChangeMaps={onChangeMaps} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Change maps' }))
+
+    fireEvent.click(mapCard('Mirage'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save maps' }))
+
+    expect(onChangeMaps).toHaveBeenCalledWith(['de_dust2', 'de_mirage'])
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

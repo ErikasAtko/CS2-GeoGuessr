@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import Button from '../components/Button'
 import ReadyButton from '../components/ReadyButton'
 import { formatJoinCode } from '../format'
 import { useClipboardCopy } from '../hooks/useClipboardCopy'
 import { liveMapCodes } from '../mapCatalog'
 import type { MapDto } from '../types'
 import LobbyJoinCode from './LobbyJoinCode'
+import LobbyMapsDialog from './LobbyMapsDialog'
 import LobbyMapStrip from './LobbyMapStrip'
 import PlayerDock from './PlayerDock'
 import type { LobbyDto } from './types'
@@ -18,6 +21,7 @@ interface Props {
   error: string | null
   onStartMatch: () => void
   onSetReady: (ready: boolean) => void
+  onChangeMaps: (mapCodes: string[]) => void
 }
 
 function plural(count: number, word: string) {
@@ -35,11 +39,18 @@ export default function LobbyRoom({
   error,
   onStartMatch,
   onSetReady,
+  onChangeMaps,
 }: Props) {
+  const [pickingMaps, setPickingMaps] = useState(false)
   const { status: copyStatus, copy } = useClipboardCopy()
   const copyCode = () => copy(formatJoinCode(lobby.joinCode))
   const host = lobby.members.find((m) => m.isHost)
-  const mapCodes = lobby.mapCode ? [lobby.mapCode] : liveMapCodes(maps)
+  const mapCodes = lobby.mapCodes.length > 0 ? lobby.mapCodes : liveMapCodes(maps)
+
+  const saveMaps = (picked: string[]) => {
+    setPickingMaps(false)
+    onChangeMaps(picked)
+  }
 
   return (
     <main className="lobby-room">
@@ -49,7 +60,13 @@ export default function LobbyRoom({
           {mapCodes.length > 0 && `${plural(mapCodes.length, 'map')} · `}
           {plural(lobby.roundCount, 'round')}
         </span>
-        {!isHost && <span className="lobby-title-note">Host picks the maps</span>}
+        {isHost ? (
+          <Button variant="outline" className="lobby-change-maps" onClick={() => setPickingMaps(true)}>
+            Change maps
+          </Button>
+        ) : (
+          <span className="lobby-title-note">Host picks the maps</span>
+        )}
       </div>
 
       <LobbyMapStrip mapCodes={mapCodes}>
@@ -74,6 +91,16 @@ export default function LobbyRoom({
         />
         {error && <p className="error-text">{error}</p>}
       </div>
+
+      {pickingMaps && (
+        <LobbyMapsDialog
+          maps={maps}
+          mapCodes={mapCodes}
+          rounds={lobby.roundCount}
+          onSave={saveMaps}
+          onClose={() => setPickingMaps(false)}
+        />
+      )}
     </main>
   )
 }
