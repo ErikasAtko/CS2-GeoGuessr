@@ -31,6 +31,10 @@ export function leaveLobby(token: string, joinCode: string) {
   return request<void>(`/api/lobbies/${joinCode}/leave`, { method: 'POST' }, token)
 }
 
+export function setReady(token: string, joinCode: string, ready: boolean) {
+  return request<LobbyDto>(`/api/lobbies/${joinCode}/ready`, { method: 'POST', body: JSON.stringify({ ready }) }, token)
+}
+
 export function startMatch(token: string, joinCode: string) {
   return request<StartMatchResultDto>(
     '/api/matches/start',

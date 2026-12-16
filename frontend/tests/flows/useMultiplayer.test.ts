@@ -172,6 +172,35 @@ describe('useMultiplayer: the lobby', () => {
     expect(starts).toHaveLength(1)
   })
 
+  it("shows the player as ready from the server's answer, without waiting for a broadcast", async () => {
+    const notReady: LobbyDto = {
+      ...lobby,
+      members: [
+        { playerId: 2, nickname: 'bob', isReady: true, isHost: true },
+        { playerId: 1, nickname: 'ace', isReady: false, isHost: false },
+      ],
+    }
+    const ready: LobbyDto = { ...notReady, members: notReady.members.map((m) => ({ ...m, isReady: true })) }
+    const { result } = await inLobby({ 'POST /api/lobbies/K7Q2XM/ready': ready }, { lobby: notReady, match: null })
+
+    act(() => result.current.setReadyAction(true))
+
+    await waitFor(() => expect(result.current.lobby).toEqual(ready))
+  })
+
+  it("sends the player's ready choice and shows the server's reason when it is refused", async () => {
+    const { result, fetchMock } = await inLobby({
+      'POST /api/lobbies/K7Q2XM/ready': () => json(400, 'The match has already started'),
+    })
+
+    act(() => result.current.setReadyAction(true))
+
+    await waitFor(() => expect(result.current.error).toBe('The match has already started'))
+    expect(result.current.settingReady).toBe(false)
+    const ready = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/ready'))!
+    expect(JSON.parse(String(ready[1]?.body))).toEqual({ ready: true })
+  })
+
   it('leaves with a message when an update no longer lists the player', async () => {
     const { result } = await inLobby()
 

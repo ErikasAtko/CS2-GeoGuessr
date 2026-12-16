@@ -6,6 +6,7 @@ import {
   getCurrentSession,
   joinLobby,
   leaveLobby,
+  setReady,
   startMatch,
   submitMatchGuess,
 } from './api'
@@ -59,6 +60,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const [standings, setStandings] = useState<PlayerStandingDto[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [startingMatch, setStartingMatch] = useState(false)
+  const [settingReady, setSettingReady] = useState(false)
   const [reconnects, setReconnects] = useState(0)
   const [exit, setExit] = useState<MultiplayerExit | null>(null)
 
@@ -217,6 +219,16 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     })
   }
 
+  const setReadyAction = (ready: boolean) => {
+    if (!identity || !lobby || settingReady) return
+    setSettingReady(true)
+    setError(null)
+    setReady(identity.token, lobby.joinCode, ready)
+      .then(setLobby)
+      .catch((e) => setError(errorText('update your ready status', e)))
+      .finally(() => setSettingReady(false))
+  }
+
   // Takes the point directly rather than reading it back from state, since the caller just
   // picked it in the same click and a separate "set pending, then submit" pair would read a
   // stale value until React re-renders.
@@ -256,10 +268,12 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     error,
     isHost,
     startingMatch,
+    settingReady,
     autoAdvanceSeconds,
     exit,
     identify,
     leaveLobbyAction,
+    setReadyAction,
     startMatchAction,
     submitGuess,
     showStandings,
