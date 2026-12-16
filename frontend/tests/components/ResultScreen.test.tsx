@@ -46,6 +46,15 @@ describe('ResultScreen', () => {
     expect(screen.getByText('Your guess')).toBeTruthy()
   })
 
+  it('shows a round where the time ran out as a miss with only the real spot', () => {
+    renderResult({ guess: null, result: guessResult(0, { distanceUnits: null, tier: 'Miss' }) })
+
+    expect(screen.getByRole('heading', { name: '0' })).toBeTruthy()
+    expect(screen.getByText('Miss')).toBeTruthy()
+    expect(screen.getByText('Time ran out, no guess')).toBeTruthy()
+    expect(screen.queryByText('Your guess')).toBeNull()
+  })
+
   it('moves on with Next and leaves with Quit', () => {
     const props = renderResult({ nextLabel: 'See summary' })
 

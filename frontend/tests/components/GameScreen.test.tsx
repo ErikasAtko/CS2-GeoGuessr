@@ -12,6 +12,8 @@ describe('GameScreen', () => {
     fireEvent.click(radar, { clientX: x, clientY: y })
   }
 
+  const photo = () => within(screen.getByRole('button', { name: /Click to enlarge/ })).getByRole('img')
+
   it('keeps Guess disabled until a spot is picked on the radar', () => {
     render(<GameScreen round={round} onGuess={vi.fn()} />)
 
@@ -54,11 +56,28 @@ describe('GameScreen', () => {
     act(() => vi.advanceTimersByTime(5000))
     expect(timer.textContent).toBe('1:00')
 
-    settlePhoto(within(screen.getByRole('button', { name: /Click to enlarge/ })).getByRole('img'))
+    settlePhoto(photo())
     expect(timer.textContent).toBe('1:00')
 
     act(() => vi.advanceTimersByTime(5000))
     expect(timer.textContent).toBe('0:55')
+  })
+
+  it.each([
+    ['the pin', { x: 0.3, y: 0.6 }],
+    ['no guess', null],
+  ])('submits %s when the time runs out', (_, pin) => {
+    vi.useFakeTimers()
+    const onGuess = vi.fn()
+    render(<GameScreen round={round} onGuess={onGuess} />)
+    fireEvent.load(photo())
+    if (pin) clickRadarAt(pin.x * 100, pin.y * 100)
+
+    act(() => vi.advanceTimersByTime(59_000))
+    expect(onGuess).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(1_000))
+    expect(onGuess).toHaveBeenCalledExactlyOnceWith(pin)
   })
 
   it('enlarges the screenshot on click and closes it on the next click', () => {

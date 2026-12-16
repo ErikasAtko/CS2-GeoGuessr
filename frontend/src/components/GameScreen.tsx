@@ -12,7 +12,7 @@ const WARN_SECONDS = 10
 
 interface Props {
   round: RoundDto
-  onGuess: (point: GuessPoint) => void
+  onGuess: (point: GuessPoint | null) => void
 }
 
 export default function GameScreen({ round, onGuess }: Props) {
@@ -25,7 +25,12 @@ export default function GameScreen({ round, onGuess }: Props) {
     <main className="round-screen">
       <div className="round-photo">
         <ZoomableScreenshot imageUrl={assetUrl(round.imageUrl)} onLoad={startClock} onError={startClock} />
-        <RoundCountdown deadline={deadline} totalSeconds={ROUND_SECONDS} warnAt={WARN_SECONDS} />
+        <RoundCountdown
+          deadline={deadline}
+          totalSeconds={ROUND_SECONDS}
+          warnAt={WARN_SECONDS}
+          onExpire={() => onGuess(pending)}
+        />
       </div>
       <div className="round-guess">
         <Panel className="radar-panel">

@@ -28,7 +28,8 @@ export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgai
 
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
   const bestScore = Math.max(...rounds.map((round) => round.score))
-  const closestDistance = Math.min(...rounds.map((round) => round.distanceUnits))
+  const distances = rounds.flatMap((round) => (round.distanceUnits === null ? [] : [round.distanceUnits]))
+  const closest = distances.length > 0 ? `${formatNumber(Math.min(...distances))} units` : '–'
   const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
   const label = ['Game over', joinMapNames(mapCodes.map(mapNameOf)), `${rounds.length} rounds`].join(SEPARATOR)
 
@@ -53,7 +54,7 @@ export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgai
               <StatTile label="Best round" value={formatNumber(bestScore)} />
             </Panel>
             <Panel>
-              <StatTile label="Closest" value={`${formatNumber(closestDistance)} units`} />
+              <StatTile label="Closest" value={closest} />
             </Panel>
           </div>
           <div className="game-summary-actions">

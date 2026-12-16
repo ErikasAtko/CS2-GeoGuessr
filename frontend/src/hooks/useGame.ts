@@ -83,16 +83,19 @@ export function useGame() {
     )
   }
 
-  const makeGuess = (point: GuessPoint) => {
+  const makeGuess = (point: GuessPoint | null) => {
     if (!round) return
     request(
       'send your guess',
-      () => submitGuess(round.locationId, point.x, point.y),
+      () => submitGuess(round.locationId, point),
       (nextResult) => {
         setGuess(point)
         setResult(nextResult)
         setTotalScore((total) => total + nextResult.score)
-        setGuesses((previous) => [...previous, { locationId: round.locationId, x: point.x, y: point.y }])
+        setGuesses((previous) => [
+          ...previous,
+          { locationId: round.locationId, x: point?.x ?? null, y: point?.y ?? null },
+        ])
         setScreen('result')
       },
       () => makeGuess(point),

@@ -44,15 +44,20 @@ export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Prop
       <Panel className="radar-panel">
         <div className="minimap">
           <img src={assetUrl(focusedRound.minimapUrl)} alt={`${mapName} radar`} />
-          {shownRounds.map(({ roundNumber, guessX, guessY, actualX, actualY }) => (
-            <div key={roundNumber} className={pairClass(roundNumber, highlightedRound)}>
-              <svg className="guess-line" viewBox="0 0 100 100" aria-hidden="true">
-                <line x1={guessX * 100} y1={guessY * 100} x2={actualX * 100} y2={actualY * 100} />
-              </svg>
-              <span className="pin pin-actual" style={positionOf(actualX, actualY)} />
-              <RoundPin roundNumber={roundNumber} style={positionOf(guessX, guessY)} />
-            </div>
-          ))}
+          {shownRounds.map(({ roundNumber, guessX, guessY, actualX, actualY }) => {
+            const hasGuess = guessX !== null && guessY !== null
+            return (
+              <div key={roundNumber} className={pairClass(roundNumber, highlightedRound)}>
+                {hasGuess && (
+                  <svg className="guess-line" viewBox="0 0 100 100" aria-hidden="true">
+                    <line x1={guessX * 100} y1={guessY * 100} x2={actualX * 100} y2={actualY * 100} />
+                  </svg>
+                )}
+                <span className="pin pin-actual" style={positionOf(actualX, actualY)} />
+                {hasGuess && <RoundPin roundNumber={roundNumber} style={positionOf(guessX, guessY)} />}
+              </div>
+            )
+          })}
         </div>
       </Panel>
       <div className="summary-map-footer">

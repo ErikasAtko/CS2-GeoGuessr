@@ -33,6 +33,21 @@ describe('SummaryScreen', () => {
     expect(statValue('Closest')).toBe('55 units')
   })
 
+  it('shows a round with no guess and leaves it out of the closest guess', () => {
+    const noGuess = summaryRound(2, { score: 0, tier: 'Miss', distanceUnits: null, guessX: null, guessY: null })
+    renderSummary(summaryOf([summaryRound(1, { distanceUnits: 210 }), noGuess]))
+
+    expect(statValue('Closest')).toBe('210 units')
+    expect(screen.getByRole('button', { name: /Round 2/ }).textContent).toContain('No guess')
+  })
+
+  it('shows no closest guess when the time ran out in every round', () => {
+    const noGuess = { score: 0, tier: 'Miss', distanceUnits: null, guessX: null, guessY: null }
+    renderSummary(summaryOf([summaryRound(1, noGuess), summaryRound(2, noGuess)]))
+
+    expect(statValue('Closest')).toBe('–')
+  })
+
   it('says which map the game was on and how long it was', () => {
     renderSummary(summaryOf(rounds))
 

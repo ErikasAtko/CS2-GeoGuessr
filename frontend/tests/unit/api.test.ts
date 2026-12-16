@@ -26,10 +26,18 @@ describe('singleplayer API client', () => {
   it('posts the guess to its location', async () => {
     const fetchMock = fakeBackend({ 'POST /api/rounds/42/guess': guessResult(4200) })
 
-    const result = await submitGuess(42, 0.25, 0.75)
+    const result = await submitGuess(42, { x: 0.25, y: 0.75 })
 
     expect(result.score).toBe(4200)
     expect(bodyOf(fetchMock, 0)).toEqual({ x: 0.25, y: 0.75 })
+  })
+
+  it('posts a round where the time ran out without coordinates', async () => {
+    const fetchMock = fakeBackend({ 'POST /api/rounds/42/guess': guessResult(0) })
+
+    await submitGuess(42, null)
+
+    expect(bodyOf(fetchMock, 0)).toEqual({ x: null, y: null })
   })
 
   it('posts every guess for the summary', async () => {
@@ -43,7 +51,7 @@ describe('singleplayer API client', () => {
   it('turns an error status into a rejected promise', async () => {
     fakeBackend({ 'POST /api/rounds/42/guess': () => json(404, { title: 'Not Found' }) })
 
-    await expect(submitGuess(42, 0.5, 0.5)).rejects.toThrow('404')
+    await expect(submitGuess(42, { x: 0.5, y: 0.5 })).rejects.toThrow('404')
   })
 
   it('points asset paths at the backend', () => {

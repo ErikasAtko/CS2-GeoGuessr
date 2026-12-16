@@ -47,7 +47,7 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
       {game.failure && <ErrorBanner failure={game.failure} />}
       {screen === 'start' && !shownMatch && <StartScreen maps={game.maps} onStart={game.start} />}
       {screen === 'playing' && round && <GameScreen key={round.locationId} round={round} onGuess={game.makeGuess} />}
-      {screen === 'result' && round && guess && result && (
+      {screen === 'result' && round && result && (
         <ResultScreen
           round={round}
           guess={guess}

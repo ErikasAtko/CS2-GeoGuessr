@@ -3,6 +3,7 @@ import type {
   AuthSessionDto,
   GameDto,
   GameSummaryDto,
+  GuessPoint,
   GuessResultDto,
   MapDto,
   RoundGuessDto,
@@ -72,10 +73,10 @@ export function getSummary(guesses: RoundGuessDto[]) {
   })
 }
 
-export function submitGuess(locationId: number, x: number, y: number) {
+export function submitGuess(locationId: number, point: GuessPoint | null) {
   return request<GuessResultDto>(`/api/rounds/${locationId}/guess`, {
     method: 'POST',
-    body: JSON.stringify({ x, y }),
+    body: JSON.stringify({ x: point?.x ?? null, y: point?.y ?? null }),
   })
 }
 
