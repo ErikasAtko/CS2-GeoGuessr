@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumber } from '../../src/format'
+import { formatClock, formatNumber } from '../../src/format'
 import { tierVariant } from '../../src/tier'
 
 describe('formatNumber', () => {
@@ -10,6 +10,13 @@ describe('formatNumber', () => {
   it('rounds to a whole number', () => {
     expect(formatNumber(120.6)).toBe('121')
     expect(formatNumber(0.4)).toBe('0')
+  })
+})
+
+describe('formatClock', () => {
+  it('shows minutes and two-digit seconds', () => {
+    expect(formatClock(60)).toBe('1:00')
+    expect(formatClock(9)).toBe('0:09')
   })
 })
 

@@ -1112,6 +1112,78 @@ button:disabled {
   stroke-linejoin: round;
 }
 
+.round-photo {
+  position: relative;
+}
+
+.round-timer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.round-timer-warning {
+  color: var(--danger);
+}
+
+.round-timer-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 6px;
+  background: currentColor;
+  transition: width 1s linear;
+}
+
+.round-timer-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  height: 44px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-overlay);
+  border-radius: var(--radius-sm);
+}
+
+.round-timer-badge svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.round-timer-warning .round-timer-badge {
+  animation: round-timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes round-timer-pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .round-timer-warning .round-timer-badge {
+    animation: none;
+  }
+}
+
 .screenshot-dialog {
   max-width: none;
   max-height: none;

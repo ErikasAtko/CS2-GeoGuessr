@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import GameScreen from '../../src/components/GameScreen'
 import { dust2, gameOn, radarBox } from '../helpers'
@@ -41,6 +41,24 @@ describe('GameScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
 
     expect(onGuess).toHaveBeenCalledExactlyOnceWith({ x: 0.8, y: 0.1 })
+  })
+
+  it.each([
+    ['loaded', fireEvent.load],
+    ['failed to load', fireEvent.error],
+  ])('starts the 60 second clock only once the photo has %s', (_, settlePhoto) => {
+    vi.useFakeTimers()
+    render(<GameScreen round={round} onGuess={vi.fn()} />)
+    const timer = screen.getByRole('timer', { name: 'Time left' })
+
+    act(() => vi.advanceTimersByTime(5000))
+    expect(timer.textContent).toBe('1:00')
+
+    settlePhoto(within(screen.getByRole('button', { name: /Click to enlarge/ })).getByRole('img'))
+    expect(timer.textContent).toBe('1:00')
+
+    act(() => vi.advanceTimersByTime(5000))
+    expect(timer.textContent).toBe('0:55')
   })
 
   it('enlarges the screenshot on click and closes it on the next click', () => {

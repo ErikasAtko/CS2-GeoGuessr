@@ -2,15 +2,17 @@ import { useRef } from 'react'
 
 interface Props {
   imageUrl: string
+  onLoad?: () => void
+  onError?: () => void
 }
 
-export default function ZoomableScreenshot({ imageUrl }: Props) {
+export default function ZoomableScreenshot({ imageUrl, onLoad, onError }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   return (
     <>
       <button type="button" className="zoomable-screenshot" onClick={() => dialogRef.current?.showModal()}>
-        <img src={imageUrl} alt="Guess the location" />
+        <img src={imageUrl} alt="Guess the location" onLoad={onLoad} onError={onError} />
         <span className="zoomable-screenshot-chip">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14 4h6v6" />
