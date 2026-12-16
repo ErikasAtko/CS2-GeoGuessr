@@ -291,6 +291,34 @@ button:disabled {
   margin: 0;
 }
 
+.member-list li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.player-row-you {
+  background: color-mix(in srgb, var(--player-color) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--player-color);
+}
+
+.player-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+
 .error-text {
   color: var(--danger);
 }

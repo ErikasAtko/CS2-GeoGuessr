@@ -1,3 +1,5 @@
+import PlayerAvatar from '../components/PlayerAvatar'
+import { playerColor } from '../playerColors'
 import type { LobbyDto } from './types'
 
 interface Props {
@@ -17,6 +19,7 @@ export default function LobbyRoom({ lobby, isHost, startingMatch, error, onStart
       <ul className="member-list">
         {lobby.members.map((m) => (
           <li key={m.playerId}>
+            <PlayerAvatar name={m.nickname} color={playerColor(m.playerId, lobby.members)} />
             {m.nickname} {m.isHost && '(host)'}
           </li>
         ))}

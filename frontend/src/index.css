@@ -18,10 +18,14 @@
   --tier-poor: #9aa4b2;
   --tier-miss: #ff6b5b;
 
-  --player-1: #e8b04b;
-  --player-2: #7fb3ff;
-  --player-3: #7bd389;
-  --player-4: #f28c8c;
+  --player-1: #5fd47a;
+  --player-2: #5b9dff;
+  --player-3: #ff6b6b;
+  --player-4: #b98cff;
+  --player-5: #3fd6c8;
+  --player-6: #ff7ac6;
+  --player-7: #c6e66a;
+  --player-8: #ff9a3c;
 
   --bg-overlay: rgba(10, 14, 21, 0.82);
   --bg-overlay-strong: rgba(10, 14, 21, 0.96);

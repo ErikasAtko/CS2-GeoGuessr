@@ -42,6 +42,8 @@ public static class DtoMappings
         lobby.RoundCount,
         lobby.MaxPlayers,
         lobby.Members
+            .OrderBy(m => m.JoinedAt)
+            .ThenBy(m => m.Id)
             .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, m.IsReady, m.PlayerId == lobby.HostPlayerId))
             .ToList());
 
