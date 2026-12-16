@@ -31,7 +31,8 @@ public class LobbyMapsService(ILobbyRepository lobbies, IMapRepository maps, ILo
         if (unplayable.Count > 0)
             return new ChangeMapsResult(null, ChangeMapsError.UnplayableMaps, unplayable);
 
-        await lobbies.SetMapCodesAsync(lobby, codes, CancellationToken.None);
+        lobby.ChangeMaps(codes);
+        await lobbies.SetMapCodesAsync(lobby, CancellationToken.None);
 
         var dto = lobby.ToLobbyDto();
         await notifier.LobbyUpdatedAsync(dto);
