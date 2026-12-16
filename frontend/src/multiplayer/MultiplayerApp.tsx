@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import AppHeader from '../components/AppHeader'
+import ErrorBanner from '../components/ErrorBanner'
 import HeaderBackButton from '../components/HeaderBackButton'
+import { useMaps } from '../hooks/useMaps'
 import type { AuthSessionDto } from '../types'
-import { useMultiplayer } from './useMultiplayer'
-import LobbyScreen from './LobbyScreen'
+import { useMultiplayer, type MultiplayerIntent } from './useMultiplayer'
+import LobbyRoom from './LobbyRoom'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerRoundResult from './MultiplayerRoundResult'
 import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
@@ -11,21 +13,21 @@ import NicknameScreen from './NicknameScreen'
 
 interface Props {
   account: AuthSessionDto | null
-  joinCode: string | null
+  intent: MultiplayerIntent
   onLogIn: () => void
-  onBackToModes: () => void
+  onBackToModes: (message: string | null) => void
 }
 
-export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToModes }: Props) {
-  const mp = useMultiplayer(account)
-  const joinAttempted = useRef(false)
-  const { identity, lobby, joinLobbyAction } = mp
+export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes }: Props) {
+  const mp = useMultiplayer(account, intent)
+  const { lobby, exit } = mp
+  const { maps, failure: mapsFailure } = useMaps()
 
   useEffect(() => {
-    if (!joinCode || !identity || lobby || joinAttempted.current) return
-    joinAttempted.current = true
-    joinLobbyAction(joinCode)
-  }, [joinCode, identity, lobby, joinLobbyAction])
+    if (exit) onBackToModes(exit.message)
+    // Only a new exit sends the player home, not a re-render that passes a new callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exit])
 
   // Not while a round is being played: leaving then would only be a misclick away. Reloading the
   // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer).
@@ -34,22 +36,29 @@ export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToMod
   // Going back leaves the lobby, so "Create a lobby" afterwards makes a new one. Waits for the leave, or
   // a quick click on "Create a lobby" could still find the player in the old one.
   const backToModes = () => {
-    if (!lobby) return onBackToModes()
-    void mp.leaveLobbyAction().then(onBackToModes)
+    if (!lobby) return onBackToModes(null)
+    void mp.leaveLobbyAction().then(() => onBackToModes(null))
   }
 
   return (
     <>
-      <AppHeader>{canLeave && <HeaderBackButton onClick={backToModes}>Back to modes</HeaderBackButton>}</AppHeader>
+      <AppHeader>
+        {canLeave && (
+          <HeaderBackButton onClick={backToModes}>
+            {mp.screen === 'lobby' && lobby ? 'Leave lobby' : 'Back to modes'}
+          </HeaderBackButton>
+        )}
+      </AppHeader>
+      {mp.screen === 'lobby' && lobby && mapsFailure && <ErrorBanner failure={mapsFailure} />}
       {mp.screen === 'nickname' && <NicknameScreen error={mp.error} onIdentify={mp.identify} onLogIn={onLogIn} />}
-      {mp.screen === 'lobby' && (
-        <LobbyScreen
-          lobby={mp.lobby}
+      {mp.screen === 'lobby' && lobby && (
+        <LobbyRoom
+          lobby={lobby}
+          playerId={mp.identity?.playerId ?? null}
+          maps={maps}
           isHost={mp.isHost}
           startingMatch={mp.startingMatch}
           error={mp.error}
-          onCreateLobby={mp.createLobbyAction}
-          onJoinLobby={mp.joinLobbyAction}
           onStartMatch={mp.startMatchAction}
         />
       )}

@@ -9,6 +9,7 @@ import {
   startMatch,
   submitMatchGuess,
 } from './api'
+import { failureMessage } from '../failure'
 import { createConnection, joinLobbyGroup } from './connection'
 import { loadGuest, saveGuest } from './guestStorage'
 import { useAutoAdvance } from './useAutoAdvance'
@@ -17,9 +18,25 @@ import type { AuthSessionDto, GuessPoint } from '../types'
 
 export type MultiplayerScreen = 'nickname' | 'lobby' | 'playing' | 'roundResult' | 'finished'
 
+/** What opening multiplayer should do once the player is known: make a lobby, join one, or (null) resume one. */
+export type MultiplayerIntent = { kind: 'create' } | { kind: 'join'; joinCode: string } | null
+
+/** Multiplayer has nothing left to show, and why (null when there is nothing to tell the player). */
+export interface MultiplayerExit {
+  message: string | null
+}
+
+const DEFAULT_ROUND_COUNT = 5
+
 const DISCONNECTED_MESSAGE = 'You were disconnected, so you are no longer in the lobby.'
 // The server only says that the player is out, not why: two tabs logged in to one account are one player.
 const REMOVED_MESSAGE = 'You are no longer in the lobby. You may have left it in another tab.'
+
+// The server's reason as a plain sentence; no answer at all gets the usual "could not reach the server" advice.
+function errorText(action: string, error: unknown) {
+  if (error instanceof TypeError || !(error instanceof Error)) return failureMessage(action, error)
+  return error.message
+}
 
 interface CurrentMatch {
   matchId: number
@@ -28,7 +45,7 @@ interface CurrentMatch {
   round: StartMatchResultDto['round']
 }
 
-export function useMultiplayer(account: AuthSessionDto | null = null) {
+export function useMultiplayer(account: AuthSessionDto | null = null, intent: MultiplayerIntent = null) {
   const [guest, setGuest] = useState<GuestSessionDto | null>(loadGuest)
   // The guest first: a tab that is playing as one stays that player after a reload, even if someone has
   // logged in from another tab since. Opening multiplayer while logged in drops the guest (see App).
@@ -43,11 +60,13 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
   const [error, setError] = useState<string | null>(null)
   const [startingMatch, setStartingMatch] = useState(false)
   const [reconnects, setReconnects] = useState(0)
+  const [exit, setExit] = useState<MultiplayerExit | null>(null)
 
   const connectionRef = useRef<HubConnection | null>(null)
 
   // On a fresh page load the stored identity's token is all there is - the lobby/match it was in
   // is gone until this resolves it, which is also what lets the hub-connection effect below run.
+  // A player who is not in a lobby yet then gets the one they came for: a new one, or the code they typed.
   useEffect(() => {
     if (!identity) return
     let cancelled = false
@@ -55,14 +74,17 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     setError(null)
     getCurrentSession(identity.token)
       .then((session) => {
-        if (cancelled || !session) return
+        if (cancelled) return
+        if (!session) return enterLobby()
         setLobby(session.lobby)
         if (session.match) {
           setMatch(session.match)
           setScreen('playing')
         }
       })
-      .catch((e) => setError(String(e)))
+      .catch((e) => {
+        if (!cancelled) leaveWith(errorText('find your lobby', e))
+      })
     return () => {
       cancelled = true
     }
@@ -95,7 +117,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     })
 
     joinLobbyGroup(connection, lobby.id, identity.token, () => setReconnects((n) => n + 1)).catch((e) => {
-      if (!cancelled) setError(String(e))
+      if (!cancelled) setError(errorText('connect to the lobby', e))
     })
 
     return () => {
@@ -127,10 +149,18 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reconnects])
 
-  // Back to creating or joining a lobby. Clearing the lobby also closes its connection (see above).
-  const noLongerInLobby = (message: string) => {
+  // Nothing left to show here. Clearing the lobby also closes its connection (see above).
+  const leaveWith = (message: string | null) => {
     setLobby(null)
-    setError(message)
+    setExit({ message })
+  }
+
+  const noLongerInLobby = (message: string) => leaveWith(message)
+
+  const enterLobby = () => {
+    if (intent?.kind === 'join') return joinLobbyAction(intent.joinCode)
+    if (intent?.kind === 'create') return createLobbyAction()
+    leaveWith(null)
   }
 
   const enterMatch = (started: CurrentMatch) => {
@@ -149,21 +179,21 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
         saveGuest(session)
         setGuest(session)
       })
-      .catch((e) => setError(String(e)))
+      .catch((e) => setError(errorText('save your nickname', e)))
   }
 
-  const createLobbyAction = (mapCode: string | null, roundCount: number) => {
+  const createLobbyAction = () => {
     if (!identity) return
-    createLobby(identity.token, mapCode, roundCount)
+    createLobby(identity.token, null, DEFAULT_ROUND_COUNT)
       .then(setLobby)
-      .catch((e) => setError(String(e)))
+      .catch((e) => leaveWith(errorText('create a lobby', e)))
   }
 
   const joinLobbyAction = (joinCode: string) => {
     if (!identity) return
     joinLobby(identity.token, joinCode)
       .then(setLobby)
-      .catch((e) => setError(String(e)))
+      .catch((e) => leaveWith(errorText('join the lobby', e)))
   }
 
   // Its live updates stop first: the others hear about the leave, and this tab has no need to see itself go.
@@ -182,7 +212,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     setStartingMatch(true)
     setError(null)
     startMatch(identity.token, lobby.joinCode).catch((e) => {
-      setError(String(e))
+      setError(errorText('start the match', e))
       setStartingMatch(false)
     })
   }
@@ -195,7 +225,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     setSubmitted(true)
     setError(null)
     submitMatchGuess(identity.token, match.matchId, match.round.roundNumber, point.x, point.y).catch((e) => {
-      setError(String(e))
+      setError(errorText('send your guess', e))
       setSubmitted(false)
     })
   }
@@ -227,9 +257,8 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     isHost,
     startingMatch,
     autoAdvanceSeconds,
+    exit,
     identify,
-    createLobbyAction,
-    joinLobbyAction,
     leaveLobbyAction,
     startMatchAction,
     submitGuess,

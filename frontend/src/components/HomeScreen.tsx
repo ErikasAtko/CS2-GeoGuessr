@@ -3,10 +3,12 @@ import singleplayerImage from '../assets/design/modes/singleplayer.jpg'
 import multiplayerImage from '../assets/design/modes/multiplayer.jpg'
 import dailyImage from '../assets/design/modes/daily.jpg'
 import { ROUNDS_PER_GAME } from '../api'
+import { normalizeJoinCode } from '../format'
 import Button from './Button'
 import Tag from './Tag'
 
 interface Props {
+  error?: string | null
   onPlaySingle: () => void
   onCreateLobby: () => void
   onJoinLobby: (joinCode: string) => void
@@ -58,7 +60,7 @@ function wrap(index: number) {
   return (index + MODES.length) % MODES.length
 }
 
-export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }: Props) {
+export default function HomeScreen({ error = null, onPlaySingle, onCreateLobby, onJoinLobby }: Props) {
   const [centre, setCentre] = useState(1)
   const [joinCode, setJoinCode] = useState('')
 
@@ -75,7 +77,7 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
     daily: null,
   }
 
-  const normalizedCode = joinCode.replace(/[^a-z0-9]/gi, '').toUpperCase()
+  const normalizedCode = normalizeJoinCode(joinCode)
 
   return (
     <div className="home-screen">
@@ -152,6 +154,11 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
           Join
         </Button>
       </form>
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

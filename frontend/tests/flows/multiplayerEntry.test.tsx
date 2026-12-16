@@ -41,9 +41,26 @@ describe('entering multiplayer from the home screen', () => {
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    expect(await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     const joins = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))
     expect(joins).toHaveLength(1)
+  })
+
+  it('creates the lobby straight after the nickname when the player clicks Create a lobby', async () => {
+    const fetchMock = fakeBackend({
+      'GET /api/maps': [],
+      'POST /api/guest-sessions': ace,
+      'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies': lobby,
+    })
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/lobbies'))).toHaveLength(1)
   })
 
   it('reopens multiplayer after a reload of a tab that was in multiplayer', async () => {
@@ -51,12 +68,12 @@ describe('entering multiplayer from the home screen', () => {
     fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match: null } })
     const first = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })
+    await screen.findByRole('heading', { name: "bob's lobby" })
     first.unmount()
 
     render(<App />)
 
-    expect(await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Where was this taken?' })).toBeNull()
   })
 
@@ -78,16 +95,17 @@ describe('entering multiplayer from the home screen', () => {
       'GET /api/maps': [],
       'POST /api/guest-sessions': ace,
       'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies': lobby,
+      'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
     })
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Create lobby' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave lobby' }))
 
-    expect(screen.getByText('AC')).toBeTruthy()
+    expect(await screen.findByText('AC')).toBeTruthy()
   })
 
   it('leaves the lobby when the player goes back to the home screen', async () => {
@@ -99,9 +117,9 @@ describe('entering multiplayer from the home screen', () => {
     })
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })
+    await screen.findByRole('heading', { name: "bob's lobby" })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(1)
@@ -116,30 +134,32 @@ describe('entering multiplayer from the home screen', () => {
     })
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    await screen.findByRole('heading', { name: 'Lobby K7Q2XM' })
+    await screen.findByRole('heading', { name: "bob's lobby" })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
   })
 
-  it('does not join the old code again when multiplayer is opened a second time', async () => {
+  it('shows why a join failed on the home screen, and does not join that code again on Create a lobby', async () => {
     const fetchMock = fakeBackend({
       'GET /api/maps': [],
       'POST /api/guest-sessions': ace,
       'GET /api/lobbies/current': () => json(404, {}),
       'POST /api/lobbies/K7Q2XM/join': () => json(404, { detail: 'No lobby with that code.' }),
+      'POST /api/lobbies': lobby,
     })
     render(<App />)
     fireEvent.change(screen.getByLabelText('Got a lobby code?'), { target: { value: 'K7Q2XM' } })
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText(/No lobby with that code/)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to modes' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('No lobby with that code.')
+    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    await screen.findByRole('button', { name: 'Create lobby' })
+    await screen.findByRole('heading', { name: "bob's lobby" })
 
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))).toHaveLength(1)
   })

@@ -117,12 +117,26 @@ describe('playing multiplayer with an account', () => {
   it('skips the nickname and plays as the account, even in a tab that was a guest before', async () => {
     storeAccount()
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(guest))
-    const fetchMock = fakeBackend({ 'GET /api/accounts/me': {}, 'GET /api/lobbies/current': noLobby })
+    const lobby = {
+      id: 7,
+      joinCode: 'K7Q2XM',
+      status: 'Waiting',
+      mapCode: null,
+      roundCount: 5,
+      maxPlayers: 8,
+      members: [{ playerId: 9, nickname: 'Ieva', isReady: true, isHost: true }],
+    }
+    const fetchMock = fakeBackend({
+      'GET /api/accounts/me': {},
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': noLobby,
+      'POST /api/lobbies': lobby,
+    })
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
 
-    expect(await screen.findByRole('button', { name: 'Create lobby' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: "Ieva's lobby" })).toBeTruthy()
     expect(tokensSentTo(fetchMock, '/current')).toEqual(['Bearer account-token'])
   })
 
@@ -138,10 +152,21 @@ describe('playing multiplayer with an account', () => {
   })
 
   it('offers to log in next to the nickname, and then drops the refused nickname error', async () => {
+    const lobby = {
+      id: 7,
+      joinCode: 'K7Q2XM',
+      status: 'Waiting',
+      mapCode: null,
+      roundCount: 5,
+      maxPlayers: 8,
+      members: [{ playerId: 9, nickname: 'Ieva', isReady: true, isHost: true }],
+    }
     fakeBackend({
       'POST /api/guest-sessions': () => json(409, 'Nickname belongs to a registered player'),
       'POST /api/accounts/login': session,
+      'GET /api/maps': [],
       'GET /api/lobbies/current': noLobby,
+      'POST /api/lobbies': lobby,
     })
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
@@ -152,7 +177,7 @@ describe('playing multiplayer with an account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     logInThroughDialog()
 
-    expect(await screen.findByRole('button', { name: 'Create lobby' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: "Ieva's lobby" })).toBeTruthy()
     await waitFor(() => expect(screen.queryByText(/Nickname belongs to a registered player/)).toBeNull())
   })
 })

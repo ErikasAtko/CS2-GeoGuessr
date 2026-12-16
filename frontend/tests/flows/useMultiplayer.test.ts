@@ -117,33 +117,38 @@ describe('useMultiplayer: the lobby', () => {
     expect(result.current.match?.round.roundNumber).toBe(1)
   })
 
-  it('creates a lobby with the chosen map and number of rounds', async () => {
+  it('creates a lobby straight away when the player is not in one yet', async () => {
     signedIn()
     const fetchMock = fakeBackend({
       'GET /api/lobbies/current': () => json(404, {}),
       'POST /api/lobbies': lobby,
     })
-    const { result } = renderHook(() => useMultiplayer())
-
-    act(() => result.current.createLobbyAction('de_dust2', 3))
+    const { result } = renderHook(() => useMultiplayer(null, { kind: 'create' }))
 
     await waitFor(() => expect(result.current.lobby?.joinCode).toBe('K7Q2XM'))
-    const create = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
-    expect(JSON.parse(String(create[1]?.body))).toEqual({ mapCode: 'de_dust2', roundCount: 3 })
+    const creates = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(creates).toHaveLength(1)
+    expect(JSON.parse(String(creates[0][1]?.body))).toEqual({ mapCode: null, roundCount: 5 })
   })
 
-  it("shows the server's reason when a lobby cannot be joined", async () => {
+  it("leaves with the server's reason as a plain sentence when a lobby cannot be joined", async () => {
     signedIn()
     fakeBackend({
       'GET /api/lobbies/current': () => json(404, {}),
       'POST /api/lobbies/K7Q2XM/join': () => json(409, { detail: 'The lobby is full.' }),
     })
+    const { result } = renderHook(() => useMultiplayer(null, { kind: 'join', joinCode: 'K7Q2XM' }))
+
+    await waitFor(() => expect(result.current.exit).toEqual({ message: 'The lobby is full.' }))
+    expect(result.current.lobby).toBeNull()
+  })
+
+  it('leaves without a message after a reload when the player is no longer in a lobby', async () => {
+    signedIn()
+    fakeBackend({ 'GET /api/lobbies/current': () => json(404, {}) })
     const { result } = renderHook(() => useMultiplayer())
 
-    act(() => result.current.joinLobbyAction('K7Q2XM'))
-
-    await waitFor(() => expect(result.current.error).toContain('The lobby is full.'))
-    expect(result.current.lobby).toBeNull()
+    await waitFor(() => expect(result.current.exit).toEqual({ message: null }))
   })
 
   it('shows new members as the server announces them', async () => {
@@ -167,24 +172,26 @@ describe('useMultiplayer: the lobby', () => {
     expect(starts).toHaveLength(1)
   })
 
-  it('goes back to creating or joining when an update no longer lists the player', async () => {
+  it('leaves with a message when an update no longer lists the player', async () => {
     const { result } = await inLobby()
 
     broadcast('LobbyUpdated', { ...lobby, members: [{ playerId: 2, nickname: 'bo', isReady: true, isHost: true }] })
 
     expect(result.current.lobby).toBeNull()
-    expect(result.current.error).toBe('You are no longer in the lobby. You may have left it in another tab.')
+    expect(result.current.exit).toEqual({
+      message: 'You are no longer in the lobby. You may have left it in another tab.',
+    })
     expect(hub.stop).toHaveBeenCalled()
   })
 
   // Two tabs logged in to one account are one player: leaving in the other tab closed the lobby for this one too.
-  it('goes back to creating or joining when the lobby closed because its last player left', async () => {
+  it('leaves when the lobby closed because its last player left', async () => {
     const { result } = await inLobby()
 
     broadcast('LobbyUpdated', { ...lobby, status: 'Finished', members: [] })
 
     expect(result.current.lobby).toBeNull()
-    expect(result.current.screen).toBe('lobby')
+    expect(result.current.exit).not.toBeNull()
   })
 
   it('finds out after a reconnect that it was away long enough to leave the lobby', async () => {
@@ -196,7 +203,7 @@ describe('useMultiplayer: the lobby', () => {
     act(() => hub.joinLobbyGroup.mock.calls[0][3]())
 
     await waitFor(() => expect(result.current.lobby).toBeNull())
-    expect(result.current.error).toBe('You were disconnected, so you are no longer in the lobby.')
+    expect(result.current.exit).toEqual({ message: 'You were disconnected, so you are no longer in the lobby.' })
   })
 
   it('stays in the lobby after a reconnect when the server still has the player in it', async () => {

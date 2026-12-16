@@ -8,6 +8,7 @@ import SinglePlayerApp from './components/SinglePlayerApp'
 import { useAccount } from './hooks/useAccount'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { forgetGuest, getStoredNickname } from './multiplayer/guestStorage'
+import type { MultiplayerIntent } from './multiplayer/useMultiplayer'
 import { loadLastMatch } from './lastMatch'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
@@ -21,24 +22,31 @@ function App() {
   const [mode, setMode] = useState<Mode>(() =>
     sessionStorage.getItem(MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'home',
   )
-  const [joinCode, setJoinCode] = useState<string | null>(null)
+  const [intent, setIntent] = useState<MultiplayerIntent>(null)
+  const [homeError, setHomeError] = useState<string | null>(null)
   const { account, logIn, register, logOut } = useAccount()
   const [showAccountDialog, setShowAccountDialog] = useState(false)
   const lastMatch = useMemo(() => (mode === 'home' || mode === 'lastMatch' ? loadLastMatch() : null), [mode])
 
-  const openMultiplayer = (code: string | null) => {
+  const openMultiplayer = (next: MultiplayerIntent) => {
     // From here on this tab plays as the account, not as the guest it may have been before logging in.
     if (account) forgetGuest()
     sessionStorage.setItem(MODE_KEY, 'multiplayer')
-    setJoinCode(code)
+    setHomeError(null)
+    setIntent(next)
     setMode('multiplayer')
   }
 
   const backToModes = () => {
     sessionStorage.removeItem(MODE_KEY)
-    // Otherwise opening multiplayer again would join the code typed last time.
-    setJoinCode(null)
+    // Otherwise a reload would resume multiplayer, and opening it again would repeat the last create or join.
+    setIntent(null)
     setMode('home')
+  }
+
+  const leaveMultiplayer = (message: string | null) => {
+    backToModes()
+    setHomeError(message)
   }
 
   return (
@@ -57,9 +65,13 @@ function App() {
       )}
       {mode === 'home' && (
         <HomeScreen
-          onPlaySingle={() => setMode('single')}
-          onCreateLobby={() => openMultiplayer(null)}
-          onJoinLobby={openMultiplayer}
+          error={homeError}
+          onPlaySingle={() => {
+            setHomeError(null)
+            setMode('single')
+          }}
+          onCreateLobby={() => openMultiplayer({ kind: 'create' })}
+          onJoinLobby={(joinCode) => openMultiplayer({ kind: 'join', joinCode })}
         />
       )}
       {(mode === 'single' || mode === 'lastMatch') && (
@@ -68,9 +80,9 @@ function App() {
       {mode === 'multiplayer' && (
         <MultiplayerApp
           account={account}
-          joinCode={joinCode}
+          intent={intent}
           onLogIn={() => setShowAccountDialog(true)}
-          onBackToModes={backToModes}
+          onBackToModes={leaveMultiplayer}
         />
       )}
       {showAccountDialog && (

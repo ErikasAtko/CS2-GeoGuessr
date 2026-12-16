@@ -1,27 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { getMaps, getSummary, startGame, submitGuess } from '../api'
+import { useRef, useState } from 'react'
+import { getSummary, startGame, submitGuess } from '../api'
+import { failureMessage, type Failure } from '../failure'
 import { saveLastMatch, type FinishedMatch } from '../lastMatch'
-import type { GameDto, GuessPoint, GuessResultDto, MapDto, RoundGuessDto } from '../types'
+import type { GameDto, GuessPoint, GuessResultDto, RoundGuessDto } from '../types'
+import { useMaps } from './useMaps'
 
 export type Screen = 'start' | 'playing' | 'result' | 'summary'
-
-/** A request that failed: what to tell the player, and how to try the same thing again. */
-export interface Failure {
-  message: string
-  retry: () => void
-}
-
-// fetch rejects with a TypeError when it gets no answer at all, and api.ts throws a plain Error for an
-// error status, so the two causes get different advice.
-function failureMessage(action: string, error: unknown) {
-  if (error instanceof TypeError) return `Could not reach the server to ${action}. Check your connection and try again.`
-  return `The server could not ${action}. Try again in a moment.`
-}
 
 // Owns the game's state and its backend calls, so App only decides which screen to render.
 export function useGame() {
   const [screen, setScreen] = useState<Screen>('start')
-  const [maps, setMaps] = useState<MapDto[]>([])
+  const { maps, failure: mapsFailure } = useMaps()
   const [game, setGame] = useState<GameDto | null>(null)
   const [roundIndex, setRoundIndex] = useState(0)
   const [guesses, setGuesses] = useState<RoundGuessDto[]>([])
@@ -50,11 +39,6 @@ export function useGame() {
         setFailure({ message: failureMessage(action, error), retry })
       })
   }
-
-  const loadMaps = () => request('load the maps', getMaps, setMaps, loadMaps)
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(loadMaps, [])
 
   const round = game?.rounds[roundIndex] ?? null
   const totalRounds = game?.rounds.length ?? 0
@@ -141,7 +125,7 @@ export function useGame() {
     guess,
     result,
     finishedMatch,
-    failure,
+    failure: failure ?? mapsFailure,
     start,
     makeGuess,
     next,
