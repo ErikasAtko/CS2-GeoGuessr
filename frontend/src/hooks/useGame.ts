@@ -65,10 +65,10 @@ export function useGame() {
     return maps.find((map) => map.code === code)?.displayName ?? code
   }
 
-  const start = (code?: string) => {
+  const start = (mapCodes: string[]) => {
     request(
       'start the game',
-      () => startGame(code),
+      () => startGame(mapCodes),
       (nextGame) => {
         setGame(nextGame)
         setRoundIndex(0)
@@ -79,7 +79,7 @@ export function useGame() {
         setFinishedMatch(null)
         setScreen('playing')
       },
-      () => start(code),
+      () => start(mapCodes),
     )
   }
 
@@ -112,10 +112,7 @@ export function useGame() {
       'get the summary',
       () => getSummary(guesses),
       (summary) => {
-        const match: FinishedMatch = {
-          summary,
-          mapChoice: game?.mapCode ? { kind: 'map', code: game.mapCode } : { kind: 'any' },
-        }
+        const match: FinishedMatch = { summary, mapCodes: game?.mapCodes ?? [] }
         setFinishedMatch(match)
         saveLastMatch(match)
         setScreen('summary')

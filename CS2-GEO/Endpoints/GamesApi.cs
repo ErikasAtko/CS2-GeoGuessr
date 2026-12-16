@@ -12,14 +12,16 @@ public static class GamesApi
         // Every handler takes a CancellationToken: minimal APIs bind it to HttpContext.RequestAborted, so
         // database work stops when the client disconnects instead of running for nobody.
 
-        // GET /api/games/new?map=de_dust2&rounds=5 - distinct random locations for one game
-        group.MapGet("/new", async (string? map, IGamesService service, CancellationToken cancellationToken, int rounds = 5) =>
+        // GET /api/games/new?maps=de_dust2,de_mirage&rounds=5 - distinct random locations, each round on a random picked map
+        group.MapGet("/new", async (string? maps, IGamesService service, CancellationToken cancellationToken, int rounds = 5) =>
         {
-            var result = await service.CreateNewGameAsync(map, rounds, cancellationToken);
+            var mapCodes = maps?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+            var result = await service.CreateNewGameAsync(mapCodes, rounds, cancellationToken);
             return result.Error switch
             {
                 NewGameError.TooFewRounds => Results.BadRequest("A game needs at least one round"),
                 NewGameError.NoLocationsFound => Results.NotFound("No locations found"),
+                NewGameError.UnplayableMaps => Results.NotFound($"These maps can't be played: {string.Join(", ", result.UnplayableMaps!)}"),
                 _ => Results.Ok(result.Game),
             };
         });

@@ -1,3 +1,5 @@
+import dust2Background from './assets/design/backgrounds/dust2.jpg'
+import mirageBackground from './assets/design/backgrounds/mirage.jpg'
 import ancientEmblem from './assets/design/maps/icons/de_ancient.png'
 import anubisEmblem from './assets/design/maps/icons/de_anubis.png'
 import cacheEmblem from './assets/design/maps/icons/de_cache.png'
@@ -18,6 +20,7 @@ import nukeArt from './assets/design/maps/keyart/de_nuke.jpg'
 import overpassArt from './assets/design/maps/keyart/de_overpass.jpg'
 import trainArt from './assets/design/maps/keyart/de_train.jpg'
 import vertigoArt from './assets/design/maps/keyart/de_vertigo.jpg'
+import type { MapDto } from './types'
 
 export interface MapFloor {
   name: string
@@ -30,6 +33,7 @@ export interface CatalogMap {
   keyArt: string
   emblem: string
   floors: MapFloor[]
+  background?: string
 }
 
 function oneFloor(code: string): MapFloor[] {
@@ -44,8 +48,22 @@ function twoFloors(code: string): MapFloor[] {
 }
 
 export const MAP_CATALOG: readonly CatalogMap[] = [
-  { code: 'de_dust2', displayName: 'Dust II', keyArt: dust2Art, emblem: dust2Emblem, floors: oneFloor('de_dust2') },
-  { code: 'de_mirage', displayName: 'Mirage', keyArt: mirageArt, emblem: mirageEmblem, floors: oneFloor('de_mirage') },
+  {
+    code: 'de_dust2',
+    displayName: 'Dust II',
+    keyArt: dust2Art,
+    emblem: dust2Emblem,
+    floors: oneFloor('de_dust2'),
+    background: dust2Background,
+  },
+  {
+    code: 'de_mirage',
+    displayName: 'Mirage',
+    keyArt: mirageArt,
+    emblem: mirageEmblem,
+    floors: oneFloor('de_mirage'),
+    background: mirageBackground,
+  },
   {
     code: 'de_inferno',
     displayName: 'Inferno',
@@ -79,3 +97,12 @@ export const MAP_CATALOG: readonly CatalogMap[] = [
   },
   { code: 'de_cache', displayName: 'Cache', keyArt: cacheArt, emblem: cacheEmblem, floors: oneFloor('de_cache') },
 ]
+
+export function catalogMapOf(code: string): CatalogMap | undefined {
+  return MAP_CATALOG.find((map) => map.code === code)
+}
+
+export function liveMapCodes(maps: MapDto[]): string[] {
+  const live = new Set(maps.filter((map) => map.locationCount > 0).map((map) => map.code))
+  return MAP_CATALOG.filter((map) => live.has(map.code)).map((map) => map.code)
+}

@@ -6,9 +6,9 @@ describe('last match storage', () => {
   const summary = summaryOf([summaryRound(1), summaryRound(2)])
 
   it('loads back exactly the match that was saved', () => {
-    saveLastMatch({ summary, mapChoice: { kind: 'map', code: 'de_mirage' } })
+    saveLastMatch({ summary, mapCodes: ['de_dust2', 'de_mirage'] })
 
-    expect(loadLastMatch()).toEqual({ summary, mapChoice: { kind: 'map', code: 'de_mirage' } })
+    expect(loadLastMatch()).toEqual({ summary, mapCodes: ['de_dust2', 'de_mirage'] })
   })
 
   it('is empty before any match was finished', () => {
@@ -22,13 +22,15 @@ describe('last match storage', () => {
   })
 
   it.each([
-    ['a summary saved without its map choice', { summary }],
+    ['a summary saved without its maps', { summary }],
+    ['a summary saved with an empty map list', { summary, mapCodes: [] }],
+    ['a match from before several maps could be picked', { summary, mapChoice: { kind: 'map', code: 'de_mirage' } }],
     ['a bare summary, without the match around it', summary],
     [
       'a summary from before rounds had a map',
-      { summary: summaryOf([summaryRound(1, { mapCode: '' })]), mapChoice: { kind: 'any' } },
+      { summary: summaryOf([summaryRound(1, { mapCode: '' })]), mapCodes: ['de_dust2'] },
     ],
-    ['a summary with no rounds', { summary: summaryOf([]), mapChoice: { kind: 'any' } }],
+    ['a summary with no rounds', { summary: summaryOf([]), mapCodes: ['de_dust2'] }],
     ['null', null],
   ])('treats %s as no last match', (_, saved) => {
     localStorage.setItem('cs2geo.lastMatch', JSON.stringify(saved))

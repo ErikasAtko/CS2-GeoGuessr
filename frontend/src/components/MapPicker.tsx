@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MAP_CATALOG } from '../mapCatalog'
+import { liveMapCodes, MAP_CATALOG } from '../mapCatalog'
 import { mapPickSummary } from '../mapPickSummary'
 import type { MapDto } from '../types'
 import Checkbox, { type CheckboxState } from './Checkbox'
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function MapPicker({ maps, selected, rounds, onChange, action }: Props) {
-  const liveCodes = new Set(maps.map((map) => map.code))
+  const liveCodes = new Set(liveMapCodes(maps))
   const selectedCodes = new Set(selected)
   const liveMaps = MAP_CATALOG.filter((map) => liveCodes.has(map.code))
   const picked = liveMaps.filter((map) => selectedCodes.has(map.code))

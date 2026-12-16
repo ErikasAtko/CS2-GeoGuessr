@@ -23,7 +23,7 @@ export interface GuessResultDto {
 }
 
 export interface GameDto {
-  mapCode: string | null
+  mapCodes: string[]
   rounds: RoundDto[]
 }
 

@@ -87,6 +87,19 @@ describe('MapPicker', () => {
     expect(infernoCard.textContent).not.toContain('Soon')
   })
 
+  it('shows a map the backend serves without locations as Soon, and it is left out of Select all', () => {
+    const onChange = vi.fn()
+    const emptyInferno: MapDto = { ...inferno, locationCount: 0 }
+    render(<MapPicker maps={[dust2, mirage, emptyInferno]} selected={[]} rounds={5} onChange={onChange} />)
+
+    const infernoCard = screen.getByRole('button', { name: /Inferno/ })
+    expect(infernoCard).toHaveProperty('disabled', true)
+    expect(infernoCard.textContent).toContain('Soon')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
+    expect(onChange).toHaveBeenCalledWith(['de_dust2', 'de_mirage'])
+  })
+
   it('selects only the live maps with Select all, then clears them with Clear all', () => {
     render(<PickerWithState maps={[dust2, mirage]} />)
 

@@ -1,4 +1,4 @@
-const SEPARATOR = ' · '
+export const SEPARATOR = ' · '
 const MAX_NAMES = 4
 const NAMES_BEFORE_MORE = 3
 

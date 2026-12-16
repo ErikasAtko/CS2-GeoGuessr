@@ -6,7 +6,7 @@ GET {{host}}/api/maps/de_mirage
 ###
 GET {{host}}/api/rounds/random?map=de_mirage
 ###
-GET {{host}}/api/games/new?map=de_dust2&rounds=5
+GET {{host}}/api/games/new?maps=de_dust2,de_mirage&rounds=5
 ###
 POST {{host}}/api/games/summary
 Content-Type: application/json

@@ -59,9 +59,9 @@ export function getMaps() {
   return request<MapDto[]>('/api/maps')
 }
 
-export function startGame(mapCode?: string, rounds = ROUNDS_PER_GAME) {
+export function startGame(mapCodes: string[], rounds = ROUNDS_PER_GAME) {
   const params = new URLSearchParams({ rounds: String(rounds) })
-  if (mapCode) params.set('map', mapCode)
+  if (mapCodes.length > 0) params.set('maps', mapCodes.join(','))
   return request<GameDto>(`/api/games/new?${params}`)
 }
 

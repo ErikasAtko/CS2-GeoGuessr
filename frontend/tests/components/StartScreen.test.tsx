@@ -1,61 +1,87 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import StartScreen from '../../src/components/StartScreen'
+import type { MapDto } from '../../src/types'
 import { dust2, mirage } from '../helpers'
 
+const startButton = () => screen.getByRole('button', { name: 'Start game' })
+const isPicked = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true'
+
 describe('StartScreen', () => {
-  it('starts on the first live map when the player picks nothing', () => {
+  it('picks every live map the first time', () => {
     const onStart = vi.fn()
     render(<StartScreen maps={[dust2, mirage]} onStart={onStart} />)
 
-    expect(screen.getByText('Dust II · 5 rounds')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Start game' }))
+    fireEvent.click(startButton())
 
-    expect(onStart).toHaveBeenCalledWith('de_dust2')
+    expect(onStart).toHaveBeenCalledWith(['de_dust2', 'de_mirage'])
   })
 
-  it('starts on the map the player picked', () => {
+  it('starts with the maps the player picked', () => {
     const onStart = vi.fn()
     render(<StartScreen maps={[dust2, mirage]} onStart={onStart} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /Mirage/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Start game' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mirage' }))
+    fireEvent.click(startButton())
 
-    expect(screen.getByRole('button', { name: /Mirage/ }).getAttribute('aria-pressed')).toBe('true')
-    expect(onStart).toHaveBeenCalledWith('de_mirage')
+    expect(onStart).toHaveBeenCalledWith(['de_dust2'])
   })
 
-  it('starts without a map for "Any map", so the backend mixes them', () => {
+  it('cannot start with no maps picked', () => {
     const onStart = vi.fn()
     render(<StartScreen maps={[dust2, mirage]} onStart={onStart} />)
 
-    fireEvent.click(screen.getByRole('button', { name: /Any map/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Start game' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
 
-    expect(onStart).toHaveBeenCalledWith(undefined)
-  })
-
-  it('shows upcoming maps as "Soon" and does not let the player pick them', () => {
-    render(<StartScreen maps={[dust2, mirage]} onStart={vi.fn()} />)
-
-    const inferno = screen.getByRole('button', { name: /Inferno/ })
-    expect(inferno).toHaveProperty('disabled', true)
-    expect(inferno.textContent).toContain('Soon')
-  })
-
-  it('drops a map from "Soon" once the backend serves it', () => {
-    const inferno = { ...dust2, id: 3, code: 'de_inferno', displayName: 'Inferno' }
-    render(<StartScreen maps={[dust2, inferno]} onStart={vi.fn()} />)
-
-    const tile = screen.getByRole('button', { name: /Inferno/ })
-    expect(tile).toHaveProperty('disabled', false)
-    expect(tile.textContent).not.toContain('Soon')
+    expect(startButton()).toHaveProperty('disabled', true)
+    fireEvent.click(startButton())
+    expect(onStart).not.toHaveBeenCalled()
   })
 
   it('cannot start before the maps have loaded', () => {
     render(<StartScreen maps={[]} onStart={vi.fn()} />)
 
-    expect(screen.getByText('No map selected')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Start game' })).toHaveProperty('disabled', true)
+    expect(startButton()).toHaveProperty('disabled', true)
+  })
+
+  it('remembers the picks of the last game started', () => {
+    const { unmount } = render(<StartScreen maps={[dust2, mirage]} onStart={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dust II' }))
+    fireEvent.click(startButton())
+    unmount()
+
+    render(<StartScreen maps={[dust2, mirage]} onStart={vi.fn()} />)
+
+    expect(isPicked('Mirage')).toBe(true)
+    expect(isPicked('Dust II')).toBe(false)
+  })
+
+  it('drops remembered picks that are no longer live', () => {
+    localStorage.setItem('cs2geo.mapPicks', JSON.stringify(['de_nuke', 'de_mirage']))
+    const onStart = vi.fn()
+    render(<StartScreen maps={[dust2, mirage]} onStart={onStart} />)
+
+    fireEvent.click(startButton())
+
+    expect(onStart).toHaveBeenCalledWith(['de_mirage'])
+  })
+
+  it('falls back to every live map when none of the remembered picks are live anymore', () => {
+    localStorage.setItem('cs2geo.mapPicks', JSON.stringify(['de_nuke', 'de_vertigo']))
+    const onStart = vi.fn()
+    render(<StartScreen maps={[dust2, mirage]} onStart={onStart} />)
+
+    fireEvent.click(startButton())
+    expect(onStart).toHaveBeenCalledWith(['de_dust2', 'de_mirage'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(startButton()).toHaveProperty('disabled', true)
+  })
+
+  it('shows a map the backend has no locations for as Soon', () => {
+    const inferno: MapDto = { ...dust2, id: 3, code: 'de_inferno', displayName: 'Inferno', locationCount: 0 }
+    render(<StartScreen maps={[dust2, mirage, inferno]} onStart={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: /Inferno/ })).toHaveProperty('disabled', true)
   })
 })

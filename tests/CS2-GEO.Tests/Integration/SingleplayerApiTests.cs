@@ -48,11 +48,25 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
     {
         var map = await AnyMapAsync();
 
-        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?map={map.Code}&rounds={map.LocationCount + 5}", Cancellation);
+        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?maps={map.Code}&rounds={map.LocationCount + 5}", Cancellation);
 
         Assert.Equal(map.LocationCount, game!.Rounds.Count);
         Assert.Equal(map.LocationCount, game.Rounds.Select(r => r.LocationId).Distinct().Count());
         Assert.All(game.Rounds, r => Assert.Equal(map.Code, r.MapCode));
+    }
+
+    [Fact]
+    public async Task NewGame_TwoMaps_OnlyUsesThoseMapsAndNoLocationTwice()
+    {
+        var maps = (await _client.GetFromJsonAsync<List<MapDto>>("/api/maps", Cancellation))!.Take(2).ToList();
+        var codes = maps.Select(m => m.Code).ToList();
+        var rounds = maps.Sum(m => m.LocationCount);
+
+        var game = await _client.GetFromJsonAsync<GameDto>($"/api/games/new?maps={string.Join(',', codes)}&rounds={rounds}", Cancellation);
+
+        Assert.Equal(codes, game!.MapCodes);
+        Assert.Equal(rounds, game.Rounds.Select(r => r.LocationId).Distinct().Count());
+        Assert.Equal(codes.Order(), game.Rounds.Select(r => r.MapCode).Distinct().Order());
     }
 
     [Fact]
@@ -64,11 +78,14 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
     }
 
     [Fact]
-    public async Task NewGame_UnknownMap_Returns404()
+    public async Task NewGame_UnknownMap_Returns404NamingIt()
     {
-        var response = await _client.GetAsync("/api/games/new?map=de_nowhere", Cancellation);
+        var map = await AnyMapAsync();
+
+        var response = await _client.GetAsync($"/api/games/new?maps={map.Code},de_nowhere", Cancellation);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("de_nowhere", await response.Content.ReadAsStringAsync(Cancellation));
     }
 
     [Fact]

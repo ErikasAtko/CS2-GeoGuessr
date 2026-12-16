@@ -42,7 +42,7 @@ public class GamesServiceTests
         var service = new GamesService(locations, new GameScorer(_calculator), _calculator, _metrics);
         using var request = new CancellationTokenSource();
 
-        await service.CreateNewGameAsync("de_dust2", 5, request.Token);
+        await service.CreateNewGameAsync(["de_dust2"], 5, request.Token);
 
         await locations.Received(1).GetRandomAsync("de_dust2", 5, request.Token);
     }
@@ -53,7 +53,7 @@ public class GamesServiceTests
         _locations.Add(_dust2, 0.1, 0.1);
         _locations.Add(_dust2, 0.9, 0.9);
 
-        await _service.CreateNewGameAsync("de_dust2", 2, Cancellation);
+        await _service.CreateNewGameAsync(["de_dust2"], 2, Cancellation);
 
         _metrics.Received(1).GameStarted(GameMode.Singleplayer);
     }
@@ -62,7 +62,7 @@ public class GamesServiceTests
     [Fact]
     public async Task CreateNewGame_NoLocations_CountsNoGame()
     {
-        await _service.CreateNewGameAsync("de_dust2", 5, Cancellation);
+        await _service.CreateNewGameAsync([], 5, Cancellation);
 
         _metrics.DidNotReceive().GameStarted(Arg.Any<GameMode>());
     }
@@ -74,19 +74,9 @@ public class GamesServiceTests
     {
         _locations.Add(_dust2, 0.5, 0.5);
 
-        var result = await _service.CreateNewGameAsync("de_dust2", rounds, Cancellation);
+        var result = await _service.CreateNewGameAsync(["de_dust2"], rounds, Cancellation);
 
         Assert.Equal(NewGameError.TooFewRounds, result.Error);
-    }
-
-    [Fact]
-    public async Task CreateNewGame_MapWithoutLocations_ReturnsNoLocationsFound()
-    {
-        _locations.Add(_dust2, 0.5, 0.5);
-
-        var result = await _service.CreateNewGameAsync("de_mirage", 5, Cancellation);
-
-        Assert.Equal(NewGameError.NoLocationsFound, result.Error);
     }
 
     [Fact]
@@ -96,11 +86,77 @@ public class GamesServiceTests
         _locations.Add(_mirage, 0.2, 0.2);
         _locations.Add(_dust2, 0.3, 0.3);
 
-        var result = await _service.CreateNewGameAsync("de_dust2", 5, Cancellation);
+        var result = await _service.CreateNewGameAsync(["de_dust2"], 5, Cancellation);
 
         Assert.Null(result.Error);
-        Assert.All(result.Game!.Rounds, r => Assert.Equal("de_dust2", r.MapCode));
+        Assert.Equal(["de_dust2"], result.Game!.MapCodes);
+        Assert.All(result.Game.Rounds, r => Assert.Equal("de_dust2", r.MapCode));
         Assert.Equal(2, result.Game.Rounds.Count);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_ForTwoMaps_UsesBothAndNoLocationTwice()
+    {
+        var inferno = new Map { Id = 3, Code = "de_inferno", DisplayName = "Inferno", MinimapUrl = "/maps/inferno.png", SizeUnits = 5000 };
+        _locations.Add(_dust2, 0.1, 0.1);
+        _locations.Add(_mirage, 0.2, 0.2);
+        _locations.Add(inferno, 0.3, 0.3);
+        _locations.Add(_dust2, 0.4, 0.4);
+        _locations.Add(_mirage, 0.5, 0.5);
+
+        var result = await _service.CreateNewGameAsync(["de_dust2", "de_mirage"], 4, Cancellation);
+
+        var rounds = result.Game!.Rounds;
+        Assert.Equal(4, rounds.Count);
+        Assert.Equal(4, rounds.Select(r => r.LocationId).Distinct().Count());
+        Assert.Equal(["de_dust2", "de_mirage"], rounds.Select(r => r.MapCode).Distinct().Order());
+        Assert.Equal(["de_dust2", "de_mirage"], result.Game.MapCodes);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_SameMapTwice_CountsAsOnePick()
+    {
+        _locations.Add(_dust2, 0.1, 0.1);
+
+        var result = await _service.CreateNewGameAsync(["de_dust2", "de_dust2"], 5, Cancellation);
+
+        Assert.Equal(["de_dust2"], result.Game!.MapCodes);
+        Assert.Single(result.Game.Rounds);
+    }
+
+    [Fact]
+    public async Task CreateNewGame_NoMapsPicked_UsesEveryMap()
+    {
+        _locations.Add(_dust2, 0.1, 0.1);
+        _locations.Add(_mirage, 0.2, 0.2);
+
+        var result = await _service.CreateNewGameAsync([], 5, Cancellation);
+
+        Assert.Empty(result.Game!.MapCodes);
+        Assert.Equal(["de_dust2", "de_mirage"], result.Game.Rounds.Select(r => r.MapCode));
+    }
+
+    [Fact]
+    public async Task CreateNewGame_UnknownMap_ReturnsUnplayableMapsNamingIt()
+    {
+        _locations.Add(_dust2, 0.5, 0.5);
+
+        var result = await _service.CreateNewGameAsync(["de_dust2", "de_nowhere"], 5, Cancellation);
+
+        Assert.Equal(NewGameError.UnplayableMaps, result.Error);
+        Assert.Equal(["de_nowhere"], result.UnplayableMaps);
+        _metrics.DidNotReceive().GameStarted(Arg.Any<GameMode>());
+    }
+
+    [Fact]
+    public async Task CreateNewGame_MapWithoutLocations_ReturnsUnplayableMaps()
+    {
+        _locations.Add(_dust2, 0.5, 0.5);
+
+        var result = await _service.CreateNewGameAsync(["de_mirage"], 5, Cancellation);
+
+        Assert.Equal(NewGameError.UnplayableMaps, result.Error);
+        Assert.Equal(["de_mirage"], result.UnplayableMaps);
     }
 
     [Fact]

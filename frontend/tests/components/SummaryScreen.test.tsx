@@ -1,15 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import SummaryScreen from '../../src/components/SummaryScreen'
-import type { MapChoice } from '../../src/mapChoice'
+import { catalogMapOf } from '../../src/mapCatalog'
 import type { GameSummaryDto } from '../../src/types'
 import { mirage, summaryOf, summaryRound } from '../helpers'
 
 const names: Record<string, string> = { de_dust2: 'Dust II', de_mirage: 'Mirage' }
 const mapNameOf = (code: string) => names[code] ?? code
 
-function renderSummary(summary: GameSummaryDto, mapChoice: MapChoice = { kind: 'map', code: 'de_dust2' }) {
-  const props = { summary, mapChoice, mapNameOf, onPlayAgain: vi.fn(), onChangeMap: vi.fn() }
+function renderSummary(summary: GameSummaryDto, mapCodes = ['de_dust2']) {
+  const props = { summary, mapCodes, mapNameOf, onPlayAgain: vi.fn(), onChangeMap: vi.fn() }
   render(<SummaryScreen {...props} />)
   return props
 }
@@ -39,10 +39,17 @@ describe('SummaryScreen', () => {
     expect(screen.getByText('Game over · Dust II · 3 rounds')).toBeTruthy()
   })
 
-  it('calls an "Any map" game by that name', () => {
-    renderSummary(summaryOf(rounds), { kind: 'any' })
+  it('names every picked map of a game on several maps', () => {
+    renderSummary(summaryOf(rounds), ['de_dust2', 'de_mirage'])
 
-    expect(screen.getByText('Game over · Any map · 3 rounds')).toBeTruthy()
+    expect(screen.getByText('Game over · Dust II · Mirage · 3 rounds')).toBeTruthy()
+  })
+
+  it("shows a single map's key art behind the summary when it has no background of its own", () => {
+    renderSummary(summaryOf(rounds), ['de_nuke'])
+
+    const sources = screen.getAllByRole('presentation').map((image) => image.getAttribute('src'))
+    expect(sources).toContain(catalogMapOf('de_nuke')!.keyArt)
   })
 
   it('lists every round as a card', () => {
@@ -64,13 +71,13 @@ describe('SummaryScreen', () => {
     expect(screen.getByText('All rounds')).toBeTruthy()
   })
 
-  it('switches the radar to the hovered round\'s map in an "Any map" game', () => {
+  it("switches the radar to the hovered round's map in a game on several maps", () => {
     const mixed = [
       summaryRound(1),
       summaryRound(2, { mapCode: mirage.code, minimapUrl: mirage.minimapUrl }),
       summaryRound(3),
     ]
-    renderSummary(summaryOf(mixed), { kind: 'any' })
+    renderSummary(summaryOf(mixed), ['de_dust2', 'de_mirage'])
 
     expect(screen.getByRole('heading', { level: 2, name: 'Dust II' })).toBeTruthy()
     expect(screen.getByText('Rounds 1, 3')).toBeTruthy()

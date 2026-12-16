@@ -3,23 +3,23 @@ import { assetUrl, getSummary, startGame, submitGuess } from '../../src/api'
 import { bodyOf, fakeBackend, gameOn, guessResult, dust2, json } from '../helpers'
 
 describe('singleplayer API client', () => {
-  it('asks for a new game on the chosen map', async () => {
+  it('asks for a new game on the picked maps', async () => {
     const fetchMock = fakeBackend({ 'GET /api/games/new': gameOn(dust2, 5) })
 
-    await startGame('de_dust2')
+    await startGame(['de_dust2', 'de_mirage'])
 
     const url = new URL(String(fetchMock.mock.calls[0][0]))
-    expect(url.searchParams.get('map')).toBe('de_dust2')
+    expect(url.searchParams.get('maps')).toBe('de_dust2,de_mirage')
     expect(url.searchParams.get('rounds')).toBe('5')
   })
 
-  it('leaves the map out for an "Any map" game', async () => {
+  it('leaves the maps out when none are given', async () => {
     const fetchMock = fakeBackend({ 'GET /api/games/new': gameOn(dust2, 5) })
 
-    await startGame(undefined, 3)
+    await startGame([], 3)
 
     const url = new URL(String(fetchMock.mock.calls[0][0]))
-    expect(url.searchParams.has('map')).toBe(false)
+    expect(url.searchParams.has('maps')).toBe(false)
     expect(url.searchParams.get('rounds')).toBe('3')
   })
 

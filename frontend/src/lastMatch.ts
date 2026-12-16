@@ -1,11 +1,11 @@
-import type { MapChoice } from './mapChoice'
+import { isMapCodeList } from './mapPicks'
 import type { GameSummaryDto } from './types'
 
 const STORAGE_KEY = 'cs2geo.lastMatch'
 
 export interface FinishedMatch {
   summary: GameSummaryDto
-  mapChoice: MapChoice
+  mapCodes: string[]
 }
 
 export function saveLastMatch(match: FinishedMatch) {
@@ -30,11 +30,10 @@ export function loadLastMatch(): FinishedMatch | null {
 
 function isFinishedMatch(saved: Partial<FinishedMatch> | null): saved is FinishedMatch {
   const rounds = saved?.summary?.rounds
-  const kind = saved?.mapChoice?.kind
   return (
     Array.isArray(rounds) &&
     rounds.length > 0 &&
     rounds.every((round) => typeof round.mapCode === 'string' && round.mapCode !== '') &&
-    (kind === 'map' || kind === 'any')
+    isMapCodeList(saved?.mapCodes)
   )
 }

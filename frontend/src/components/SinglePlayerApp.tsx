@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useGame } from '../hooks/useGame'
 import type { FinishedMatch } from '../lastMatch'
-import type { MapChoice } from '../mapChoice'
 import AppHeader from './AppHeader'
 import ErrorBanner from './ErrorBanner'
 import GameScreen from './GameScreen'
@@ -27,8 +26,6 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
     setLastMatch(null)
     game.backToStart()
   }
-
-  const playAgain = (choice: MapChoice) => game.start(choice.kind === 'map' ? choice.code : undefined)
 
   return (
     <>
@@ -66,9 +63,9 @@ export default function SinglePlayerApp({ initialMatch, onBackToModes }: Props) 
       {shownMatch && (
         <SummaryScreen
           summary={shownMatch.summary}
-          mapChoice={shownMatch.mapChoice}
+          mapCodes={shownMatch.mapCodes}
           mapNameOf={game.mapNameOf}
-          onPlayAgain={() => playAgain(shownMatch.mapChoice)}
+          onPlayAgain={() => game.start(shownMatch.mapCodes)}
           onChangeMap={changeMap}
         />
       )}

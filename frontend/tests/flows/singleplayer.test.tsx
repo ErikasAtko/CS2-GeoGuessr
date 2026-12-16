@@ -33,9 +33,12 @@ describe('singleplayer, from the home screen to the summary', () => {
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Start game' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mirage' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start game' }))
 
     expect(await screen.findByText('1 / 2')).toBeTruthy()
+    const newGame = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/games/new'))!
+    expect(new URL(String(newGame[0])).searchParams.get('maps')).toBe('de_dust2')
     await guessAt(20, 40)
     expect(await screen.findByRole('heading', { name: '4,000' })).toBeTruthy()
 
@@ -53,7 +56,7 @@ describe('singleplayer, from the home screen to the summary', () => {
         { locationId: 101, x: 0.7, y: 0.1 },
       ],
     })
-    expect(loadLastMatch()).toEqual({ summary, mapChoice: { kind: 'map', code: 'de_dust2' } })
+    expect(loadLastMatch()).toEqual({ summary, mapCodes: ['de_dust2'] })
   })
 
   it('shows the running total in the header while playing', async () => {
@@ -71,7 +74,7 @@ describe('singleplayer, from the home screen to the summary', () => {
 
   it('opens the last match from the home screen and plays the same map again', async () => {
     const fetchMock = backend()
-    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary, mapChoice: { kind: 'map', code: 'de_mirage' } }))
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary, mapCodes: ['de_mirage'] }))
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Last match' }))
@@ -81,7 +84,7 @@ describe('singleplayer, from the home screen to the summary', () => {
 
     expect(await screen.findByText('1 / 2')).toBeTruthy()
     const newGame = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/games/new'))!
-    expect(new URL(String(newGame[0])).searchParams.get('map')).toBe('de_mirage')
+    expect(new URL(String(newGame[0])).searchParams.get('maps')).toBe('de_mirage')
   })
 
   it('does not offer a last match saved in an older format', () => {
@@ -92,17 +95,18 @@ describe('singleplayer, from the home screen to the summary', () => {
     expect(screen.getByRole('button', { name: 'Last match' })).toHaveProperty('disabled', true)
   })
 
-  it('plays an "Any map" game again without a map', async () => {
+  it('plays a game on several maps again on the same maps', async () => {
     const fetchMock = backend()
-    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary, mapChoice: { kind: 'any' } }))
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary, mapCodes: ['de_dust2', 'de_mirage'] }))
     render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Last match' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Play again' }))
+    expect(await screen.findByText('Game over · Dust II · Mirage · 2 rounds')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
 
     await screen.findByText('1 / 2')
     const newGame = fetchMock.mock.calls.find(([url]) => String(url).includes('/api/games/new'))!
-    expect(new URL(String(newGame[0])).searchParams.has('map')).toBe(false)
+    expect(new URL(String(newGame[0])).searchParams.get('maps')).toBe('de_dust2,de_mirage')
   })
 
   it('goes back to the modes from the map choice and from the middle of a game', async () => {
@@ -182,6 +186,6 @@ describe('singleplayer when the backend fails', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('could not load the maps')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Dust II · 5 rounds')).toBeTruthy()
+    expect(await screen.findByText('All 5 rounds on Dust II')).toBeTruthy()
   })
 })
