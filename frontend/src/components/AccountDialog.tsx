@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api'
 import Button from './Button'
+import Modal from './Modal'
 import TextField from './TextField'
 
 interface Props {
@@ -17,7 +18,6 @@ function failureMessage(error: unknown) {
 }
 
 export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const [registering, setRegistering] = useState(false)
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
@@ -25,10 +25,6 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
   const [repeatedPassword, setRepeatedPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
 
   const complete = email.trim() && password && (!registering || (username.trim() && repeatedPassword))
 
@@ -58,16 +54,7 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="account-dialog"
-      aria-labelledby="account-dialog-title"
-      onClose={onClose}
-      // Not onClick: selecting text in a field and letting go outside the dialog counts as a click on it.
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
+    <Modal className="account-dialog" labelledBy="account-dialog-title" onClose={onClose}>
       {/* The backend checks the values, so the browser's own validation popups stay off. */}
       <form className="account-dialog-content" noValidate onSubmit={submit}>
         <h2 id="account-dialog-title">{registering ? 'Create account' : 'Log in'}</h2>
@@ -125,6 +112,6 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
           </button>
         </p>
       </form>
-    </dialog>
+    </Modal>
   )
 }

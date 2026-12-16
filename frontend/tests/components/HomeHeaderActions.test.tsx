@@ -54,11 +54,11 @@ describe('HomeHeaderActions', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('closes "How to play" when the player clicks outside it', () => {
+  it('closes "How to play" when the player presses outside it', () => {
     render(<HomeHeaderActions {...guest} hasLastMatch={false} nickname={null} onOpenLastMatch={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'How to play' }))
-    fireEvent.click(screen.getByRole('dialog'))
+    fireEvent.mouseDown(screen.getByRole('dialog'))
 
     expect(screen.queryByRole('dialog')).toBeNull()
   })

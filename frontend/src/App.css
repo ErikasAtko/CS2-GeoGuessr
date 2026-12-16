@@ -322,6 +322,57 @@ button:disabled {
   color: var(--text-muted);
 }
 
+.lobby-change-maps {
+  margin-left: auto;
+  align-self: center;
+}
+
+.lobby-maps-dialog {
+  width: min(clamp(720px, 64vw, 1240px), calc(100vw - 32px));
+}
+
+.lobby-maps-dialog .modal-content {
+  padding: clamp(20px, 1.7vw, 32px);
+}
+
+.lobby-maps-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(14px, 1.2vw, 22px);
+}
+
+.lobby-maps-dialog-header h2 {
+  font-size: clamp(26px, 1.8vw, 34px);
+}
+
+.lobby-maps-dialog-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.lobby-maps-dialog-close:hover {
+  color: var(--text);
+  border-color: var(--accent-border);
+}
+
+.lobby-maps-dialog-actions {
+  display: flex;
+  gap: 12px;
+}
+
 .lobby-map-strip {
   position: relative;
   display: flex;
@@ -954,10 +1005,10 @@ button:disabled {
   letter-spacing: 0.04em;
 }
 
-.how-to-play,
-.account-dialog {
-  width: min(520px, calc(100vw - 32px));
+.modal {
+  max-height: calc(100svh - 32px);
   padding: 0;
+  overflow: hidden;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--panel-border);
@@ -965,9 +1016,20 @@ button:disabled {
   box-shadow: var(--shadow);
 }
 
-.how-to-play::backdrop,
-.account-dialog::backdrop {
+.modal::backdrop {
   background: var(--backdrop);
+}
+
+.modal-content {
+  box-sizing: border-box;
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  padding: 32px;
+  text-align: left;
+}
+
+.how-to-play {
+  width: min(520px, calc(100vw - 32px));
 }
 
 .how-to-play-content,
@@ -975,7 +1037,6 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  padding: 32px;
   text-align: left;
 }
 
@@ -1023,7 +1084,7 @@ button:disabled {
 }
 
 .account-dialog {
-  max-width: 440px;
+  width: min(440px, calc(100vw - 32px));
 }
 
 .account-dialog-actions {

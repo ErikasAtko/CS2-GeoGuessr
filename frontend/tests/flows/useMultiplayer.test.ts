@@ -32,7 +32,7 @@ const lobby: LobbyDto = {
   id: 7,
   joinCode: 'K7Q2XM',
   status: 'Waiting',
-  mapCode: null,
+  mapCodes: [],
   roundCount: 2,
   maxPlayers: 8,
   members: [{ playerId: 1, nickname: 'ace', isReady: true, isHost: true }],
@@ -199,6 +199,17 @@ describe('useMultiplayer: the lobby', () => {
     expect(result.current.settingReady).toBe(false)
     const ready = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/ready'))!
     expect(JSON.parse(String(ready[1]?.body))).toEqual({ ready: true })
+  })
+
+  it("saves the host's map picks and shows the lobby the server sends back", async () => {
+    const changed: LobbyDto = { ...lobby, mapCodes: ['de_dust2', 'de_mirage'] }
+    const { result, fetchMock } = await inLobby({ 'PUT /api/lobbies/K7Q2XM/maps': changed })
+
+    act(() => result.current.changeMapsAction(['de_dust2', 'de_mirage']))
+
+    await waitFor(() => expect(result.current.lobby).toEqual(changed))
+    const save = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/maps'))!
+    expect(JSON.parse(String(save[1]?.body))).toEqual({ mapCodes: ['de_dust2', 'de_mirage'] })
   })
 
   it('leaves with a message when an update no longer lists the player', async () => {

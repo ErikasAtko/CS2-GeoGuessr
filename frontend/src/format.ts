@@ -15,3 +15,9 @@ export function normalizeJoinCode(input: string) {
 export function formatJoinCode(code: string) {
   return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code
 }
+
+export function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/)
+  const initials = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
+  return initials.toUpperCase()
+}

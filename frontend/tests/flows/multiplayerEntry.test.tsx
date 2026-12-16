@@ -17,7 +17,7 @@ const lobby = {
   id: 7,
   joinCode: 'K7Q2XM',
   status: 'Waiting',
-  mapCode: null,
+  mapCodes: [],
   roundCount: 5,
   maxPlayers: 8,
   members: [

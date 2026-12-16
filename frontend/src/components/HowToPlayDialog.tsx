@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
 import { ROUNDS_PER_GAME } from '../api'
 import Button from './Button'
+import Modal from './Modal'
 
 interface Props {
   onClose: () => void
@@ -18,22 +18,8 @@ const STEPS = [
 ]
 
 export default function HowToPlayDialog({ onClose }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="how-to-play"
-      aria-labelledby="how-to-play-title"
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
+    <Modal className="how-to-play" labelledBy="how-to-play-title" onClose={onClose}>
       <div className="how-to-play-content">
         <h2 id="how-to-play-title">How to play</h2>
         <ol className="how-to-play-steps">
@@ -51,6 +37,6 @@ export default function HowToPlayDialog({ onClose }: Props) {
           Got it
         </Button>
       </div>
-    </dialog>
+    </Modal>
   )
 }
