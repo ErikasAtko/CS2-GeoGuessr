@@ -56,6 +56,7 @@ builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<ILobbyRepository, LobbyRepository>();
 builder.Services.AddScoped<IMatchRepository, MatchRepository>();
 builder.Services.AddScoped<IPlayerStatsRepository, PlayerStatsRepository>();
+builder.Services.AddScoped<ILiveGamesRepository, LiveGamesRepository>();
 
 builder.Services.AddScoped<IMapsService, MapsService>();
 builder.Services.AddScoped<IGamesService, GamesService>();
@@ -71,12 +72,18 @@ builder.Services.AddScoped<IPlayerStatsService, PlayerStatsService>();
 builder.Services.AddSessionAuthentication(builder.Configuration);
 builder.Services.AddScoped<ILobbyService, LobbyService>();
 builder.Services.AddScoped<IMatchService, MatchService>();
+builder.Services.AddScoped<IMatchRoundService, MatchRoundService>();
 
 // Per-lobby and per-name locking and live-connection tracking all have to outlive a single request's
 // scoped services, so they're singletons.
-builder.Services.AddSingleton<LobbyGate>();
-builder.Services.AddSingleton<PlayerNameGate>();
-builder.Services.AddSingleton<ConnectionRegistry>();
+builder.Services.AddSingleton<ILobbyGate, LobbyGate>();
+builder.Services.AddSingleton<IPlayerNameGate, PlayerNameGate>();
+builder.Services.AddSingleton<IConnectionRegistry, ConnectionRegistry>();
+builder.Services.AddSingleton<ILobbyPresence>(services => services.GetRequiredService<IConnectionRegistry>());
+
+// How the services reach connected players. Stateless, so one instance per interface is fine.
+builder.Services.AddSingleton<ILobbyNotifier, SignalRNotifier>();
+builder.Services.AddSingleton<IMatchNotifier, SignalRNotifier>();
 
 builder.Services.Configure<LobbyOptions>(builder.Configuration.GetSection(LobbyOptions.SectionName));
 builder.Services.AddSingleton<LobbyDepartures>();

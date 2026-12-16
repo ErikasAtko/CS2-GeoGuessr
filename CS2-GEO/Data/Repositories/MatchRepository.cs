@@ -6,7 +6,8 @@ namespace CS2_GEO.Data.Repositories;
 public class MatchRepository(
     GameDbContext db,
     QueryRepository<Match> matches,
-    QueryRepository<PlayerGuess> guesses) : IMatchRepository
+    QueryRepository<PlayerGuess> guesses,
+    TimeProvider time) : IMatchRepository
 {
     public Task<Match?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
         matches.FindAsync(m => m.Id == id, IncludeEverything, cancellationToken);
@@ -23,7 +24,7 @@ public class MatchRepository(
         {
             LobbyId = lobby.Id,
             Status = MatchStatus.InProgress,
-            StartedAt = DateTime.UtcNow,
+            StartedAt = time.GetUtcNow().UtcDateTime,
         };
 
         for (var i = 0; i < roundLocations.Count; i++)

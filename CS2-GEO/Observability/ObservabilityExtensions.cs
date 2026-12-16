@@ -16,6 +16,7 @@ public static class ObservabilityExtensions
         services.AddSingleton<IGameActivityMetrics, GameActivityMetrics>();
         services.AddSingleton<ReadinessMonitor>();
         services.AddSingleton<IHealthCheckPublisher>(provider => provider.GetRequiredService<ReadinessMonitor>());
+        services.AddSingleton<IReadiness>(provider => provider.GetRequiredService<ReadinessMonitor>());
 
         // The timeout: an unreachable server (Tailscale off) doesn't refuse the connection, it just never answers.
         services.AddHealthChecks()

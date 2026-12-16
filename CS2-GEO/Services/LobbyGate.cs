@@ -9,14 +9,10 @@ namespace CS2_GEO.Services;
 /// slipping in after the match snapshot, a round completing twice). Registered as a singleton on
 /// purpose: the lock has to outlive any one request's scoped services to actually guard anything.
 /// </summary>
-public class LobbyGate
+public class LobbyGate : ILobbyGate
 {
     private readonly ConcurrentDictionary<int, SemaphoreSlim> _locks = new();
 
-    /// <summary>
-    /// Waits for the lobby's lock; dispose the result to release it. A cancelled wait throws
-    /// <see cref="OperationCanceledException"/> without taking the lock, so there is nothing to release.
-    /// </summary>
     public async Task<IDisposable> AcquireAsync(int lobbyId, CancellationToken cancellationToken)
     {
         var semaphore = _locks.GetOrAdd(lobbyId, _ => new SemaphoreSlim(1, 1));
@@ -24,10 +20,7 @@ public class LobbyGate
         return new SemaphoreReleaser(semaphore);
     }
 
-    /// <summary>
-    /// Drops a finished lobby's lock so the dictionary doesn't grow for the life of the process.
-    /// Safe to call while holding it: anyone already waiting keeps their reference and then sees
-    /// the lobby's finished status.
-    /// </summary>
+    // So the dictionary doesn't grow for the life of the process. Anyone already waiting keeps their
+    // reference to the semaphore.
     public void Forget(int lobbyId) => _locks.TryRemove(lobbyId, out _);
 }

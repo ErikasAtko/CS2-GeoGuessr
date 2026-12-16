@@ -9,7 +9,7 @@ namespace CS2_GEO.Observability;
 /// result here. Checking during the scrape instead would make the scrape wait for a dead database, time out,
 /// and lose every other metric exactly when they are needed.
 /// </summary>
-public class ReadinessMonitor : IHealthCheckPublisher
+public class ReadinessMonitor : IHealthCheckPublisher, IReadiness
 {
     public const string ReadyName = "cs2geo.ready";
 
@@ -27,7 +27,6 @@ public class ReadinessMonitor : IHealthCheckPublisher
             description: "1 while the readiness check passes (the database answers), otherwise 0.");
     }
 
-    /// <summary>Whether the latest check failed. <c>false</c> before the first one: nothing is known to be wrong yet.</summary>
     public bool IsKnownUnready => _latest is { } report && !IsReady(report);
 
     public Task PublishAsync(HealthReport report, CancellationToken cancellationToken)

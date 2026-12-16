@@ -12,7 +12,7 @@ public class AccountService(
     ISessionService sessions,
     ICredentialsPolicy credentials,
     IPasswordHasher<Account> passwordHasher,
-    PlayerNameGate names,
+    IPlayerNameGate names,
     TimeProvider time) : IAccountService
 {
     public async Task<RegisterResult> RegisterAsync(string email, string username, string password, CancellationToken cancellationToken)

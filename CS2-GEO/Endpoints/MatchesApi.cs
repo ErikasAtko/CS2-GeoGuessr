@@ -28,9 +28,9 @@ public static class MatchesApi
 
         // POST /api/matches/{matchId}/guess - scores the caller's guess for whichever round is still open; once everyone in
         // the match has guessed, the result (and the next round, or final standings) goes out over the hub, not in this response
-        group.MapPost("/{matchId:int}/guess", async (int matchId, SubmitGuessRequestDto request, ClaimsPrincipal user, IMatchService matchService, CancellationToken cancellationToken) =>
+        group.MapPost("/{matchId:int}/guess", async (int matchId, SubmitGuessRequestDto request, ClaimsPrincipal user, IMatchRoundService matchRounds, CancellationToken cancellationToken) =>
         {
-            var result = await matchService.SubmitGuessAsync(matchId, user.GetPlayerId(), request.RoundNumber, request.X, request.Y, cancellationToken);
+            var result = await matchRounds.SubmitGuessAsync(matchId, user.GetPlayerId(), request.RoundNumber, request.X, request.Y, cancellationToken);
             return result.Error switch
             {
                 SubmitGuessError.MatchNotFound => Results.NotFound("Match not found"),

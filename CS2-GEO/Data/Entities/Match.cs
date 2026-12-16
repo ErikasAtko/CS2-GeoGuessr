@@ -17,6 +17,9 @@ public class Match
 
     public List<MatchRound> Rounds { get; set; } = new();
     public List<MatchParticipant> Participants { get; set; } = new();
+
+    /// <summary>The first round whose results haven't gone out yet, or <c>null</c> once every round has.</summary>
+    public MatchRound? CurrentRound() => Rounds.OrderBy(r => r.RoundNumber).FirstOrDefault(r => r.CompletedAt is null);
 }
 
 /// <summary>One location in a match's fixed round order, the same for every participant.</summary>

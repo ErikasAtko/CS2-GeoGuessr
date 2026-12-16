@@ -241,7 +241,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var host = await PlayerAsync("Host");
         var quitter = await PlayerAsync("Quitter");
         var lobby = await host.CreateLobbyAsync(rounds: 1);
-        var gate = factory.Services.GetRequiredService<LobbyGate>();
+        var gate = factory.Services.GetRequiredService<ILobbyGate>();
         var busy = await gate.AcquireAsync(lobby.Id, Cancellation); // another request is busy with this lobby
         using var closeTab = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
         try
