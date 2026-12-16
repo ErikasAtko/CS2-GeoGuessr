@@ -10,33 +10,16 @@ import {
   submitMatchGuess,
 } from './api'
 import { createConnection, joinLobbyGroup } from './connection'
+import { loadGuest, saveGuest } from './guestStorage'
+import { useAutoAdvance } from './useAutoAdvance'
 import type { GuestSessionDto, LobbyDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
 import type { AuthSessionDto, GuessPoint } from '../types'
 
 export type MultiplayerScreen = 'nickname' | 'lobby' | 'playing' | 'roundResult' | 'finished'
 
-const STORAGE_KEY = 'cs2geo.guest'
-const AUTO_ADVANCE_SECONDS = 5
-
 const DISCONNECTED_MESSAGE = 'You were disconnected, so you are no longer in the lobby.'
 // The server only says that the player is out, not why: two tabs logged in to one account are one player.
 const REMOVED_MESSAGE = 'You are no longer in the lobby. You may have left it in another tab.'
-
-// sessionStorage (not localStorage) is deliberate: it's per-tab, so two tabs in the same
-// browser naturally become two different guest players instead of sharing one identity.
-function loadStoredGuest(): GuestSessionDto | null {
-  const raw = sessionStorage.getItem(STORAGE_KEY)
-  return raw ? (JSON.parse(raw) as GuestSessionDto) : null
-}
-
-// For the home screen's header: the nickname this tab plays multiplayer under, if it has one yet.
-export function getStoredNickname(): string | null {
-  return loadStoredGuest()?.nickname ?? null
-}
-
-export function forgetGuest() {
-  sessionStorage.removeItem(STORAGE_KEY)
-}
 
 interface CurrentMatch {
   matchId: number
@@ -46,7 +29,7 @@ interface CurrentMatch {
 }
 
 export function useMultiplayer(account: AuthSessionDto | null = null) {
-  const [guest, setGuest] = useState<GuestSessionDto | null>(loadStoredGuest)
+  const [guest, setGuest] = useState<GuestSessionDto | null>(loadGuest)
   // The guest first: a tab that is playing as one stays that player after a reload, even if someone has
   // logged in from another tab since. Opening multiplayer while logged in drops the guest (see App).
   const identity =
@@ -59,7 +42,6 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
   const [standings, setStandings] = useState<PlayerStandingDto[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [startingMatch, setStartingMatch] = useState(false)
-  const [autoAdvanceSeconds, setAutoAdvanceSeconds] = useState<number | null>(null)
   const [reconnects, setReconnects] = useState(0)
 
   const connectionRef = useRef<HubConnection | null>(null)
@@ -164,7 +146,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
   const identify = (nickname: string) => {
     createGuestSession(nickname)
       .then((session) => {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+        saveGuest(session)
         setGuest(session)
       })
       .catch((e) => setError(String(e)))
@@ -218,29 +200,14 @@ export function useMultiplayer(account: AuthSessionDto | null = null) {
     })
   }
 
-  useEffect(() => {
-    if (screen !== 'roundResult' || !roundResult?.nextRound) return
-    const nextRound = roundResult.nextRound
-    let remaining = AUTO_ADVANCE_SECONDS
-    setAutoAdvanceSeconds(remaining)
-    const interval = setInterval(() => {
-      remaining -= 1
-      if (remaining > 0) {
-        setAutoAdvanceSeconds(remaining)
-        return
-      }
-      clearInterval(interval)
-      setMatch((m) => (m ? { ...m, round: nextRound } : m))
-      setSubmitted(false)
-      setRoundResult(null)
-      setError(null)
-      setScreen('playing')
-    }, 1000)
-    return () => {
-      clearInterval(interval)
-      setAutoAdvanceSeconds(null)
-    }
-  }, [screen, roundResult])
+  const upcomingRound = screen === 'roundResult' ? (roundResult?.nextRound ?? null) : null
+  const autoAdvanceSeconds = useAutoAdvance(upcomingRound, (nextRound) => {
+    setMatch((m) => (m ? { ...m, round: nextRound } : m))
+    setSubmitted(false)
+    setRoundResult(null)
+    setError(null)
+    setScreen('playing')
+  })
 
   const showStandings = () => {
     if (standings) setScreen('finished')

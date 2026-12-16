@@ -5,7 +5,9 @@ import type { AuthSessionDto } from '../types'
 import { useMultiplayer } from './useMultiplayer'
 import LobbyScreen from './LobbyScreen'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
+import MultiplayerRoundResult from './MultiplayerRoundResult'
 import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
+import NicknameScreen from './NicknameScreen'
 
 interface Props {
   account: AuthSessionDto | null
@@ -39,33 +41,37 @@ export default function MultiplayerApp({ account, joinCode, onLogIn, onBackToMod
   return (
     <>
       <AppHeader>{canLeave && <HeaderBackButton onClick={backToModes}>Back to modes</HeaderBackButton>}</AppHeader>
-      {(mp.screen === 'nickname' || mp.screen === 'lobby') && (
+      {mp.screen === 'nickname' && <NicknameScreen error={mp.error} onIdentify={mp.identify} onLogIn={onLogIn} />}
+      {mp.screen === 'lobby' && (
         <LobbyScreen
-          hasIdentity={!!mp.identity}
           lobby={mp.lobby}
           isHost={mp.isHost}
           startingMatch={mp.startingMatch}
           error={mp.error}
-          onIdentify={mp.identify}
-          onLogIn={onLogIn}
           onCreateLobby={mp.createLobbyAction}
           onJoinLobby={mp.joinLobbyAction}
           onStartMatch={mp.startMatchAction}
         />
       )}
-      {(mp.screen === 'playing' || mp.screen === 'roundResult') && mp.match && (
+      {mp.screen === 'playing' && mp.match && (
         <MultiplayerGameScreen
           key={mp.match.round.roundNumber}
           round={mp.match.round}
           totalRounds={mp.match.totalRounds}
           submitted={mp.submitted}
-          roundResult={mp.screen === 'roundResult' ? mp.roundResult : null}
+          error={mp.error}
+          onSubmit={mp.submitGuess}
+        />
+      )}
+      {mp.screen === 'roundResult' && mp.match && mp.roundResult && (
+        <MultiplayerRoundResult
+          minimapUrl={mp.match.round.minimapUrl}
+          result={mp.roundResult}
           playerId={mp.identity?.playerId ?? null}
           members={mp.lobby?.members ?? []}
           error={mp.error}
           standingsReady={!!mp.standings}
           autoAdvanceSeconds={mp.autoAdvanceSeconds}
-          onSubmit={mp.submitGuess}
           onShowStandings={mp.showStandings}
         />
       )}

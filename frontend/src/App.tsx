@@ -7,7 +7,7 @@ import HomeScreen from './components/HomeScreen'
 import SinglePlayerApp from './components/SinglePlayerApp'
 import { useAccount } from './hooks/useAccount'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
-import { forgetGuest, getStoredNickname } from './multiplayer/useMultiplayer'
+import { forgetGuest, getStoredNickname } from './multiplayer/guestStorage'
 import { loadLastMatch } from './lastMatch'
 
 type Mode = 'home' | 'lastMatch' | 'single' | 'multiplayer'
