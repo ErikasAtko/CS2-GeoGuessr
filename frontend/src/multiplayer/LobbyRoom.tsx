@@ -1,40 +1,67 @@
-import PlayerAvatar from '../components/PlayerAvatar'
-import { playerColor } from '../playerColors'
+import Button from '../components/Button'
+import { formatJoinCode } from '../format'
+import { useClipboardCopy } from '../hooks/useClipboardCopy'
+import { liveMapCodes } from '../mapCatalog'
+import type { MapDto } from '../types'
+import LobbyJoinCode from './LobbyJoinCode'
+import LobbyMapStrip from './LobbyMapStrip'
+import PlayerDock from './PlayerDock'
 import type { LobbyDto } from './types'
 
 interface Props {
   lobby: LobbyDto
+  playerId: number | null
+  maps: MapDto[]
   isHost: boolean
   startingMatch: boolean
   error: string | null
   onStartMatch: () => void
 }
 
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
 /** The lobby the player is in, until the host starts the match. */
-export default function LobbyRoom({ lobby, isHost, startingMatch, error, onStartMatch }: Props) {
+export default function LobbyRoom({ lobby, playerId, maps, isHost, startingMatch, error, onStartMatch }: Props) {
+  const { status: copyStatus, copy } = useClipboardCopy()
+  const copyCode = () => copy(formatJoinCode(lobby.joinCode))
+  const host = lobby.members.find((m) => m.isHost)
+  const mapCodes = lobby.mapCode ? [lobby.mapCode] : liveMapCodes(maps)
+
   return (
-    <div className="screen lobby-screen">
-      <h1>Lobby {lobby.joinCode}</h1>
-      <p>Share this code with friends so they can join.</p>
-      <ul className="member-list">
-        {lobby.members.map((m) => (
-          <li key={m.playerId}>
-            <PlayerAvatar name={m.nickname} color={playerColor(m.playerId, lobby.members)} />
-            {m.nickname} {m.isHost && '(host)'}
-          </li>
-        ))}
-      </ul>
-      <p>
-        {lobby.members.length} / {lobby.maxPlayers} players · {lobby.roundCount} rounds
-      </p>
-      {isHost ? (
-        <button onClick={onStartMatch} disabled={startingMatch}>
-          {startingMatch ? 'Starting...' : 'Start match'}
-        </button>
-      ) : (
-        <p>Waiting for the host to start the match...</p>
-      )}
-      {error && <p className="error-text">{error}</p>}
-    </div>
+    <main className="lobby-room">
+      <div className="lobby-title-row">
+        <h1>{host ? `${host.nickname}'s lobby` : 'Lobby'}</h1>
+        <span className="lobby-title-meta">
+          {mapCodes.length > 0 && `${plural(mapCodes.length, 'map')} · `}
+          {plural(lobby.roundCount, 'round')}
+        </span>
+        {!isHost && <span className="lobby-title-note">Host picks the maps</span>}
+      </div>
+
+      <LobbyMapStrip mapCodes={mapCodes}>
+        <LobbyJoinCode code={lobby.joinCode} copyStatus={copyStatus} onCopy={copyCode} />
+      </LobbyMapStrip>
+
+      <PlayerDock
+        members={lobby.members}
+        playerId={playerId}
+        maxPlayers={lobby.maxPlayers}
+        inviteCopied={copyStatus === 'copied'}
+        onInvite={copyCode}
+      />
+
+      <div className="lobby-action">
+        {isHost ? (
+          <Button className="lobby-action-button" onClick={onStartMatch} disabled={startingMatch}>
+            {startingMatch ? 'Starting...' : 'Start game'}
+          </Button>
+        ) : (
+          <p className="lobby-action-line">Waiting for {host?.nickname ?? 'the host'} to start</p>
+        )}
+        {error && <p className="error-text">{error}</p>}
+      </div>
+    </main>
   )
 }

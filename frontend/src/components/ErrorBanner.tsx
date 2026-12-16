@@ -1,4 +1,4 @@
-import type { Failure } from '../hooks/useGame'
+import type { Failure } from '../failure'
 import Button from './Button'
 
 interface Props {
