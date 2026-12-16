@@ -1,10 +1,11 @@
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Game;
+using CS2_GEO.Observability;
 
 namespace CS2_GEO.Services;
 
-public class RoundsService(ILocationRepository locations, IScoreCalculator calculator) : IRoundsService
+public class RoundsService(ILocationRepository locations, IScoreCalculator calculator, IGameActivityMetrics metrics) : IRoundsService
 {
     public async Task<RoundDto?> GetRandomRoundAsync(string? map, CancellationToken cancellationToken)
     {
@@ -19,6 +20,7 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
             return null;
 
         var result = calculator.Calculate(new Point(guess.X, guess.Y), location.ToPoint());
+        metrics.GuessScored(GameMode.Singleplayer, result.Score);
 
         return new GuessResultDto(
             ActualX: result.ActualLocation.X,

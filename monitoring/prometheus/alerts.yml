@@ -1,0 +1,46 @@
+# What is worth interrupting someone for: things players notice, that last, and that someone has to fix.
+# "for" is how long it has to stay true. Until then the alert is pending, after that it fires.
+groups:
+  - name: cs2-geoguessr
+    rules:
+      - alert: ApiDown
+        expr: up{job="cs2geo-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: The API is down
+          description: Prometheus could not read /metrics for a minute. Nobody can play. Check that the API process is running, then its log.
+
+      - alert: DatabaseUnreachable
+        expr: cs2geo_ready{job="cs2geo-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: The API is running but can't reach its database
+          description: The readiness check has failed for a minute, so every page that needs data fails. Check the database server and the connection to it. Restarting the API won't help.
+
+      # At least 10 requests in those 5 minutes: at night, one failed request out of one would be 100%.
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{job="cs2geo-api", http_response_status_code=~"5.."}[5m]))
+            / sum(rate(http_server_request_duration_seconds_count{job="cs2geo-api"}[5m])) > 0.05
+          and sum(increase(http_server_request_duration_seconds_count{job="cs2geo-api"}[5m])) >= 10
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of requests fail with a server error"
+          description: More than 5% of the requests of the last 5 minutes got a 5xx. Look for exceptions in the API's log.
+
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="cs2geo-api"}[5m]))) > 1
+          and sum(increase(http_server_request_duration_seconds_count{job="cs2geo-api"}[5m])) >= 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "1 in 20 requests takes longer than {{ $value | humanizeDuration }}"
+          description: The 95th percentile has been over a second for 5 minutes. Check the database first, nearly every request waits for it.

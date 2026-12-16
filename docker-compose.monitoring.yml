@@ -1,0 +1,46 @@
+# Prometheus and Grafana for the API running on this computer (`dotnet run` in CS2-GEO/).
+# How to start it, what the panels mean and how to make an alert fire: see "Observability" in README.md.
+name: cs2geo-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      # Docker Desktop knows this name already; on Linux this line adds it.
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      # Anyone on this computer can look without logging in, but not change anything: the dashboard is a file.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cs2-geoguessr.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # A throwaway database that can be stopped to show the alert, instead of the team's shared server. It needs
+  # no password because it only accepts connections from this computer.
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_USER: cs2geo
+      POSTGRES_DB: cs2geo
+      POSTGRES_HOST_AUTH_METHOD: trust
+
+volumes:
+  prometheus-data:

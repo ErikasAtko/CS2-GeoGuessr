@@ -1,10 +1,11 @@
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Game;
+using CS2_GEO.Observability;
 
 namespace CS2_GEO.Services;
 
-public class GamesService(ILocationRepository locations, IGameScorer scorer, IScoreCalculator calculator) : IGamesService
+public class GamesService(ILocationRepository locations, IGameScorer scorer, IScoreCalculator calculator, IGameActivityMetrics metrics) : IGamesService
 {
     public async Task<NewGameResult> CreateNewGameAsync(string? map, int rounds, CancellationToken cancellationToken)
     {
@@ -13,9 +14,11 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
 
         var picked = await locations.GetRandomAsync(map, rounds, cancellationToken);
 
-        return picked.Count == 0
-            ? new NewGameResult(null, NewGameError.NoLocationsFound)
-            : new NewGameResult(new GameDto(map, picked.Select(l => l.ToRoundDto()).ToList()), null);
+        if (picked.Count == 0)
+            return new NewGameResult(null, NewGameError.NoLocationsFound);
+
+        metrics.GameStarted(GameMode.Singleplayer);
+        return new NewGameResult(new GameDto(map, picked.Select(l => l.ToRoundDto()).ToList()), null);
     }
 
     public async Task<SummaryResult> BuildSummaryAsync(GameSummaryRequestDto request, CancellationToken cancellationToken)

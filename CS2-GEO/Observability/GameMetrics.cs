@@ -22,34 +22,39 @@ public class GameMetrics
 {
     public const string MeterName = "CS2Geo";
 
-    public GameMetrics(IMeterFactory meterFactory, IServiceScopeFactory scopeFactory, ConnectionRegistry connections)
+    public GameMetrics(IMeterFactory meterFactory, IServiceScopeFactory scopeFactory, ConnectionRegistry connections, ReadinessMonitor readiness)
     {
         var meter = meterFactory.Create(MeterName);
         meter.CreateObservableGauge(
             "cs2geo.lobbies.active",
-            () => Count(scopeFactory, connections, (db, lobbyIds) =>
+            () => Count(scopeFactory, connections, readiness, (db, lobbyIds) =>
                 db.Lobbies.Count(l => lobbyIds.Contains(l.Id) && l.Status != LobbyStatus.Finished)),
             description: "Unfinished lobbies with at least one player connected.");
         meter.CreateObservableGauge(
             "cs2geo.matches.active",
-            () => Count(scopeFactory, connections, (db, lobbyIds) =>
+            () => Count(scopeFactory, connections, readiness, (db, lobbyIds) =>
                 db.Matches.Count(m => lobbyIds.Contains(m.LobbyId) && m.Status == MatchStatus.InProgress)),
             description: "Matches in progress with at least one player connected.");
     }
 
     // The observable-instrument callback is synchronous (it's invoked from the metrics collection
     // pipeline, not from request code), so it uses EF's synchronous Count instead of blocking on
-    // CountAsync. It runs once per scrape, outside any request.
-    private static int Count(
+    // CountAsync. It runs once per scrape, outside any request. While the database is known to be down
+    // there is no value to report, and waiting for it would hold up every other metric in the scrape.
+    private static IEnumerable<Measurement<int>> Count(
         IServiceScopeFactory scopeFactory,
         ConnectionRegistry connections,
+        ReadinessMonitor readiness,
         Func<GameDbContext, List<int>, int> query)
     {
+        if (readiness.IsKnownUnready)
+            return [];
+
         var lobbyIds = connections.ConnectedLobbies().ToList();
         if (lobbyIds.Count == 0)
-            return 0;
+            return [new Measurement<int>(0)];
 
         using var scope = scopeFactory.CreateScope();
-        return query(scope.ServiceProvider.GetRequiredService<GameDbContext>(), lobbyIds);
+        return [new Measurement<int>(query(scope.ServiceProvider.GetRequiredService<GameDbContext>(), lobbyIds))];
     }
 }
