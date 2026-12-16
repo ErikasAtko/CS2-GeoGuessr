@@ -19,4 +19,21 @@ public static class DtoMappings
 
     public static MapDto ToMapDto(this MapWithLocationCount entry) =>
         new(entry.Map.Id, entry.Map.Code, entry.Map.DisplayName, entry.Map.MinimapUrl, entry.LocationCount);
+
+    public static LobbyDto ToLobbyDto(this Lobby lobby) => new(
+        lobby.Id,
+        lobby.JoinCode,
+        lobby.Status.ToString(),
+        lobby.MapCode,
+        lobby.RoundCount,
+        lobby.MaxPlayers,
+        lobby.Members
+            .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, m.IsReady, m.PlayerId == lobby.HostPlayerId))
+            .ToList());
+
+    public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round) =>
+        new(match.Id, match.LobbyId, match.Rounds.Count, round.ToMatchRoundDto());
+
+    public static MatchRoundDto ToMatchRoundDto(this MatchRound round) =>
+        new(round.RoundNumber, round.LocationId, round.Location.ImageUrl, round.Location.Map.MinimapUrl);
 }

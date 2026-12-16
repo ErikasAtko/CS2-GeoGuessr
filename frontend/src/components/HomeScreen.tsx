@@ -12,15 +12,16 @@ interface Props {
   onJoinLobby: (joinCode: string) => void
 }
 
+type ModeId = 'single' | 'multiplayer' | 'daily'
+
 interface GameMode {
-  id: string
+  id: ModeId
   title: string
   description: string
   image: string
   tag: string
   chips: string[]
   action: string
-  available: boolean
 }
 
 const MODES: GameMode[] = [
@@ -32,7 +33,6 @@ const MODES: GameMode[] = [
     tag: 'Solo',
     chips: [`${ROUNDS_PER_GAME} rounds`, 'Pick a map'],
     action: 'Play',
-    available: true,
   },
   {
     id: 'multiplayer',
@@ -42,7 +42,6 @@ const MODES: GameMode[] = [
     tag: 'With friends',
     chips: ['2-8 players', 'Lobby code'],
     action: 'Create a lobby',
-    available: true,
   },
   {
     id: 'daily',
@@ -52,7 +51,6 @@ const MODES: GameMode[] = [
     tag: 'Soon',
     chips: ['5 spots', 'Once a day'],
     action: 'Coming soon',
-    available: false,
   },
 ]
 
@@ -69,9 +67,12 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
     return index === wrap(centre - 1) ? 'left' : 'right'
   }
 
-  const runAction = (mode: GameMode) => {
-    if (mode.id === 'single') onPlaySingle()
-    if (mode.id === 'multiplayer') onCreateLobby()
+  // What each mode's button does; a mode without an action isn't ready yet. A new mode doesn't compile until
+  // it is listed here.
+  const actions: Record<ModeId, (() => void) | null> = {
+    single: onPlaySingle,
+    multiplayer: onCreateLobby,
+    daily: null,
   }
 
   const normalizedCode = joinCode.replace(/[^a-z0-9]/gi, '').toUpperCase()
@@ -92,6 +93,7 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
           {MODES.map((mode, index) => {
             const position = positionOf(index)
             const isCentre = position === 'centre'
+            const action = actions[mode.id]
             return (
               <article
                 key={mode.id}
@@ -101,7 +103,7 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
                 <div className="mode-card-image">
                   <img src={mode.image} alt="" />
                   <span className="mode-card-tag mode-card-extra">
-                    <Tag variant={mode.available ? 'accent' : 'soon'}>{mode.tag}</Tag>
+                    <Tag variant={action ? 'accent' : 'soon'}>{mode.tag}</Tag>
                   </span>
                 </div>
                 <div className="mode-card-body">
@@ -114,11 +116,7 @@ export default function HomeScreen({ onPlaySingle, onCreateLobby, onJoinLobby }:
                       </span>
                     ))}
                   </div>
-                  <Button
-                    className="mode-card-button mode-card-extra"
-                    disabled={!mode.available}
-                    onClick={() => runAction(mode)}
-                  >
+                  <Button className="mode-card-button mode-card-extra" disabled={!action} onClick={() => action?.()}>
                     {mode.action}
                   </Button>
                 </div>

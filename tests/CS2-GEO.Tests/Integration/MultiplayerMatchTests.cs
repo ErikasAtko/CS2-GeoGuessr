@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 namespace CS2_GEO.Tests.Integration;
 
 // Whole matches with real hub connections: the REST actions, the round-completion rules in
-// MatchService, LobbyGate under concurrent requests, and what each player is told over SignalR.
+// MatchService and MatchRoundService, LobbyGate under concurrent requests, and what each player is told over SignalR.
 //
 // SignalR delivers one connection's messages in the order they were sent, so once a later
 // broadcast has arrived, every earlier one has too. That is how these tests check that something

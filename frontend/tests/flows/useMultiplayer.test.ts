@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LobbyDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
-import { getStoredNickname, useMultiplayer } from '../../src/multiplayer/useMultiplayer'
+import { getStoredNickname } from '../../src/multiplayer/guestStorage'
+import { useMultiplayer } from '../../src/multiplayer/useMultiplayer'
 import { fakeBackend, json } from '../helpers'
 
 // The SignalR hub is replaced by a fake that remembers the handlers the hook registers, so a test

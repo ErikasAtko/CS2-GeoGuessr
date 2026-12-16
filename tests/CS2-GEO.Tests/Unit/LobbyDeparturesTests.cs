@@ -2,7 +2,6 @@ using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Hubs;
 using CS2_GEO.Services;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -51,9 +50,9 @@ public sealed class LobbyDeparturesTests : IDisposable
 
         _services = new ServiceCollection()
             .AddSingleton(_lobbies)
-            .AddSingleton(_connections)
-            .AddSingleton<LobbyGate>()
-            .AddSingleton(Substitute.For<IHubContext<MultiplayerHub>>())
+            .AddSingleton<ILobbyPresence>(_connections)
+            .AddSingleton<ILobbyGate, LobbyGate>()
+            .AddSingleton(Substitute.For<ILobbyNotifier>())
             .AddScoped<ILobbyService, LobbyService>()
             .BuildServiceProvider();
         _departures = new LobbyDepartures(

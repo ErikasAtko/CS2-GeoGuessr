@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CS2_GEO.Data.Repositories;
 
-public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) : ILobbyRepository
+public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies, TimeProvider time) : ILobbyRepository
 {
     public Task<Lobby?> GetByJoinCodeAsync(string joinCode, CancellationToken cancellationToken) =>
         lobbies.FindAsync(
@@ -35,15 +35,16 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) :
 
     public async Task<Lobby> CreateAsync(int hostPlayerId, string joinCode, string? mapCode, int roundCount, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow().UtcDateTime;
         var lobby = new Lobby
         {
             JoinCode = joinCode,
             HostPlayerId = hostPlayerId,
             MapCode = mapCode,
             RoundCount = roundCount,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = now,
         };
-        lobby.Members.Add(new LobbyMembership { PlayerId = hostPlayerId, IsReady = true, JoinedAt = DateTime.UtcNow });
+        lobby.Members.Add(new LobbyMembership { PlayerId = hostPlayerId, IsReady = true, JoinedAt = now });
 
         lobbies.Add(lobby);
         await lobbies.SaveChangesAsync(cancellationToken);
@@ -54,7 +55,7 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies) :
 
     public async Task AddMemberAsync(int lobbyId, int playerId, CancellationToken cancellationToken)
     {
-        db.LobbyMemberships.Add(new LobbyMembership { LobbyId = lobbyId, PlayerId = playerId, JoinedAt = DateTime.UtcNow });
+        db.LobbyMemberships.Add(new LobbyMembership { LobbyId = lobbyId, PlayerId = playerId, JoinedAt = time.GetUtcNow().UtcDateTime });
         await db.SaveChangesAsync(cancellationToken);
     }
 

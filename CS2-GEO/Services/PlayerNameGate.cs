@@ -13,16 +13,12 @@ namespace CS2_GEO.Services;
 /// wait for each other for a moment, which is harmless.
 /// </para>
 /// </summary>
-public class PlayerNameGate
+public class PlayerNameGate : IPlayerNameGate
 {
     private const int LockCount = 64;
 
     private readonly SemaphoreSlim[] _locks = Enumerable.Range(0, LockCount).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
-    /// <summary>
-    /// Waits for the name's lock; dispose the result to release it. A cancelled wait throws
-    /// <see cref="OperationCanceledException"/> without taking the lock, so there is nothing to release.
-    /// </summary>
     public async Task<IDisposable> AcquireAsync(string name, CancellationToken cancellationToken)
     {
         // Normalized the way the unique username index compares names, so "Bob" and "bob" share a lock.

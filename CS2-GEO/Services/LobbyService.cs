@@ -3,12 +3,10 @@ using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Exceptions;
-using CS2_GEO.Hubs;
-using Microsoft.AspNetCore.SignalR;
 
 namespace CS2_GEO.Services;
 
-public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<MultiplayerHub> hub, ConnectionRegistry connections) : ILobbyService
+public class LobbyService(ILobbyRepository lobbies, ILobbyGate gate, ILobbyNotifier notifier, ILobbyPresence presence) : ILobbyService
 {
     private const string JoinCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I - avoids ambiguity when read aloud
 
@@ -20,7 +18,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         // One save that nothing else waits on, so the request's token can cancel it whole.
         var lobby = await lobbies.CreateAsync(hostPlayerId, GenerateJoinCode(), mapCode, roundCount, cancellationToken);
 
-        return new CreateLobbyResult(ToDto(lobby), null);
+        return new CreateLobbyResult(lobby.ToLobbyDto(), null);
     }
 
     public async Task<JoinLobbyResult> JoinAsync(string joinCode, int playerId, CancellationToken cancellationToken)
@@ -37,7 +35,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         if (lobby.Status != LobbyStatus.Waiting)
             return new JoinLobbyResult(null, JoinLobbyError.AlreadyStarted);
         if (lobby.Members.Any(m => m.PlayerId == playerId))
-            return new JoinLobbyResult(ToDto(lobby), null); // already a member - joining again is a no-op, not an error
+            return new JoinLobbyResult(lobby.ToLobbyDto(), null); // already a member - joining again is a no-op, not an error
         if (lobby.Members.Count >= lobby.MaxPlayers)
             throw new LobbyFullException(lobby.Id);
 
@@ -46,11 +44,11 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         await lobbies.AddMemberAsync(lobby.Id, playerId, CancellationToken.None);
 
         var refreshed = await lobbies.GetByJoinCodeAsync(joinCode, CancellationToken.None);
-        var dto = ToDto(refreshed!);
+        var dto = refreshed!.ToLobbyDto();
 
-        // Push the fresh member list to everyone already connected to this lobby's group. Sent while
+        // Push the fresh member list to everyone already connected to this lobby. Sent while
         // still holding the lock so it can't arrive after a MatchStarted that came later.
-        await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", dto);
+        await notifier.LobbyUpdatedAsync(dto);
 
         return new JoinLobbyResult(dto, null);
     }
@@ -84,7 +82,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
         if (lobby is null || lobby.Status != LobbyStatus.Waiting)
             return;
 
-        var online = connections.OnlinePlayers(lobbyId);
+        var online = presence.OnlinePlayers(lobbyId);
         var gone = lobby.Members
             .Where(m => m.JoinedAt < joinedBefore && !online.Contains(m.PlayerId) && graceIsOver(m.PlayerId))
             .ToList();
@@ -108,7 +106,7 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
 
         // Also when the lobby just closed: the same player may still have it open in another tab, which would
         // otherwise keep showing a lobby that no longer exists.
-        await hub.Clients.Group(MultiplayerHub.GroupName(lobby.Id)).SendAsync("LobbyUpdated", ToDto(lobby));
+        await notifier.LobbyUpdatedAsync(lobby.ToLobbyDto());
 
         if (next is null)
             gate.Forget(lobby.Id);
@@ -117,19 +115,8 @@ public class LobbyService(ILobbyRepository lobbies, LobbyGate gate, IHubContext<
     public async Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken)
     {
         var lobby = await lobbies.GetActiveForPlayerAsync(playerId, cancellationToken);
-        return lobby is null ? null : ToDto(lobby);
+        return lobby?.ToLobbyDto();
     }
-
-    private static LobbyDto ToDto(Lobby lobby) => new(
-        lobby.Id,
-        lobby.JoinCode,
-        lobby.Status.ToString(),
-        lobby.MapCode,
-        lobby.RoundCount,
-        lobby.MaxPlayers,
-        lobby.Members
-            .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, m.IsReady, m.PlayerId == lobby.HostPlayerId))
-            .ToList());
 
     private static string GenerateJoinCode()
     {

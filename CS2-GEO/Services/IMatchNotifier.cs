@@ -1,0 +1,19 @@
+using CS2_GEO.Dtos;
+
+namespace CS2_GEO.Services;
+
+/// <summary>
+/// Tells everyone connected to a lobby how its match is going, without saying how the message gets there
+/// (Dependency Inversion). Apart from <see cref="ILobbyNotifier"/>, so each service only sees the messages it sends
+/// (Interface Segregation).
+/// </summary>
+public interface IMatchNotifier
+{
+    Task MatchStartedAsync(int lobbyId, StartMatchResultDto match);
+
+    Task RoundCompletedAsync(int lobbyId, RoundCompletedDto round);
+
+    /// <param name="lobbyId">The lobby the match was played in.</param>
+    /// <param name="standings">The final standings, best first.</param>
+    Task MatchFinishedAsync(int lobbyId, List<PlayerStandingDto> standings);
+}

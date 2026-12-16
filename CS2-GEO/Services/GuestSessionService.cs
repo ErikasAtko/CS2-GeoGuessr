@@ -9,7 +9,7 @@ public class GuestSessionService(
     IPlayerRepository players,
     IAccountRepository accounts,
     ISessionService sessions,
-    PlayerNameGate names,
+    IPlayerNameGate names,
     TimeProvider time) : IGuestSessionService
 {
     private const int NicknameMaxLength = 32;

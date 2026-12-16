@@ -9,9 +9,9 @@ namespace CS2_GEO.Hubs;
 /// to everyone else already connected to that lobby's group.
 /// </summary>
 public class MultiplayerHub(
-    ConnectionRegistry connections,
+    IConnectionRegistry connections,
     ISessionService sessions,
-    IMatchService matchService,
+    IMatchRoundService matchRounds,
     ILobbyDepartures departures) : Hub
 {
     /// <summary>
@@ -41,7 +41,7 @@ public class MultiplayerHub(
             if (!connections.OnlinePlayers(left.LobbyId).Contains(left.PlayerId))
             {
                 departures.PlayerDisconnected(left.LobbyId, left.PlayerId);
-                await matchService.HandlePlayerLeftAsync(left.LobbyId);
+                await matchRounds.HandlePlayerLeftAsync(left.LobbyId);
             }
         }
 
