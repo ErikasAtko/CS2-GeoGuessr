@@ -1,16 +1,8 @@
+import type { CSSProperties } from 'react'
 import { assetUrl } from '../api'
 import MinimapGuesser from '../components/MinimapGuesser'
+import { playerColor } from '../playerColors'
 import type { LobbyMemberDto, RoundCompletedDto } from './types'
-
-const OWN_COLOR = '#E8B04B'
-const OTHER_COLORS = ['#7FB3FF', '#7BD389', '#F28C8C']
-
-function playerColor(playerId: number, ownPlayerId: number | null, members: LobbyMemberDto[]): string {
-  if (playerId === ownPlayerId) return OWN_COLOR
-  const others = members.filter((m) => m.playerId !== ownPlayerId)
-  const index = others.findIndex((m) => m.playerId === playerId)
-  return OTHER_COLORS[(index === -1 ? others.length : index) % OTHER_COLORS.length]
-}
 
 interface Props {
   minimapUrl: string
@@ -34,7 +26,7 @@ export default function MultiplayerRoundResult({
   autoAdvanceSeconds,
   onShowStandings,
 }: Props) {
-  const colorOf = (id: number) => playerColor(id, playerId, members)
+  const colorOf = (id: number) => playerColor(id, members)
 
   return (
     <div className="screen result-screen">
@@ -62,7 +54,11 @@ export default function MultiplayerRoundResult({
             .slice()
             .sort((a, b) => b.score - a.score)
             .map((r) => (
-              <tr key={r.playerId}>
+              <tr
+                key={r.playerId}
+                className={r.playerId === playerId ? 'player-row-you' : undefined}
+                style={{ '--player-color': colorOf(r.playerId) } as CSSProperties}
+              >
                 <td>
                   <span
                     style={{
@@ -75,6 +71,7 @@ export default function MultiplayerRoundResult({
                     }}
                   />
                   {r.nickname}
+                  {r.playerId === playerId && ' (you)'}
                 </td>
                 <td>{Math.round(r.distanceUnits)} units</td>
                 <td>{r.score}</td>
