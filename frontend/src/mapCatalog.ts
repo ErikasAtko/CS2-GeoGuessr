@@ -102,6 +102,11 @@ export function catalogMapOf(code: string): CatalogMap | undefined {
   return MAP_CATALOG.find((map) => map.code === code)
 }
 
+export function floorsOf(mapCode: string, minimapUrl: string): MapFloor[] {
+  const [first, ...lower] = catalogMapOf(mapCode)?.floors ?? []
+  return [{ name: first?.name ?? 'Upper', minimapUrl }, ...lower]
+}
+
 export function liveMapCodes(maps: MapDto[]): string[] {
   const live = new Set(maps.filter((map) => map.locationCount > 0).map((map) => map.code))
   return MAP_CATALOG.filter((map) => live.has(map.code)).map((map) => map.code)

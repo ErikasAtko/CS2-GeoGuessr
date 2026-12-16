@@ -31,7 +31,7 @@ describe('GameScreen', () => {
     clickRadarAt(30, 60)
     fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
 
-    expect(onGuess).toHaveBeenCalledWith({ x: 0.3, y: 0.6 })
+    expect(onGuess).toHaveBeenCalledWith({ x: 0.3, y: 0.6, floor: 0 })
   })
 
   it('guesses the last spot picked when the player changes their mind', () => {
@@ -42,7 +42,7 @@ describe('GameScreen', () => {
     clickRadarAt(80, 10)
     fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
 
-    expect(onGuess).toHaveBeenCalledExactlyOnceWith({ x: 0.8, y: 0.1 })
+    expect(onGuess).toHaveBeenCalledExactlyOnceWith({ x: 0.8, y: 0.1, floor: 0 })
   })
 
   it.each([
@@ -64,7 +64,7 @@ describe('GameScreen', () => {
   })
 
   it.each([
-    ['the pin', { x: 0.3, y: 0.6 }],
+    ['the pin', { x: 0.3, y: 0.6, floor: 0 }],
     ['no guess', null],
   ])('submits %s when the time runs out', (_, pin) => {
     vi.useFakeTimers()

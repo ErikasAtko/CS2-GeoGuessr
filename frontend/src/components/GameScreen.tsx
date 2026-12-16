@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { assetUrl } from '../api'
-import type { GuessPoint, RoundDto } from '../types'
+import { floorsOf } from '../mapCatalog'
+import type { FloorPin, RoundDto } from '../types'
 import Button from './Button'
-import MinimapGuesser from './MinimapGuesser'
-import Panel from './Panel'
+import FloorRadar from './FloorRadar'
 import RoundCountdown from './RoundCountdown'
 import ZoomableScreenshot from './ZoomableScreenshot'
 
@@ -12,12 +12,17 @@ const WARN_SECONDS = 10
 
 interface Props {
   round: RoundDto
-  onGuess: (point: GuessPoint | null) => void
+  onGuess: (pin: FloorPin | null) => void
 }
 
 export default function GameScreen({ round, onGuess }: Props) {
-  const [pending, setPending] = useState<GuessPoint | null>(null)
+  const [pending, setPending] = useState<FloorPin | null>(null)
   const [deadline, setDeadline] = useState<Date | null>(null)
+
+  const floors = floorsOf(round.mapCode, round.minimapUrl).map((floor) => ({
+    ...floor,
+    minimapUrl: assetUrl(floor.minimapUrl),
+  }))
 
   const startClock = () => setDeadline((current) => current ?? new Date(Date.now() + ROUND_SECONDS * 1000))
 
@@ -33,14 +38,7 @@ export default function GameScreen({ round, onGuess }: Props) {
         />
       </div>
       <div className="round-guess">
-        <Panel className="radar-panel">
-          <MinimapGuesser
-            minimapUrl={assetUrl(round.minimapUrl)}
-            guess={pending ?? undefined}
-            crosshair
-            onGuess={setPending}
-          />
-        </Panel>
+        <FloorRadar floors={floors} pin={pending} onPin={setPending} crosshair />
         <Button className="guess-button" disabled={!pending} onClick={() => pending && onGuess(pending)}>
           Guess
         </Button>

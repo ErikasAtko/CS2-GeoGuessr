@@ -59,6 +59,10 @@ export interface GuessPoint {
   y: number
 }
 
+export interface FloorPin extends GuessPoint {
+  floor: number
+}
+
 export interface AuthSessionDto {
   accountId: number
   playerId: number

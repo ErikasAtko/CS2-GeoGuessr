@@ -1224,6 +1224,110 @@ button:disabled {
   width: 100%;
 }
 
+.floor-radar {
+  display: flex;
+  flex-direction: column;
+}
+
+.floor-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.floor-tab {
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  cursor: pointer;
+}
+
+.floor-tab:hover:not([aria-selected='true']) {
+  color: var(--text);
+}
+
+.floor-tab[aria-selected='true'] {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+.floor-tab svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.floor-tab-pin {
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.floor-tab[aria-selected='true'] .floor-tab-pin {
+  background: transparent;
+  border: 2px solid currentColor;
+}
+
+.radar-panel-tabbed {
+  position: relative;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.pin-ghost {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pin-elsewhere-note {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  letter-spacing: var(--display-tracking);
+  color: var(--text);
+  background: var(--bg-overlay);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+.pin-elsewhere-ring {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: 50%;
+}
+
 .pin-crosshair {
   position: absolute;
   width: 36px;
