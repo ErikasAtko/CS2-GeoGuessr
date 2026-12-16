@@ -40,7 +40,7 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies, T
         {
             JoinCode = joinCode,
             HostPlayerId = hostPlayerId,
-            MapCode = mapCode,
+            MapCodes = mapCode is null ? [] : [mapCode],
             RoundCount = roundCount,
             CreatedAt = now,
         };

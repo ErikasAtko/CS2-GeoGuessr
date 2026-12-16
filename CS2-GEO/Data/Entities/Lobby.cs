@@ -14,7 +14,7 @@ public class Lobby
     public int HostPlayerId { get; set; }
     public Player HostPlayer { get; set; } = null!;
     public LobbyStatus Status { get; set; } = LobbyStatus.Waiting;
-    public string? MapCode { get; set; }
+    public List<string> MapCodes { get; set; } = new();
     public int RoundCount { get; set; } = 5;
     public int MaxPlayers { get; set; } = 8;
     public DateTime CreatedAt { get; set; }

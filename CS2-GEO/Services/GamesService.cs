@@ -14,43 +14,15 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
             return new NewGameResult(null, NewGameError.TooFewRounds);
 
         var codes = mapCodes.Distinct().ToList();
-        List<Location> picked;
-        if (codes.Count == 0)
-        {
-            picked = await locations.GetRandomAsync(null, rounds, cancellationToken);
-        }
-        else
-        {
-            var pools = new Dictionary<string, Queue<Location>>();
-            foreach (var code in codes)
-                pools[code] = new Queue<Location>(await locations.GetRandomAsync(code, rounds, cancellationToken));
+        var draw = await locations.DrawAcrossMapsAsync(codes, rounds, cancellationToken);
+        if (draw.UnplayableMaps.Count > 0)
+            return new NewGameResult(null, NewGameError.UnplayableMaps, draw.UnplayableMaps);
 
-            var unplayable = codes.Where(code => pools[code].Count == 0).ToList();
-            if (unplayable.Count > 0)
-                return new NewGameResult(null, NewGameError.UnplayableMaps, unplayable);
-
-            picked = DrawFromRandomMaps(pools.Values, rounds);
-        }
-
-        if (picked.Count == 0)
+        if (draw.Locations.Count == 0)
             return new NewGameResult(null, NewGameError.NoLocationsFound);
 
         metrics.GameStarted(GameMode.Singleplayer);
-        return new NewGameResult(new GameDto(codes, picked.Select(l => l.ToRoundDto()).ToList()), null);
-    }
-
-    private static List<Location> DrawFromRandomMaps(IEnumerable<Queue<Location>> pools, int rounds)
-    {
-        var open = pools.ToList();
-        var drawn = new List<Location>();
-        while (drawn.Count < rounds && open.Count > 0)
-        {
-            var pool = open[Random.Shared.Next(open.Count)];
-            drawn.Add(pool.Dequeue());
-            if (pool.Count == 0)
-                open.Remove(pool);
-        }
-        return drawn;
+        return new NewGameResult(new GameDto(codes, draw.Locations.Select(l => l.ToRoundDto()).ToList()), null);
     }
 
     public async Task<SummaryResult> BuildSummaryAsync(GameSummaryRequestDto request, CancellationToken cancellationToken)

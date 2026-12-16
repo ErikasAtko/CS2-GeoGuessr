@@ -14,7 +14,7 @@ public record LobbyDto(
     int Id,
     string JoinCode,
     string Status,
-    string? MapCode,
+    List<string> MapCodes,
     int RoundCount,
     int MaxPlayers,
     List<LobbyMemberDto> Members);
