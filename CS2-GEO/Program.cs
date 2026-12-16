@@ -71,6 +71,7 @@ builder.Services.AddScoped<IPlayerStatsService, PlayerStatsService>();
 // Who's calling: a session token (guest or account) becomes the request's ClaimsPrincipal.
 builder.Services.AddSessionAuthentication(builder.Configuration);
 builder.Services.AddScoped<ILobbyService, LobbyService>();
+builder.Services.AddScoped<ILobbyMapsService, LobbyMapsService>();
 builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<IMatchRoundService, MatchRoundService>();
 

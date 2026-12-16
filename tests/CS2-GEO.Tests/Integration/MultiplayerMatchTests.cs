@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CS2_GEO.Tests.Integration;
 
@@ -34,6 +36,25 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         await connection.StartAsync(Cancellation);
 
         await Assert.ThrowsAsync<HubException>(() => connection.InvokeAsync("JoinLobbyGroup", lobby.Id, "not-a-token", Cancellation));
+    }
+
+    [Fact]
+    public async Task Start_WithMapsChosen_DrawsEveryRoundFromThoseMaps()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var maps = (await alice.GetMapsAsync()).Take(2).ToList();
+        var codes = maps.Select(m => m.Code).ToArray();
+        var lobby = await alice.CreateLobbyAsync(rounds: maps.Sum(m => m.LocationCount));
+        (await alice.ChangeMapsAsync(lobby.JoinCode, codes)).EnsureSuccessStatusCode();
+        (await bob.JoinAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+        (await bob.SetReadyAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        (await alice.StartAsync(lobby.JoinCode)).EnsureSuccessStatusCode();
+
+        using var scope = factory.Services.CreateScope();
+        var match = await scope.ServiceProvider.GetRequiredService<IMatchRepository>().GetInProgressByLobbyIdAsync(lobby.Id, Cancellation);
+        Assert.Equal(codes.Order(), match!.Rounds.Select(r => r.Location.Map.Code).Distinct().Order());
     }
 
     // Bob is online and hasn't guessed, so Alice's guess must not close the round. The proof is

@@ -66,6 +66,12 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> SetReadyAsync(string joinCode, bool ready = true) =>
         Http.PostAsJsonAsync($"/api/lobbies/{joinCode}/ready", new { ready }, Cancellation);
 
+    public Task<HttpResponseMessage> ChangeMapsAsync(string joinCode, params string[] mapCodes) =>
+        Http.PutAsJsonAsync($"/api/lobbies/{joinCode}/maps", new { mapCodes }, Cancellation);
+
+    public async Task<List<MapDto>> GetMapsAsync() =>
+        (await Http.GetFromJsonAsync<List<MapDto>>("/api/maps", Cancellation))!;
+
     public Task<HttpResponseMessage> StartAsync(string joinCode) =>
         Http.PostAsJsonAsync("/api/matches/start", new { joinCode }, Cancellation);
 
