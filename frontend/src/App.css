@@ -91,7 +91,7 @@ button:disabled {
 }
 
 .pin-guess {
-  background: var(--accent);
+  background: var(--guess-color, var(--accent));
 }
 
 .pin-actual {
@@ -1945,7 +1945,7 @@ button:disabled {
 }
 
 .guess-line line {
-  stroke: var(--accent);
+  stroke: var(--guess-color, var(--accent));
   stroke-width: 2;
   stroke-dasharray: 5 4;
   vector-effect: non-scaling-stroke;
@@ -2027,14 +2027,6 @@ button:disabled {
 
 .radar-legend-guess::before {
   background: var(--guess-color, var(--accent));
-}
-
-.round-result .pin-guess {
-  background: var(--guess-color, var(--accent));
-}
-
-.round-result .guess-line line {
-  stroke: var(--guess-color, var(--accent));
 }
 
 .round-result-radar .pin-extra {
@@ -2341,7 +2333,7 @@ button:disabled {
 }
 
 .summary-legend-guess::before {
-  background: var(--accent);
+  background: var(--guess-color, var(--accent));
 }
 
 .summary-legend-actual::before {
@@ -2480,6 +2472,124 @@ button:disabled {
 .round-card-distance {
   font-size: 14px;
   color: var(--text-secondary);
+}
+
+.game-summary-top-with-leaderboard {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 360px;
+}
+
+.game-summary-label .tag {
+  display: table;
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  border-color: transparent;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.game-summary-label .tag-default {
+  color: var(--text-muted);
+}
+
+.standings-list {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1vh, 12px);
+  min-width: 0;
+}
+
+.standings-winner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(12px, 1.6vh, 18px) clamp(14px, 1.2vw, 20px);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+}
+
+.standings-winner-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.standings-winner-label {
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+}
+
+.standings-winner .standings-name {
+  font-size: clamp(24px, 2vw, 36px);
+}
+
+.standings-winner-score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(28px, 2.4vw, 42px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.standings-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standings-row {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: clamp(6px, 1.2vh, 12px) clamp(14px, 1.2vw, 20px);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(20px, 1.6vw, 28px);
+  line-height: 1.2;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.standings-row:last-child {
+  border-bottom: none;
+}
+
+.standings-place {
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.standings-name {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standings-you {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.6em;
+  color: var(--text-muted);
+}
+
+.standings-score {
+  font-variant-numeric: tabular-nums;
+}
+
+.standings-list-crowded .standings-row {
+  padding-block: clamp(3px, 0.6vh, 7px);
+  font-size: clamp(17px, 1.25vw, 22px);
 }
 
 @media (max-width: 1000px) {

@@ -1,3 +1,4 @@
+import homeBackground from './assets/design/backgrounds/home.jpg'
 import dust2Background from './assets/design/backgrounds/dust2.jpg'
 import mirageBackground from './assets/design/backgrounds/mirage.jpg'
 import ancientEmblem from './assets/design/maps/icons/de_ancient.png'
@@ -100,6 +101,15 @@ export const MAP_CATALOG: readonly CatalogMap[] = [
 
 export function catalogMapOf(code: string): CatalogMap | undefined {
   return MAP_CATALOG.find((map) => map.code === code)
+}
+
+export function catalogMapName(code: string): string {
+  return catalogMapOf(code)?.displayName ?? code
+}
+
+export function backgroundOf(mapCodes: readonly string[]): string {
+  const map = mapCodes.length === 1 ? catalogMapOf(mapCodes[0]) : undefined
+  return map?.background ?? map?.keyArt ?? homeBackground
 }
 
 export function floorsOf(mapCode: string, minimapUrl: string): MapFloor[] {

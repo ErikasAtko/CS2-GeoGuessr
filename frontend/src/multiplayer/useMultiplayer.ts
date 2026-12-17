@@ -54,7 +54,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     submitted: game.submitted,
     guessedThisRound: game.guessedThisRound,
     roundResult: game.roundResult,
-    standings: game.standings,
+    summary: game.summary,
     error,
     isHost,
     enteringLobby,

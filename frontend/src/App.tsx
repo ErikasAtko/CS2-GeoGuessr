@@ -23,6 +23,7 @@ function App() {
     sessionStorage.getItem(MODE_KEY) === 'multiplayer' ? 'multiplayer' : 'home',
   )
   const [intent, setIntent] = useState<MultiplayerIntent>(null)
+  const [multiplayerVisit, setMultiplayerVisit] = useState(0)
   const [homeError, setHomeError] = useState<string | null>(null)
   const { account, logIn, register, logOut } = useAccount()
   const [showAccountDialog, setShowAccountDialog] = useState(false)
@@ -34,6 +35,7 @@ function App() {
     sessionStorage.setItem(MODE_KEY, 'multiplayer')
     setHomeError(null)
     setIntent(next)
+    setMultiplayerVisit((visit) => visit + 1)
     setMode('multiplayer')
   }
 
@@ -79,10 +81,12 @@ function App() {
       )}
       {mode === 'multiplayer' && (
         <MultiplayerApp
+          key={multiplayerVisit}
           account={account}
           intent={intent}
           onLogIn={() => setShowAccountDialog(true)}
           onBackToModes={leaveMultiplayer}
+          onNewLobby={() => openMultiplayer({ kind: 'create' })}
         />
       )}
       {showAccountDialog && (

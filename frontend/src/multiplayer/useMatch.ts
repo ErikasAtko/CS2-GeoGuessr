@@ -4,7 +4,7 @@ import type { GuessPoint } from '../types'
 import { submitMatchGuess } from './api'
 import type { PlayerIdentity } from './useGuestIdentity'
 import { useAutoAdvance } from './useAutoAdvance'
-import type { PlayerGuessedDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
+import type { MatchSummaryDto, PlayerGuessedDto, RoundCompletedDto, StartMatchResultDto } from './types'
 
 /** Where the player is once they are in a lobby: still waiting in it, or somewhere in its match. */
 export type MatchPhase = 'lobby' | 'playing' | 'roundResult' | 'finished'
@@ -15,14 +15,14 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   const [submitted, setSubmitted] = useState(false)
   const [guesses, setGuesses] = useState<PlayerGuessedDto[]>([])
   const [roundResult, setRoundResult] = useState<RoundCompletedDto | null>(null)
-  const [standings, setStandings] = useState<PlayerStandingDto[] | null>(null)
+  const [summary, setSummary] = useState<MatchSummaryDto | null>(null)
 
   const enterMatch = (started: StartMatchResultDto) => {
     setMatch(started)
     setGuesses(started.guessedPlayerIds.map((playerId) => ({ roundNumber: started.round.roundNumber, playerId })))
     setSubmitted(false)
     setRoundResult(null)
-    setStandings(null)
+    setSummary(null)
     setError(null)
     setPhase('playing')
   }
@@ -44,8 +44,8 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
 
   // On the last round this arrives right after RoundCompleted. Stay on the round results so
   // players can see where the last location was; they move on with showStandings().
-  const matchFinished = (dto: PlayerStandingDto[]) => {
-    setStandings(dto)
+  const matchFinished = (dto: MatchSummaryDto) => {
+    setSummary(dto)
     setPhase((current) => (current === 'roundResult' ? current : 'finished'))
   }
 
@@ -74,7 +74,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   const guessedThisRound = guesses.filter((g) => g.roundNumber === match?.round.roundNumber).map((g) => g.playerId)
 
   const showStandings = () => {
-    if (standings) setPhase('finished')
+    if (summary) setPhase('finished')
   }
 
   return {
@@ -83,7 +83,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     submitted,
     guessedThisRound,
     roundResult,
-    standings,
+    summary,
     autoAdvanceSeconds,
     enterMatch,
     playerGuessed,

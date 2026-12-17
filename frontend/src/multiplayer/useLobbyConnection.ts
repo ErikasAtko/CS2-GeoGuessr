@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
 import { errorText } from '../failure'
 import { createConnection, joinLobbyGroup } from './connection'
-import type { LobbyDto, PlayerGuessedDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
+import type { LobbyDto, MatchSummaryDto, PlayerGuessedDto, RoundCompletedDto, StartMatchResultDto } from './types'
 
 /** What the lobby's live connection reports. */
 export interface LobbyEvents {
@@ -10,7 +10,7 @@ export interface LobbyEvents {
   onMatchStarted: (dto: StartMatchResultDto) => void
   onPlayerGuessed: (dto: PlayerGuessedDto) => void
   onRoundCompleted: (dto: RoundCompletedDto) => void
-  onMatchFinished: (dto: PlayerStandingDto[]) => void
+  onMatchFinished: (dto: MatchSummaryDto) => void
   onReconnected: () => void
   onError: (message: string) => void
 }
@@ -37,7 +37,7 @@ export function useLobbyConnection(lobbyId: number | null, token: string | null,
     connection.on('MatchStarted', (dto: StartMatchResultDto) => latest.current.onMatchStarted(dto))
     connection.on('PlayerGuessed', (dto: PlayerGuessedDto) => latest.current.onPlayerGuessed(dto))
     connection.on('RoundCompleted', (dto: RoundCompletedDto) => latest.current.onRoundCompleted(dto))
-    connection.on('MatchFinished', (dto: PlayerStandingDto[]) => latest.current.onMatchFinished(dto))
+    connection.on('MatchFinished', (dto: MatchSummaryDto) => latest.current.onMatchFinished(dto))
 
     joinLobbyGroup(connection, lobbyId, token, () => latest.current.onReconnected()).catch((e) => {
       if (!cancelled) latest.current.onError(errorText('connect to the lobby', e))

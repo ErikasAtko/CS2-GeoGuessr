@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import homeBackground from '../assets/design/backgrounds/home.jpg'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { formatNumber } from '../format'
-import { catalogMapOf } from '../mapCatalog'
+import { backgroundOf } from '../mapCatalog'
 import { joinMapNames, SEPARATOR } from '../mapPickSummary'
 import type { GameSummaryDto } from '../types'
 import Button from './Button'
@@ -10,20 +9,38 @@ import RoundCard from './RoundCard'
 import StatTile from './StatTile'
 import SummaryMap from './SummaryMap'
 
-interface Props {
+interface StatOverride {
+  label: string
+  value: ReactNode
+}
+
+type Actions = { onPlayAgain: () => void; onChangeMap: () => void; actions?: never } | { actions: ReactNode }
+
+type Props = Actions & {
   summary: GameSummaryDto
   mapCodes: string[]
   mapNameOf: (mapCode: string) => string
-  onPlayAgain: () => void
-  onChangeMap: () => void
+  label?: ReactNode
+  thirdStat?: StatOverride
+  leaderboard?: ReactNode
+  guessColor?: string
 }
 
-function backgroundOf(mapCodes: string[]) {
-  const map = mapCodes.length === 1 ? catalogMapOf(mapCodes[0]) : undefined
-  return map?.background ?? map?.keyArt ?? homeBackground
+function defaultActions(props: Actions) {
+  if ('onPlayAgain' in props)
+    return (
+      <>
+        <Button onClick={props.onPlayAgain}>Play again</Button>
+        <Button variant="secondary" onClick={props.onChangeMap}>
+          Change map
+        </Button>
+      </>
+    )
+  return props.actions
 }
 
-export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgain, onChangeMap }: Props) {
+export default function SummaryScreen(props: Props) {
+  const { summary, mapCodes, mapNameOf, label: labelOverride, thirdStat, leaderboard, guessColor } = props
   const [highlightedRound, setHighlightedRound] = useState<number | null>(null)
 
   const { totalScore, maxPossibleScore, averageScore, rounds } = summary
@@ -31,13 +48,17 @@ export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgai
   const distances = rounds.flatMap((round) => (round.distanceUnits === null ? [] : [round.distanceUnits]))
   const closest = distances.length > 0 ? `${formatNumber(Math.min(...distances))} units` : '–'
   const hasSeveralMaps = new Set(rounds.map((round) => round.mapCode)).size > 1
-  const label = ['Game over', joinMapNames(mapCodes.map(mapNameOf)), `${rounds.length} rounds`].join(SEPARATOR)
+  const label =
+    labelOverride ?? ['Game over', joinMapNames(mapCodes.map(mapNameOf)), `${rounds.length} rounds`].join(SEPARATOR)
+
+  const style = guessColor ? ({ '--guess-color': guessColor } as CSSProperties) : undefined
+  const third = thirdStat ?? { label: 'Closest', value: closest }
 
   return (
-    <main className="game-summary">
+    <main className="game-summary" style={style}>
       <img className="game-summary-backdrop" src={backgroundOf(mapCodes)} alt="" />
 
-      <div className="game-summary-top">
+      <div className={leaderboard ? 'game-summary-top game-summary-top-with-leaderboard' : 'game-summary-top'}>
         <div>
           <p className="game-summary-label">{label}</p>
           <h1 className="game-summary-score">
@@ -54,16 +75,12 @@ export default function SummaryScreen({ summary, mapCodes, mapNameOf, onPlayAgai
               <StatTile label="Best round" value={formatNumber(bestScore)} />
             </Panel>
             <Panel>
-              <StatTile label="Closest" value={closest} />
+              <StatTile label={third.label} value={third.value} />
             </Panel>
           </div>
-          <div className="game-summary-actions">
-            <Button onClick={onPlayAgain}>Play again</Button>
-            <Button variant="secondary" onClick={onChangeMap}>
-              Change map
-            </Button>
-          </div>
+          <div className="game-summary-actions">{defaultActions(props)}</div>
         </div>
+        {leaderboard}
         <SummaryMap rounds={rounds} mapNameOf={mapNameOf} highlightedRound={highlightedRound} />
       </div>
 

@@ -73,6 +73,23 @@ export interface PlayerStandingDto {
   totalScore: number
 }
 
+export interface FinalStandingDto extends PlayerStandingDto {
+  roundsWon: number
+}
+
+export interface MatchRoundSummaryDto {
+  round: MatchRoundDto
+  actualX: number
+  actualY: number
+  results: PlayerRoundResultDto[]
+}
+
+export interface MatchSummaryDto {
+  standings: FinalStandingDto[]
+  rounds: MatchRoundSummaryDto[]
+  maxPossibleScore: number
+}
+
 export interface CurrentSessionDto {
   lobby: LobbyDto
   match: StartMatchResultDto | null

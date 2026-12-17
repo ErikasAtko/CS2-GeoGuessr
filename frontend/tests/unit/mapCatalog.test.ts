@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { floorsOf, MAP_CATALOG } from '../../src/mapCatalog'
+import { catalogMapName, floorsOf, MAP_CATALOG } from '../../src/mapCatalog'
+
+describe('catalogMapName', () => {
+  it('names a known map and falls back to the code of an unknown one', () => {
+    expect(catalogMapName(MAP_CATALOG[0].code)).toBe(MAP_CATALOG[0].displayName)
+    expect(catalogMapName('de_unknown')).toBe('de_unknown')
+  })
+})
 
 describe('floorsOf', () => {
   it("uses the round's radar for the first floor and the catalog's radar for the lower one", () => {

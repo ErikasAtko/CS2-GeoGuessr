@@ -442,21 +442,25 @@ describe('useMultiplayer: the match', () => {
 
   it('keeps the last round on screen until the player asks for the standings', async () => {
     const { result } = await playing()
-    const standings = [{ playerId: 1, nickname: 'ace', totalScore: 9000 }]
+    const summary = {
+      standings: [{ playerId: 1, nickname: 'ace', totalScore: 9000, roundsWon: 1 }],
+      rounds: [],
+      maxPossibleScore: 5000,
+    }
 
     broadcast('RoundCompleted', roundCompleted(null))
-    broadcast('MatchFinished', standings)
+    broadcast('MatchFinished', summary)
 
     expect(result.current.screen).toBe('roundResult')
     act(() => result.current.showStandings())
     expect(result.current.screen).toBe('finished')
-    expect(result.current.standings).toEqual(standings)
+    expect(result.current.summary).toEqual(summary)
   })
 
   it('goes straight to the standings if they arrive while the player is not on a round result', async () => {
     const { result } = await playing()
 
-    broadcast('MatchFinished', [])
+    broadcast('MatchFinished', { standings: [], rounds: [], maxPossibleScore: 0 })
 
     expect(result.current.screen).toBe('finished')
   })

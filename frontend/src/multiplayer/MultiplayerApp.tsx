@@ -4,13 +4,13 @@ import ErrorBanner from '../components/ErrorBanner'
 import HeaderBackButton from '../components/HeaderBackButton'
 import RoundStats from '../components/RoundStats'
 import { useMaps } from '../hooks/useMaps'
-import { catalogMapOf } from '../mapCatalog'
+import { catalogMapName } from '../mapCatalog'
 import type { AuthSessionDto } from '../types'
 import { useMultiplayer, type MultiplayerIntent } from './useMultiplayer'
 import LobbyRoom from './LobbyRoom'
+import MatchStandings from './MatchStandings'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerRoundResult from './MultiplayerRoundResult'
-import MultiplayerSummaryScreen from './MultiplayerSummaryScreen'
 import NicknameScreen from './NicknameScreen'
 
 interface Props {
@@ -18,9 +18,10 @@ interface Props {
   intent: MultiplayerIntent
   onLogIn: () => void
   onBackToModes: (message: string | null) => void
+  onNewLobby: () => void
 }
 
-export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes }: Props) {
+export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes, onNewLobby }: Props) {
   const mp = useMultiplayer(account, intent)
   const { lobby, exit } = mp
   const { maps, failure: mapsFailure } = useMaps()
@@ -59,7 +60,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
         )}
         {mp.screen === 'playing' && mp.match && (
           <RoundStats
-            mapName={catalogMapOf(mp.match.round.mapCode)?.displayName ?? mp.match.round.mapCode}
+            mapName={catalogMapName(mp.match.round.mapCode)}
             roundNumber={mp.match.round.roundNumber}
             totalRounds={mp.match.totalRounds}
             score={yourTotal}
@@ -103,13 +104,21 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
           playerId={playerId}
           members={lobby?.members ?? []}
           error={mp.error}
-          standingsReady={!!mp.standings}
+          standingsReady={!!mp.summary}
           autoAdvanceSeconds={mp.autoAdvanceSeconds}
           onShowStandings={mp.showStandings}
           onQuit={quitMatch}
         />
       )}
-      {mp.screen === 'finished' && mp.standings && <MultiplayerSummaryScreen standings={mp.standings} />}
+      {mp.screen === 'finished' && mp.summary && (
+        <MatchStandings
+          summary={mp.summary}
+          playerId={playerId}
+          members={lobby?.members ?? []}
+          onNewLobby={onNewLobby}
+          onMainMenu={backToModes}
+        />
+      )}
     </>
   )
 }

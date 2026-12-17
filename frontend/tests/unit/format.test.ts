@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatNumber } from '../../src/format'
+import { formatClock, formatNumber, formatOrdinal } from '../../src/format'
+import { placedStandings, yourRounds } from '../../src/multiplayer/matchSummary'
 import { placesMoved, sharedRanks } from '../../src/ranks'
 import { tierVariant } from '../../src/tier'
 
@@ -44,6 +45,81 @@ describe('sharedRanks', () => {
 
   it('ranks nobody when there are no scores', () => {
     expect(sharedRanks([])).toEqual([])
+  })
+})
+
+describe('formatOrdinal', () => {
+  it('gives st, nd and rd to places ending in 1, 2 and 3, except the teens', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 111].map(formatOrdinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '111th',
+    ])
+  })
+})
+
+describe('placedStandings', () => {
+  it('sorts by total and lets tied players share a place', () => {
+    const placed = placedStandings([
+      { playerId: 1, nickname: 'ace', totalScore: 3000, roundsWon: 0 },
+      { playerId: 2, nickname: 'bo', totalScore: 9000, roundsWon: 1 },
+      { playerId: 3, nickname: 'cy', totalScore: 9000, roundsWon: 1 },
+    ])
+
+    expect(placed.map((s) => [s.playerId, s.place])).toEqual([
+      [2, 1],
+      [3, 1],
+      [1, 3],
+    ])
+  })
+})
+
+describe('yourRounds', () => {
+  const round = (roundNumber: number) => ({
+    roundNumber,
+    locationId: roundNumber,
+    mapCode: 'de_dust2',
+    imageUrl: `/${roundNumber}.jpg`,
+    minimapUrl: '/m.png',
+  })
+  const result = (playerId: number, score: number) => ({
+    playerId,
+    nickname: 'p',
+    x: 0.1,
+    y: 0.2,
+    distanceUnits: 50,
+    score,
+    tier: 'Good',
+  })
+
+  it("picks the player's own guess from every round, best first, and a missed round as a zero without a guess", () => {
+    const rounds = yourRounds(
+      {
+        standings: [],
+        maxPossibleScore: 15000,
+        rounds: [
+          { round: round(1), actualX: 0.5, actualY: 0.5, results: [result(1, 2000), result(2, 4000)] },
+          { round: round(2), actualX: 0.3, actualY: 0.3, results: [result(2, 1000)] },
+          { round: round(3), actualX: 0.7, actualY: 0.7, results: [result(1, 4500)] },
+        ],
+      },
+      1,
+    )
+
+    expect(rounds.map((r) => [r.roundNumber, r.score])).toEqual([
+      [3, 4500],
+      [1, 2000],
+      [2, 0],
+    ])
+    expect(rounds[2]).toMatchObject({ tier: 'Miss', guessX: null, guessY: null, distanceUnits: null, actualX: 0.3 })
   })
 })
 

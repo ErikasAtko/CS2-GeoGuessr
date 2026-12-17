@@ -3,10 +3,8 @@ import ScoreboardTable, { type ScoreboardColumn, type ScoreboardRow } from '../c
 import { formatNumber } from '../format'
 import { playerColor } from '../playerColors'
 import { placesMoved } from '../ranks'
+import { NO_GUESS_TIER } from './matchSummary'
 import type { LobbyMemberDto, MatchRoundDto, RoundCompletedDto } from './types'
-
-// The tier the server gives a round without a guess.
-const NO_GUESS_TIER = 'Miss'
 
 interface Props {
   round: MatchRoundDto

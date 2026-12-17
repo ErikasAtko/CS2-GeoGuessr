@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
-import type { RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
+import type { MatchSummaryDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
 import { fakeBackend, json } from '../helpers'
 
 // Getting from the home screen into multiplayer, through the real App. Only the backend and the
@@ -242,5 +242,32 @@ describe('entering multiplayer from the home screen', () => {
     expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
     expect(hub.stop).toHaveBeenCalled()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(0)
+  })
+
+  it('creates a new lobby from the final standings', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
+    let finished = false
+    const fetchMock = fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': () => (finished ? json(404, {}) : json(200, { lobby, match })),
+      'POST /api/lobbies': lobby,
+    })
+    render(<App />)
+    await screen.findByAltText('Minimap')
+    const summary: MatchSummaryDto = {
+      standings: [{ playerId: 1, nickname: 'ace', totalScore: 4000, roundsWon: 1 }],
+      rounds: [{ round: match.round, actualX: 0.5, actualY: 0.5, results: [] }],
+      maxPossibleScore: 5000,
+    }
+    act(() => {
+      finished = true
+      hub.handlers.get('MatchFinished')!(summary)
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'New lobby' }))
+
+    expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/lobbies'))).toHaveLength(1)
   })
 })

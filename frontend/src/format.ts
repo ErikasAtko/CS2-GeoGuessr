@@ -2,6 +2,17 @@ export function formatNumber(value: number) {
   return Math.round(value).toLocaleString('en-US')
 }
 
+const ORDINAL_SUFFIXES = new Map([
+  [1, 'st'],
+  [2, 'nd'],
+  [3, 'rd'],
+])
+
+export function formatOrdinal(place: number) {
+  const teen = Math.floor(place / 10) % 10 === 1
+  return `${place}${(!teen && ORDINAL_SUFFIXES.get(place % 10)) || 'th'}`
+}
+
 export function formatClock(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
