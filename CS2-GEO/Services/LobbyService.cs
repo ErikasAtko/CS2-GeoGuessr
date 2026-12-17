@@ -6,7 +6,12 @@ using CS2_GEO.Exceptions;
 
 namespace CS2_GEO.Services;
 
-public class LobbyService(ILobbyRepository lobbies, ILobbyGate gate, ILobbyNotifier notifier, ILobbyPresence presence) : ILobbyService
+public class LobbyService(
+    ILobbyRepository lobbies,
+    ILobbyGate gate,
+    ILobbyNotifier notifier,
+    ILobbyPresence presence,
+    ILobbyDepartures departures) : ILobbyService
 {
     private const string JoinCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I - avoids ambiguity when read aloud
 
@@ -17,6 +22,7 @@ public class LobbyService(ILobbyRepository lobbies, ILobbyGate gate, ILobbyNotif
 
         // One save that nothing else waits on, so the request's token can cancel it whole.
         var lobby = await lobbies.CreateAsync(hostPlayerId, GenerateJoinCode(), mapCode, roundCount, cancellationToken);
+        departures.PlayerJoined(lobby.Id, hostPlayerId);
 
         return new CreateLobbyResult(lobby.ToLobbyDto(), null);
     }
@@ -42,6 +48,7 @@ public class LobbyService(ILobbyRepository lobbies, ILobbyGate gate, ILobbyNotif
         // From here on the lobby has changed, so finish even if the caller gives up: everyone else
         // still needs the LobbyUpdated broadcast with the new member.
         await lobbies.AddMemberAsync(lobby.Id, playerId, CancellationToken.None);
+        departures.PlayerJoined(lobby.Id, playerId);
 
         var refreshed = await lobbies.GetByJoinCodeAsync(joinCode, CancellationToken.None);
         var dto = refreshed!.ToLobbyDto();

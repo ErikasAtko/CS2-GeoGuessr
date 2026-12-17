@@ -16,4 +16,10 @@ public class LobbyOptions
     /// reconnect tries again after 0, 2, 10 and 30 seconds, so an open tab is back within about 42.
     /// </summary>
     public TimeSpan RestartGrace { get; set; } = TimeSpan.FromSeconds(45);
+
+    /// <summary>
+    /// How long a player who has just created or joined a lobby has to open their live connection to it. Whoever
+    /// never does is taken out, so they can't keep the lobby waiting on a player who isn't there.
+    /// </summary>
+    public TimeSpan FirstConnectGrace { get; set; } = TimeSpan.FromSeconds(15);
 }

@@ -8,4 +8,10 @@ public interface ILobbyDepartures
     /// out later, unless they reconnect in time.
     /// </summary>
     void PlayerDisconnected(int lobbyId, int playerId);
+
+    /// <summary>
+    /// Called when a player has created or joined a lobby. Returns right away; the player is taken out later,
+    /// unless they have connected to it by then.
+    /// </summary>
+    void PlayerJoined(int lobbyId, int playerId);
 }
