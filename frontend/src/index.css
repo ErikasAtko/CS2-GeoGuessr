@@ -47,6 +47,9 @@
   --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
   --display-tracking: 0.08em;
 
+  --guessed-first-visible: 5s;
+  --guessed-first-fade: 400ms;
+
   font: 16px/1.5 var(--font-body);
   color-scheme: dark;
   color: var(--text);

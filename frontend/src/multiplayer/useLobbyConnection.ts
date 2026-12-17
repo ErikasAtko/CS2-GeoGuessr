@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 import type { HubConnection } from '@microsoft/signalr'
 import { errorText } from '../failure'
 import { createConnection, joinLobbyGroup } from './connection'
-import type { LobbyDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
+import type { LobbyDto, PlayerGuessedDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
 
 /** What the lobby's live connection reports. */
 export interface LobbyEvents {
   onLobbyUpdated: (dto: LobbyDto) => void
   onMatchStarted: (dto: StartMatchResultDto) => void
+  onPlayerGuessed: (dto: PlayerGuessedDto) => void
   onRoundCompleted: (dto: RoundCompletedDto) => void
   onMatchFinished: (dto: PlayerStandingDto[]) => void
   onReconnected: () => void
@@ -34,6 +35,7 @@ export function useLobbyConnection(lobbyId: number | null, token: string | null,
 
     connection.on('LobbyUpdated', (dto: LobbyDto) => latest.current.onLobbyUpdated(dto))
     connection.on('MatchStarted', (dto: StartMatchResultDto) => latest.current.onMatchStarted(dto))
+    connection.on('PlayerGuessed', (dto: PlayerGuessedDto) => latest.current.onPlayerGuessed(dto))
     connection.on('RoundCompleted', (dto: RoundCompletedDto) => latest.current.onRoundCompleted(dto))
     connection.on('MatchFinished', (dto: PlayerStandingDto[]) => latest.current.onMatchFinished(dto))
 

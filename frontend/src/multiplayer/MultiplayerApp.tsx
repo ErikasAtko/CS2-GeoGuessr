@@ -85,6 +85,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
           standings={mp.match.standings}
           members={lobby?.members ?? []}
           playerId={playerId}
+          guessedPlayerIds={mp.guessedThisRound}
           submitted={mp.submitted}
           error={mp.error}
           onSubmit={mp.submitGuess}

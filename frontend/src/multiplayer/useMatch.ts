@@ -4,7 +4,7 @@ import type { GuessPoint } from '../types'
 import { submitMatchGuess } from './api'
 import type { PlayerIdentity } from './useGuestIdentity'
 import { useAutoAdvance } from './useAutoAdvance'
-import type { PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
+import type { PlayerGuessedDto, PlayerStandingDto, RoundCompletedDto, StartMatchResultDto } from './types'
 
 /** Where the player is once they are in a lobby: still waiting in it, or somewhere in its match. */
 export type MatchPhase = 'lobby' | 'playing' | 'roundResult' | 'finished'
@@ -13,16 +13,26 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   const [phase, setPhase] = useState<MatchPhase>('lobby')
   const [match, setMatch] = useState<StartMatchResultDto | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const [guesses, setGuesses] = useState<PlayerGuessedDto[]>([])
   const [roundResult, setRoundResult] = useState<RoundCompletedDto | null>(null)
   const [standings, setStandings] = useState<PlayerStandingDto[] | null>(null)
 
   const enterMatch = (started: StartMatchResultDto) => {
     setMatch(started)
+    setGuesses(started.guessedPlayerIds.map((playerId) => ({ roundNumber: started.round.roundNumber, playerId })))
     setSubmitted(false)
     setRoundResult(null)
     setStandings(null)
     setError(null)
     setPhase('playing')
+  }
+
+  const playerGuessed = (dto: PlayerGuessedDto) => {
+    setGuesses((current) =>
+      current.some((g) => g.roundNumber === dto.roundNumber && g.playerId === dto.playerId)
+        ? current
+        : [...current, dto],
+    )
   }
 
   const roundCompleted = (dto: RoundCompletedDto) => {
@@ -61,6 +71,8 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     setPhase('playing')
   })
 
+  const guessedThisRound = guesses.filter((g) => g.roundNumber === match?.round.roundNumber).map((g) => g.playerId)
+
   const showStandings = () => {
     if (standings) setPhase('finished')
   }
@@ -69,10 +81,12 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     phase,
     match,
     submitted,
+    guessedThisRound,
     roundResult,
     standings,
     autoAdvanceSeconds,
     enterMatch,
+    playerGuessed,
     roundCompleted,
     matchFinished,
     submitGuess,

@@ -21,6 +21,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const connection = useLobbyConnection(session.lobby?.id ?? null, identity?.token ?? null, {
     onLobbyUpdated: session.lobbyUpdated,
     onMatchStarted: enterMatch,
+    onPlayerGuessed: game.playerGuessed,
     onRoundCompleted: game.roundCompleted,
     onMatchFinished: game.matchFinished,
     onReconnected: () => {
@@ -51,6 +52,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     lobby,
     match: game.match,
     submitted: game.submitted,
+    guessedThisRound: game.guessedThisRound,
     roundResult: game.roundResult,
     standings: game.standings,
     error,

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import GuessedFirstPill from '../components/GuessedFirstPill'
 import RoundLayout from '../components/RoundLayout'
-import ScoreboardTable from '../components/ScoreboardTable'
+import ScoreboardTable, { type ScoreboardColumn } from '../components/ScoreboardTable'
+import TickIcon from '../components/TickIcon'
 import { playerColor } from '../playerColors'
 import type { FloorPin, GuessPoint } from '../types'
 import type { LobbyMemberDto, MatchRoundDto, PlayerStandingDto } from './types'
@@ -10,6 +12,7 @@ interface Props {
   standings: PlayerStandingDto[]
   members: LobbyMemberDto[]
   playerId: number | null
+  guessedPlayerIds: number[]
   submitted: boolean
   error: string | null
   onSubmit: (point: GuessPoint) => void
@@ -20,6 +23,7 @@ export default function MultiplayerGameScreen({
   standings,
   members,
   playerId,
+  guessedPlayerIds,
   submitted,
   error,
   onSubmit,
@@ -32,6 +36,23 @@ export default function MultiplayerGameScreen({
     color: playerColor(s.playerId, members),
     score: s.totalScore,
   }))
+  const first = rows.find((row) => row.playerId === guessedPlayerIds[0])
+
+  const status: ScoreboardColumn = {
+    header: `${guessedPlayerIds.length}/${rows.length} guessed`,
+    cell: (row) =>
+      guessedPlayerIds.includes(row.playerId) ? (
+        <span className="guess-status guess-status-done">
+          <TickIcon />
+          Guessed
+        </span>
+      ) : (
+        <span className="guess-status">
+          <span className="guess-status-waiting" aria-hidden="true" />
+          Guessing...
+        </span>
+      ),
+  }
 
   return (
     <RoundLayout
@@ -41,9 +62,12 @@ export default function MultiplayerGameScreen({
       locked={submitted}
       onGuess={() => pending && onSubmit(pending)}
       guessLabel={submitted ? 'Guess locked' : 'Guess'}
+      photoOverlay={
+        first && <GuessedFirstPill name={first.name} color={first.color} isYou={first.playerId === playerId} />
+      }
       belowPhoto={
         <>
-          <ScoreboardTable rows={rows} playerId={playerId} />
+          <ScoreboardTable rows={rows} playerId={playerId} columns={[status]} />
           {error && <p className="error-text">{error}</p>}
         </>
       }

@@ -640,7 +640,7 @@ button:disabled {
   background: color-mix(in srgb, var(--success) 16%, transparent);
 }
 
-.ready-button-tick {
+.tick-icon {
   width: 1em;
   height: 1em;
   fill: none;
@@ -1854,6 +1854,75 @@ button:disabled {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text);
+}
+
+.guess-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(11px, 0.7vw, 14px);
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.guess-status-done {
+  color: var(--success);
+}
+
+.guess-status .tick-icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.guess-status-waiting {
+  width: 1.1em;
+  height: 1.1em;
+  box-sizing: border-box;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+}
+
+.guessed-first-pill {
+  position: absolute;
+  top: clamp(8px, 0.8vw, 14px);
+  right: clamp(8px, 0.8vw, 14px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.3em 1em 0.3em 0.3em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(12px, 0.8vw, 16px);
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--bg-overlay-strong);
+  border: 2px solid;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: guessed-first-hide var(--guessed-first-fade) ease-out var(--guessed-first-visible) forwards;
+}
+
+@keyframes guessed-first-hide {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guessed-first-pill {
+    animation-duration: 1ms;
+  }
+}
+
+.guessed-first-pill .player-avatar {
+  width: 2em;
+  height: 2em;
+  font-size: 0.8em;
 }
 
 @media (max-width: 900px) {

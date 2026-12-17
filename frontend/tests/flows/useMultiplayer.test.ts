@@ -45,7 +45,14 @@ const round = (roundNumber: number) => ({
   imageUrl: '/a.jpg',
   minimapUrl: '/m.png',
 })
-const match: StartMatchResultDto = { matchId: 3, lobbyId: 7, totalRounds: 2, round: round(1), standings: [] }
+const match: StartMatchResultDto = {
+  matchId: 3,
+  lobbyId: 7,
+  totalRounds: 2,
+  round: round(1),
+  standings: [],
+  guessedPlayerIds: [],
+}
 const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundCompletedDto => ({
   roundNumber: 1,
   actualX: 0.5,
@@ -415,6 +422,21 @@ describe('useMultiplayer: the match', () => {
 
     expect(result.current.match?.round.roundNumber).toBe(2)
     expect(result.current.match?.standings).toEqual(after)
+  })
+
+  it('ticks off each player once as they guess, and keeps an early guess for the next round until it starts', async () => {
+    const { result } = await inLobby({}, { lobby, match: { ...match, guessedPlayerIds: [2] } })
+    vi.useFakeTimers()
+
+    broadcast('PlayerGuessed', { roundNumber: 1, playerId: 1 })
+    broadcast('PlayerGuessed', { roundNumber: 1, playerId: 1 })
+    broadcast('RoundCompleted', roundCompleted(round(2)))
+    broadcast('PlayerGuessed', { roundNumber: 2, playerId: 2 })
+    expect(result.current.guessedThisRound).toEqual([2, 1])
+
+    act(() => vi.advanceTimersByTime(5000))
+
+    expect(result.current.guessedThisRound).toEqual([2])
   })
 
   it('keeps the last round on screen until the player asks for the standings', async () => {

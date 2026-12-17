@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import MultiplayerGameScreen from '../../src/multiplayer/MultiplayerGameScreen'
 import type { MatchRoundDto } from '../../src/multiplayer/types'
@@ -12,12 +12,18 @@ const round: MatchRoundDto = {
   minimapUrl: '/m.png',
 }
 
-const screenWith = (submitted: boolean, onSubmit: () => void) => (
+const players = [
+  { playerId: 1, nickname: 'ace', isReady: true, isHost: true },
+  { playerId: 2, nickname: 'bo', isReady: true, isHost: false },
+]
+
+const screenWith = ({ submitted = false, guessedPlayerIds = [] as number[], onSubmit = vi.fn() }) => (
   <MultiplayerGameScreen
     round={round}
-    standings={[{ playerId: 1, nickname: 'ace', totalScore: 4000 }]}
-    members={[{ playerId: 1, nickname: 'ace', isReady: true, isHost: true }]}
+    standings={players.map((p) => ({ playerId: p.playerId, nickname: p.nickname, totalScore: 0 }))}
+    members={players}
     playerId={1}
+    guessedPlayerIds={guessedPlayerIds}
     submitted={submitted}
     error={null}
     onSubmit={onSubmit}
@@ -34,15 +40,31 @@ function clickRadarAt(x: number, y: number) {
 describe('MultiplayerGameScreen', () => {
   it('sends the picked spot, then locks the guess so it can neither move nor be sent again', () => {
     const onSubmit = vi.fn()
-    const { rerender } = render(screenWith(false, onSubmit))
+    const { rerender } = render(screenWith({ onSubmit }))
 
     clickRadarAt(30, 60)
     fireEvent.click(screen.getByRole('button', { name: 'Guess' }))
-    rerender(screenWith(true, onSubmit))
+    rerender(screenWith({ submitted: true, onSubmit }))
     clickRadarAt(80, 10)
 
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ x: 0.3, y: 0.6, floor: 0 })
     expect(screen.getByRole('button', { name: 'Guess locked' })).toHaveProperty('disabled', true)
     expect(radar().className).not.toContain('minimap-clickable')
+  })
+
+  it.each([
+    ['another player', [2, 1], 'bo guessed first'],
+    ['you', [1], 'You guessed first'],
+  ])('names who guessed first when it was %s, and ticks off only those who guessed', (_, guessed, pill) => {
+    render(screenWith({ guessedPlayerIds: guessed }))
+
+    expect(within(screen.getByRole('status')).getByText(pill)).toBeTruthy()
+    expect(screen.getAllByText('Guessed')).toHaveLength(guessed.length)
+  })
+
+  it('shows no pill before anyone has guessed', () => {
+    render(screenWith({}))
+
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })

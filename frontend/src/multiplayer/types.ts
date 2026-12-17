@@ -35,10 +35,16 @@ export interface StartMatchResultDto {
   totalRounds: number
   round: MatchRoundDto
   standings: PlayerStandingDto[]
+  guessedPlayerIds: number[]
 }
 
 export interface SubmitGuessAckDto {
   score: number
+}
+
+export interface PlayerGuessedDto {
+  roundNumber: number
+  playerId: number
 }
 
 export interface PlayerRoundResultDto {

@@ -204,6 +204,7 @@ describe('entering multiplayer from the home screen', () => {
       totalRounds: 2,
       round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
       standings: [],
+      guessedPlayerIds: [],
     }
     fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
 
