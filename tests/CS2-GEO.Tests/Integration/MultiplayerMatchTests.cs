@@ -80,6 +80,28 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task RoundCompleted_CarriesTotalsAndNextMap_AndAReloadGetsTheSameTotals()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+        var alicesGuess = await alice.GuessAsync(match.MatchId, 1, 0.2, 0.2);
+        var bobsGuess = await bob.GuessAsync(match.MatchId, 1, 0.8, 0.8);
+        var alicesScore = (await alicesGuess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score;
+        var bobsScore = (await bobsGuess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score;
+
+        var completed = await alice.WaitForAsync<RoundCompletedDto>("RoundCompleted");
+        var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+
+        using var scope = factory.Services.CreateScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<IMatchRepository>().GetInProgressByLobbyIdAsync(match.LobbyId, Cancellation);
+        Assert.Equal(stored!.Rounds.Single(r => r.RoundNumber == 2).Location.Map.Code, completed.NextRound!.MapCode);
+        var expected = new Dictionary<int, int> { [alice.Id] = alicesScore, [bob.Id] = bobsScore };
+        Assert.Equal(expected, completed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
+        Assert.Equal(expected, resumed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
+    }
+
+    [Fact]
     public async Task Guess_SameRoundTwice_Returns400()
     {
         var alice = await PlayerAsync("Alice");

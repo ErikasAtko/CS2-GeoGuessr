@@ -122,7 +122,8 @@ public class MatchRoundService(
             round.Location.X,
             round.Location.Y,
             results,
-            nextRound?.ToMatchRoundDto()));
+            nextRound?.ToMatchRoundDto(),
+            match.ToStandings()));
 
         if (nextRound is null)
             await FinishMatchAsync(match);
@@ -136,12 +137,7 @@ public class MatchRoundService(
         await matches.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Match {MatchId} in lobby {LobbyId} finished", match.Id, match.LobbyId);
 
-        var standings = match.Participants
-            .OrderByDescending(p => p.TotalScore)
-            .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore))
-            .ToList();
-
-        await notifier.MatchFinishedAsync(match.LobbyId, standings);
+        await notifier.MatchFinishedAsync(match.LobbyId, match.ToStandings());
 
         // Nothing changes a finished lobby any more, so its lock can go.
         gate.Forget(match.LobbyId);

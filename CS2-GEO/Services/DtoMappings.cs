@@ -48,8 +48,14 @@ public static class DtoMappings
             .ToList());
 
     public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round) =>
-        new(match.Id, match.LobbyId, match.Rounds.Count, round.ToMatchRoundDto());
+        new(match.Id, match.LobbyId, match.Rounds.Count, round.ToMatchRoundDto(), match.ToStandings());
 
     public static MatchRoundDto ToMatchRoundDto(this MatchRound round) =>
-        new(round.RoundNumber, round.LocationId, round.Location.ImageUrl, round.Location.Map.MinimapUrl);
+        new(round.RoundNumber, round.LocationId, round.Location.Map.Code, round.Location.ImageUrl, round.Location.Map.MinimapUrl);
+
+    public static List<PlayerStandingDto> ToStandings(this Match match) =>
+        match.Participants
+            .OrderByDescending(p => p.TotalScore)
+            .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore))
+            .ToList();
 }

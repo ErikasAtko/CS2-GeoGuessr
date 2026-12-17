@@ -2,9 +2,9 @@ namespace CS2_GEO.Dtos;
 
 public record StartMatchRequestDto(string JoinCode);
 
-public record MatchRoundDto(int RoundNumber, int LocationId, string ImageUrl, string MinimapUrl);
+public record MatchRoundDto(int RoundNumber, int LocationId, string MapCode, string ImageUrl, string MinimapUrl);
 
-public record StartMatchResultDto(int MatchId, int LobbyId, int TotalRounds, MatchRoundDto Round);
+public record StartMatchResultDto(int MatchId, int LobbyId, int TotalRounds, MatchRoundDto Round, List<PlayerStandingDto> Standings);
 
 /// <summary>A guess for one round. <paramref name="RoundNumber"/> is the round the client is showing, so a guess for a round that already closed is rejected instead of being scored against the next one.</summary>
 public record SubmitGuessRequestDto(int RoundNumber, double X, double Y);
@@ -18,6 +18,7 @@ public record RoundCompletedDto(
     double ActualX,
     double ActualY,
     List<PlayerRoundResultDto> Results,
-    MatchRoundDto? NextRound);
+    MatchRoundDto? NextRound,
+    List<PlayerStandingDto> Standings);
 
 public record PlayerStandingDto(int PlayerId, string Nickname, int TotalScore);
