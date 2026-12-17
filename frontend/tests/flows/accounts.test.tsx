@@ -151,7 +151,7 @@ describe('playing multiplayer with an account', () => {
     await waitFor(() => expect(tokensSentTo(fetchMock, '/current')).toEqual(['Bearer guest-token']))
   })
 
-  it('offers to log in next to the nickname, and then drops the refused nickname error', async () => {
+  it('offers to log in when the nickname is refused, then goes straight into the lobby as the account', async () => {
     const lobby = {
       id: 7,
       joinCode: 'K7Q2XM',
@@ -161,7 +161,7 @@ describe('playing multiplayer with an account', () => {
       maxPlayers: 8,
       members: [{ playerId: 9, nickname: 'Ieva', isReady: true, isHost: true }],
     }
-    fakeBackend({
+    const fetchMock = fakeBackend({
       'POST /api/guest-sessions': () => json(409, 'Nickname belongs to a registered player'),
       'POST /api/accounts/login': session,
       'GET /api/maps': [],
@@ -171,14 +171,15 @@ describe('playing multiplayer with an account', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'Ieva' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText(/Nickname belongs to a registered player/)
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
+    const guestDialog = within(screen.getByRole('dialog', { name: 'Play multiplayer' }))
+    expect((await guestDialog.findByRole('alert')).textContent).toBe('Nickname belongs to a registered player')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    fireEvent.click(guestDialog.getByRole('button', { name: 'Log in' }))
     logInThroughDialog()
 
     expect(await screen.findByRole('heading', { name: "Ieva's lobby" })).toBeTruthy()
-    await waitFor(() => expect(screen.queryByText(/Nickname belongs to a registered player/)).toBeNull())
+    expect(tokensSentTo(fetchMock, '/current')).toEqual(['Bearer account-token'])
   })
 })
 

@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import './App.css'
 import AccountDialog from './components/AccountDialog'
 import AppHeader from './components/AppHeader'
+import GuestDialog from './components/GuestDialog'
 import HomeHeaderActions from './components/HomeHeaderActions'
 import HomeScreen from './components/HomeScreen'
 import SinglePlayerApp from './components/SinglePlayerApp'
 import { useAccount } from './hooks/useAccount'
+import { useMultiplayerEntry } from './hooks/useMultiplayerEntry'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
 import { forgetGuest, getStoredNickname } from './multiplayer/guestStorage'
 import type { MultiplayerIntent } from './multiplayer/useMultiplayer'
@@ -37,6 +39,13 @@ function App() {
     setIntent(next)
     setMultiplayerVisit((visit) => visit + 1)
     setMode('multiplayer')
+  }
+
+  const entry = useMultiplayerEntry({ account, logIn, register, openMultiplayer })
+
+  const enterMultiplayer = (next: MultiplayerIntent) => {
+    setHomeError(null)
+    entry.enterMultiplayer(next)
   }
 
   const backToModes = () => {
@@ -72,24 +81,32 @@ function App() {
             setHomeError(null)
             setMode('single')
           }}
-          onCreateLobby={() => openMultiplayer({ kind: 'create' })}
-          onJoinLobby={(joinCode) => openMultiplayer({ kind: 'join', joinCode })}
+          onCreateLobby={() => enterMultiplayer({ kind: 'create' })}
+          onJoinLobby={(joinCode) => enterMultiplayer({ kind: 'join', joinCode })}
         />
       )}
       {(mode === 'single' || mode === 'lastMatch') && (
         <SinglePlayerApp initialMatch={lastMatch} onBackToModes={backToModes} />
       )}
       {mode === 'multiplayer' && (
-        <MultiplayerApp
-          key={multiplayerVisit}
-          account={account}
-          intent={intent}
+        <MultiplayerApp key={multiplayerVisit} account={account} intent={intent} onBackToModes={leaveMultiplayer} />
+      )}
+      {entry.waitingIntent && !showAccountDialog && (
+        <GuestDialog
+          onPlayAsGuest={entry.playAsGuest}
           onLogIn={() => setShowAccountDialog(true)}
-          onBackToModes={leaveMultiplayer}
+          onClose={entry.cancel}
         />
       )}
       {showAccountDialog && (
-        <AccountDialog onLogIn={logIn} onRegister={register} onClose={() => setShowAccountDialog(false)} />
+        <AccountDialog
+          onLogIn={entry.logInAndContinue}
+          onRegister={entry.registerAndContinue}
+          onClose={() => {
+            setShowAccountDialog(false)
+            entry.cancel()
+          }}
+        />
       )}
     </>
   )

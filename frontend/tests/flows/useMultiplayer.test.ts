@@ -1,7 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LobbyDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
-import { getStoredNickname } from '../../src/multiplayer/guestStorage'
 import { useMultiplayer } from '../../src/multiplayer/useMultiplayer'
 import { fakeBackend, json } from '../helpers'
 
@@ -83,31 +82,12 @@ beforeEach(() => {
 })
 
 describe('useMultiplayer: who the player is', () => {
-  it('asks for a nickname when the tab has no guest identity yet', () => {
+  it('leaves without a message when the tab has no player, as after a reload that lost it', () => {
+    const fetchMock = fakeBackend({})
     const { result } = renderHook(() => useMultiplayer())
 
-    expect(result.current.screen).toBe('nickname')
-    expect(getStoredNickname()).toBeNull()
-  })
-
-  it('remembers the new guest for this tab and moves on to the lobby', async () => {
-    fakeBackend({ 'POST /api/guest-sessions': ace })
-    const { result } = renderHook(() => useMultiplayer())
-
-    act(() => result.current.identify('ace'))
-
-    await waitFor(() => expect(result.current.screen).toBe('lobby'))
-    expect(getStoredNickname()).toBe('ace')
-  })
-
-  it('shows why the nickname was refused and stays on the nickname step', async () => {
-    fakeBackend({ 'POST /api/guest-sessions': () => json(400, { detail: 'Nickname is taken.' }) })
-    const { result } = renderHook(() => useMultiplayer())
-
-    act(() => result.current.identify('ace'))
-
-    await waitFor(() => expect(result.current.error).toContain('Nickname is taken.'))
-    expect(result.current.screen).toBe('nickname')
+    expect(result.current.exit).toEqual({ message: null })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

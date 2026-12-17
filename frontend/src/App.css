@@ -1033,7 +1033,7 @@ button:disabled {
 }
 
 .how-to-play-content,
-.account-dialog-content {
+.form-dialog-content {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1041,7 +1041,7 @@ button:disabled {
 }
 
 .how-to-play-content h2,
-.account-dialog-content h2 {
+.form-dialog-content h2 {
   font-size: 34px;
 }
 
@@ -1083,17 +1083,17 @@ button:disabled {
   align-self: flex-end;
 }
 
-.account-dialog {
+.form-dialog {
   width: min(440px, calc(100vw - 32px));
 }
 
-.account-dialog-actions {
+.form-dialog-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
 }
 
-.account-dialog-switch {
+.form-dialog-switch {
   padding-top: 18px;
   border-top: 1px solid var(--panel-border);
   color: var(--text-muted);

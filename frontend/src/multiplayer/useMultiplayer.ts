@@ -3,22 +3,22 @@ import type { AuthSessionDto } from '../types'
 import { useGuestIdentity } from './useGuestIdentity'
 import { useLobbyActions } from './useLobbyActions'
 import { useLobbyConnection } from './useLobbyConnection'
-import { useLobbySession, type MultiplayerIntent } from './useLobbySession'
-import { useMatch, type MatchPhase } from './useMatch'
+import { useLobbySession, type MultiplayerExit, type MultiplayerIntent } from './useLobbySession'
+import { useMatch } from './useMatch'
 import type { LobbyDto, LobbyMemberDto, StartMatchResultDto } from './types'
 
 export type { MultiplayerExit, MultiplayerIntent } from './useLobbySession'
 
-export type MultiplayerScreen = 'nickname' | MatchPhase
-
 const WAITING = 'Waiting'
+// Only a tab that knows who plays opens multiplayer (see App), so one that doesn't has nothing to show.
+const NO_PLAYER: MultiplayerExit = { message: null }
 
 /** Multiplayer for one tab: wires who the player is, their lobby, its live connection and its match together. */
 export function useMultiplayer(account: AuthSessionDto | null = null, intent: MultiplayerIntent = null) {
   const [error, setError] = useState<string | null>(null)
-  const { identity, identify } = useGuestIdentity(account, setError)
+  const identity = useGuestIdentity(account)
   const game = useMatch(identity, setError)
-  const session = useLobbySession(identity, intent, setError, enterMatch)
+  const session = useLobbySession(identity, intent, enterMatch)
   const actions = useLobbyActions(identity, session.lobby, lobbyChanged, setError)
   const connection = useLobbyConnection(session.lobby?.id ?? null, identity?.token ?? null, {
     onLobbyUpdated: lobbyChanged,
@@ -60,7 +60,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const enteringLobby = !!identity && !lobby && !exit
 
   return {
-    screen: identity ? game.phase : 'nickname',
+    screen: game.phase,
     identity,
     lobby,
     match: game.match,
@@ -76,8 +76,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     reopening: actions.reopening,
     settingReady: actions.settingReady,
     autoAdvanceSeconds: game.autoAdvanceSeconds,
-    exit,
-    identify,
+    exit: identity ? exit : NO_PLAYER,
     changeMapsAction: actions.changeMapsAction,
     leaveLobbyAction,
     playAgainAction: actions.playAgainAction,

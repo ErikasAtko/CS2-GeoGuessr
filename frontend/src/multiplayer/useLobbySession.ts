@@ -23,7 +23,6 @@ const STILL_IN_MATCH_MESSAGE = "You are still in a match, so you can't join anot
 export function useLobbySession(
   identity: PlayerIdentity | null,
   intent: MultiplayerIntent,
-  setError: (message: string | null) => void,
   onMatchFound: (match: StartMatchResultDto) => void,
 ) {
   const [lobby, setLobby] = useState<LobbyDto | null>(null)
@@ -35,8 +34,6 @@ export function useLobbySession(
   useEffect(() => {
     if (!identity) return
     let cancelled = false
-    // Whatever went wrong before, like a refused nickname, was about who the player was until now.
-    setError(null)
     getCurrentSession(identity.token)
       .then((session) => {
         if (cancelled) return

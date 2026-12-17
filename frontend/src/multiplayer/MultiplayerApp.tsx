@@ -11,16 +11,14 @@ import LobbyRoom from './LobbyRoom'
 import MatchStandings from './MatchStandings'
 import MultiplayerGameScreen from './MultiplayerGameScreen'
 import MultiplayerRoundResult from './MultiplayerRoundResult'
-import NicknameScreen from './NicknameScreen'
 
 interface Props {
   account: AuthSessionDto | null
   intent: MultiplayerIntent
-  onLogIn: () => void
   onBackToModes: (message: string | null) => void
 }
 
-export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes }: Props) {
+export default function MultiplayerApp({ account, intent, onBackToModes }: Props) {
   const mp = useMultiplayer(account, intent)
   const { lobby, exit } = mp
   const { maps, failure: mapsFailure } = useMaps()
@@ -34,7 +32,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
   // Not while a round is being played: leaving then would only be a misclick away. Reloading the
   // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer). Not while the
   // player is still getting into a lobby either: the request would still put them in it.
-  const canLeave = !mp.enteringLobby && (mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished')
+  const canLeave = !mp.enteringLobby && (mp.screen === 'lobby' || mp.screen === 'finished')
   const playerId = mp.identity?.playerId ?? null
   const yourTotal = mp.match?.standings.find((s) => s.playerId === playerId)?.totalScore ?? 0
 
@@ -67,7 +65,6 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
         )}
       </AppHeader>
       {mp.screen === 'lobby' && lobby && mapsFailure && <ErrorBanner failure={mapsFailure} />}
-      {mp.screen === 'nickname' && <NicknameScreen error={mp.error} onIdentify={mp.identify} onLogIn={onLogIn} />}
       {mp.screen === 'lobby' && lobby && (
         <LobbyRoom
           lobby={lobby}

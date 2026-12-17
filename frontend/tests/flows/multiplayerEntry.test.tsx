@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import type { MatchSummaryDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
@@ -45,7 +45,7 @@ describe('entering multiplayer from the home screen', () => {
     fireEvent.change(screen.getByLabelText('Got a lobby code?'), { target: { value: 'k7q-2xm' } })
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     const joins = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))
@@ -63,7 +63,7 @@ describe('entering multiplayer from the home screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/lobbies'))).toHaveLength(1)
@@ -91,17 +91,37 @@ describe('entering multiplayer from the home screen', () => {
     expect(screen.queryByRole('heading', { name: 'Where was this taken?' })).toBeNull()
   })
 
-  it('goes back to the home screen from multiplayer, and stays there after a reload', async () => {
-    fakeBackend({ 'GET /api/maps': [] })
-    const first = render(<App />)
+  it('stays on the home screen when the player cancels the nickname dialog', async () => {
+    const fetchMock = fakeBackend({})
+    render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Back to modes' }))
-    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    const dialog = within(await screen.findByRole('dialog', { name: 'Play multiplayer' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
-    first.unmount()
-    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not enter multiplayer when the nickname is accepted after the player cancelled', async () => {
+    let answerGuest = () => {}
+    const fetchMock = fakeBackend({
+      'POST /api/guest-sessions': () =>
+        new Promise<Response>((resolve) => {
+          answerGuest = () => resolve(json(200, ace))
+        }),
+    })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await act(async () => answerGuest())
+
+    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/lobbies'))).toHaveLength(0)
   })
 
   it('shows the guest nickname on the home screen once the tab has played multiplayer', async () => {
@@ -116,13 +136,13 @@ describe('entering multiplayer from the home screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByText('AC')).toBeTruthy()
   })
 
-  it('leaves the lobby when the player goes back to the home screen', async () => {
+  it('leaves the lobby when the player goes back to the home screen, and stays there after a reload', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     const fetchMock = fakeBackend({
       'GET /api/maps': [],
@@ -130,13 +150,17 @@ describe('entering multiplayer from the home screen', () => {
       'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
     })
     sessionStorage.setItem('cs2geo.mode', 'multiplayer')
-    render(<App />)
+    const first = render(<App />)
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(1)
+
+    first.unmount()
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
   })
 
   it('goes back to the home screen even when leaving the lobby fails', async () => {
@@ -167,7 +191,7 @@ describe('entering multiplayer from the home screen', () => {
     fireEvent.change(screen.getByLabelText('Got a lobby code?'), { target: { value: 'K7Q2XM' } })
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('No lobby with that code.')
     expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
