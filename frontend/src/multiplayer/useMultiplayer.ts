@@ -33,6 +33,7 @@ const DEFAULT_ROUND_COUNT = 5
 const DISCONNECTED_MESSAGE = 'You were disconnected, so you are no longer in the lobby.'
 // The server only says that the player is out, not why: two tabs logged in to one account are one player.
 const REMOVED_MESSAGE = 'You are no longer in the lobby. You may have left it in another tab.'
+const STILL_IN_MATCH_MESSAGE = "You are still in a match, so you can't join another lobby until it ends."
 
 // The server's reason as a plain sentence; no answer at all gets the usual "could not reach the server" advice.
 function errorText(action: string, error: unknown) {
@@ -79,6 +80,18 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
       .then((session) => {
         if (cancelled) return
         if (!session) return enterLobby()
+        const wantsAnotherLobby =
+          intent?.kind === 'create' || (intent?.kind === 'join' && intent.joinCode !== session.lobby.joinCode)
+        if (wantsAnotherLobby) {
+          if (session.match) return leaveWith(STILL_IN_MATCH_MESSAGE)
+          return leaveLobby(identity.token, session.lobby.joinCode)
+            .then(() => {
+              if (!cancelled) enterLobby()
+            })
+            .catch((e) => {
+              if (!cancelled) leaveWith(errorText('leave your old lobby', e))
+            })
+        }
         setLobby(session.lobby)
         if (session.match) {
           setMatch(session.match)
@@ -200,7 +213,8 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   }
 
   // Its live updates stop first: the others hear about the leave, and this tab has no need to see itself go.
-  // If the request fails the player is still in the lobby, and opening multiplayer again resumes it.
+  // If the request fails the player is still in the lobby: joining with its code resumes it, and creating a lobby
+  // or joining another leaves it first.
   const leaveLobbyAction = async () => {
     if (!identity || !lobby) return
     connectionRef.current?.stop()

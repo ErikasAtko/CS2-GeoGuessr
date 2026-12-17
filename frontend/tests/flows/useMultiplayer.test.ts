@@ -143,6 +143,45 @@ describe('useMultiplayer: the lobby', () => {
     expect(result.current.lobby).toBeNull()
   })
 
+  const anotherLobby = [
+    {
+      wants: 'join the lobby whose code the player typed',
+      intent: { kind: 'join', joinCode: 'ABCDEF' },
+      route: 'POST /api/lobbies/ABCDEF/join',
+    },
+    { wants: 'create a new lobby', intent: { kind: 'create' }, route: 'POST /api/lobbies' },
+  ] as const
+
+  it.each(anotherLobby)('leaves the lobby it is waiting in to $wants', async ({ intent, route }) => {
+    signedIn()
+    const fetchMock = fakeBackend({
+      'GET /api/lobbies/current': { lobby, match: null },
+      'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
+      [route]: { ...lobby, id: 8, joinCode: 'ABCDEF' },
+    })
+    const { result } = renderHook(() => useMultiplayer(null, intent))
+
+    await waitFor(() => expect(result.current.lobby?.joinCode).toBe('ABCDEF'))
+    const posts = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([url]) => `POST ${new URL(String(url)).pathname}`)
+    expect(posts).toEqual(['POST /api/lobbies/K7Q2XM/leave', route])
+  })
+
+  it.each(anotherLobby)('goes back home instead of trying to $wants while its match is running', async ({ intent }) => {
+    signedIn()
+    const fetchMock = fakeBackend({ 'GET /api/lobbies/current': { lobby, match } })
+    const { result } = renderHook(() => useMultiplayer(null, intent))
+
+    await waitFor(() =>
+      expect(result.current.exit).toEqual({
+        message: "You are still in a match, so you can't join another lobby until it ends.",
+      }),
+    )
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0)
+    expect(result.current.lobby).toBeNull()
+  })
+
   it('leaves without a message after a reload when the player is no longer in a lobby', async () => {
     signedIn()
     fakeBackend({ 'GET /api/lobbies/current': () => json(404, {}) })

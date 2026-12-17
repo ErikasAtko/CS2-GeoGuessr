@@ -65,7 +65,15 @@ describe('entering multiplayer from the home screen', () => {
 
   it('reopens multiplayer after a reload of a tab that was in multiplayer', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
-    fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match: null } })
+    let inLobby = false
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': () => (inLobby ? json(200, { lobby, match: null }) : json(404, {})),
+      'POST /api/lobbies': () => {
+        inLobby = true
+        return json(200, lobby)
+      },
+    })
     const first = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     await screen.findByRole('heading', { name: "bob's lobby" })
@@ -115,8 +123,8 @@ describe('entering multiplayer from the home screen', () => {
       'GET /api/lobbies/current': { lobby, match: null },
       'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
     })
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
@@ -132,8 +140,8 @@ describe('entering multiplayer from the home screen', () => {
       'GET /api/lobbies/current': { lobby, match: null },
       'POST /api/lobbies/K7Q2XM/leave': () => Promise.reject(new TypeError('Failed to fetch')),
     })
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
