@@ -80,6 +80,22 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Guess_TellsTheOthersWhoGuessed_AndAReloadMidRoundStillKnows()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+
+        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+
+        var guessed = await bob.WaitForAsync<PlayerGuessedDto>("PlayerGuessed");
+        var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+        Assert.Equal(new PlayerGuessedDto(1, alice.Id), guessed);
+        Assert.Equal(1, resumed.Round.RoundNumber);
+        Assert.Equal([alice.Id], resumed.GuessedPlayerIds);
+    }
+
+    [Fact]
     public async Task RoundCompleted_CarriesTotalsAndNextMap_AndAReloadGetsTheSameTotals()
     {
         var alice = await PlayerAsync("Alice");
@@ -174,7 +190,7 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var standings = await alice.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
         Assert.Null(round.NextRound);
         Assert.Equal(alice.Id, Assert.Single(round.Results).PlayerId);
-        Assert.Equal(["MatchStarted", "RoundCompleted", "MatchFinished"], alice.EventNames);
+        Assert.Equal(["MatchStarted", "PlayerGuessed", "RoundCompleted", "MatchFinished"], alice.EventNames);
         Assert.Equal(alicesScore, standings.Single(s => s.PlayerId == alice.Id).TotalScore);
         Assert.Equal(0, standings.Single(s => s.PlayerId == bob.Id).TotalScore);
     }

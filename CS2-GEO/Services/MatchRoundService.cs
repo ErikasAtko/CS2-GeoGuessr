@@ -57,6 +57,7 @@ public class MatchRoundService(
         participant.TotalScore += result.Score;
         await matches.AddGuessAsync(guess, CancellationToken.None);
         metrics.GuessScored(GameMode.Multiplayer, result.Score);
+        await notifier.PlayerGuessedAsync(match.LobbyId, new PlayerGuessedDto(roundNumber, playerId));
 
         await CompleteRoundIfDoneAsync(match, currentRound);
 

@@ -111,6 +111,7 @@ public sealed class TestPlayer : IAsyncDisposable
         _hub = _factory.CreateHubConnection();
         _hub.On<LobbyDto>("LobbyUpdated", e => Record("LobbyUpdated", e));
         _hub.On<StartMatchResultDto>("MatchStarted", e => Record("MatchStarted", e));
+        _hub.On<PlayerGuessedDto>("PlayerGuessed", e => Record("PlayerGuessed", e));
         _hub.On<RoundCompletedDto>("RoundCompleted", e => Record("RoundCompleted", e));
         _hub.On<List<PlayerStandingDto>>("MatchFinished", e => Record("MatchFinished", e));
 

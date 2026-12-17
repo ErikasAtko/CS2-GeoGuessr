@@ -48,7 +48,13 @@ public static class DtoMappings
             .ToList());
 
     public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round) =>
-        new(match.Id, match.LobbyId, match.Rounds.Count, round.ToMatchRoundDto(), match.ToStandings());
+        new(
+            match.Id,
+            match.LobbyId,
+            match.Rounds.Count,
+            round.ToMatchRoundDto(),
+            match.ToStandings(),
+            round.Guesses.OrderBy(g => g.SubmittedAt).ThenBy(g => g.Id).Select(g => g.PlayerId).ToList());
 
     public static MatchRoundDto ToMatchRoundDto(this MatchRound round) =>
         new(round.RoundNumber, round.LocationId, round.Location.Map.Code, round.Location.ImageUrl, round.Location.Map.MinimapUrl);
