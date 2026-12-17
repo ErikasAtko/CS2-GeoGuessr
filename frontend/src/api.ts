@@ -9,7 +9,14 @@ import type {
   RoundGuessDto,
 } from './types'
 
-export const BASE_URL = 'http://localhost:5080'
+/** The backend's address from the build's configuration; a build without one would send every request nowhere. */
+export function apiBaseUrl(env: { VITE_API_URL?: string } = import.meta.env) {
+  if (!env.VITE_API_URL)
+    throw new Error('VITE_API_URL is not set. Put the backend address in frontend/.env.development.')
+  return env.VITE_API_URL
+}
+
+export const BASE_URL = apiBaseUrl()
 
 /** How many rounds a singleplayer game has. The screens that describe a game read it from here. */
 export const ROUNDS_PER_GAME = 5

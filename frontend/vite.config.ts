@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // https://vite.dev/config/
@@ -14,6 +15,8 @@ export default defineConfig({
     // Tests live in tests/, next to src/ instead of inside it: src/ is what gets built and shipped.
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
+    // Tests run in "test" mode, which skips .env.development; they use the same backend address as the dev server.
+    env: loadEnv('development', import.meta.dirname, 'VITE_'),
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
