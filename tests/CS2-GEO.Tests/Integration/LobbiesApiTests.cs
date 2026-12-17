@@ -225,7 +225,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var match = await alice.HostMatchAsync(rounds: 1, bob);
         (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
         (await bob.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
-        await alice.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+        await alice.WaitForAsync<MatchSummaryDto>("MatchFinished");
 
         var response = await alice.GetCurrentAsync();
 

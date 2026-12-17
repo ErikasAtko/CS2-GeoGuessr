@@ -113,7 +113,7 @@ public sealed class TestPlayer : IAsyncDisposable
         _hub.On<StartMatchResultDto>("MatchStarted", e => Record("MatchStarted", e));
         _hub.On<PlayerGuessedDto>("PlayerGuessed", e => Record("PlayerGuessed", e));
         _hub.On<RoundCompletedDto>("RoundCompleted", e => Record("RoundCompleted", e));
-        _hub.On<List<PlayerStandingDto>>("MatchFinished", e => Record("MatchFinished", e));
+        _hub.On<MatchSummaryDto>("MatchFinished", e => Record("MatchFinished", e));
 
         await _hub.StartAsync(Cancellation);
         await _hub.InvokeAsync("JoinLobbyGroup", lobbyId, Token, Cancellation);

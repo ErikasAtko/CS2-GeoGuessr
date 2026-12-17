@@ -171,14 +171,14 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         foreach (var player in new[] { alice, bob })
         {
             // MatchFinished is the last broadcast of the match, so everything before it has arrived.
-            await player.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+            await player.WaitForAsync<MatchSummaryDto>("MatchFinished");
             Assert.Equal([1, 2, 3, 4, 5], player.Received<RoundCompletedDto>("RoundCompleted").Select(r => r.RoundNumber));
-            Assert.Single(player.Received<List<PlayerStandingDto>>("MatchFinished"));
+            Assert.Single(player.Received<MatchSummaryDto>("MatchFinished"));
         }
     }
 
     // Bob closes his tab while Alice waits for him. The round closes without him, the match finishes,
-    // and the last round's results reach Alice before the final standings.
+    // and the last round's results reach Alice before the final standings, which repeat every round.
     [Fact]
     public async Task PlayerLeaves_WhileOthersWaitForThem_RoundAndMatchFinishWithoutThem()
     {
@@ -191,12 +191,21 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         await bob.LeaveAsync();
 
         var round = await alice.WaitForAsync<RoundCompletedDto>("RoundCompleted");
-        var standings = await alice.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+        var summary = await alice.WaitForAsync<MatchSummaryDto>("MatchFinished");
+        var standings = summary.Standings;
         Assert.Null(round.NextRound);
         Assert.Equal(alice.Id, Assert.Single(round.Results).PlayerId);
         Assert.Equal(["MatchStarted", "PlayerGuessed", "RoundCompleted", "MatchFinished"], alice.EventNames);
         Assert.Equal(alicesScore, standings.Single(s => s.PlayerId == alice.Id).TotalScore);
         Assert.Equal(0, standings.Single(s => s.PlayerId == bob.Id).TotalScore);
+        Assert.Equal(alicesScore > 0 ? 1 : 0, standings.Single(s => s.PlayerId == alice.Id).RoundsWon);
+        Assert.Equal(0, standings.Single(s => s.PlayerId == bob.Id).RoundsWon);
+        var summarized = Assert.Single(summary.Rounds);
+        Assert.Equal(match.Round, summarized.Round);
+        Assert.Equal((round.ActualX, round.ActualY), (summarized.ActualX, summarized.ActualY));
+        Assert.Equal(round.Results, summarized.Results);
+        using var scope = factory.Services.CreateScope();
+        Assert.Equal(scope.ServiceProvider.GetRequiredService<IScoreCalculator>().MaxScore, summary.MaxPossibleScore);
     }
 
     public async ValueTask DisposeAsync()

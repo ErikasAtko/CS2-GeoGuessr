@@ -16,6 +16,6 @@ public interface IMatchNotifier
     Task RoundCompletedAsync(int lobbyId, RoundCompletedDto round);
 
     /// <param name="lobbyId">The lobby the match was played in.</param>
-    /// <param name="standings">The final standings, best first.</param>
-    Task MatchFinishedAsync(int lobbyId, List<PlayerStandingDto> standings);
+    /// <param name="summary">The final standings, best first, and every round's results.</param>
+    Task MatchFinishedAsync(int lobbyId, MatchSummaryDto summary);
 }

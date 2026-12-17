@@ -105,16 +105,7 @@ public class MatchRoundService(
         round.CompletedAt = time.GetUtcNow().UtcDateTime;
         await matches.SaveChangesAsync(CancellationToken.None);
 
-        var results = guesses
-            .Select(g => new PlayerRoundResultDto(
-                g.PlayerId,
-                match.Participants.First(p => p.PlayerId == g.PlayerId).Player.Nickname,
-                g.X,
-                g.Y,
-                g.Distance,
-                g.Score,
-                tierClassifier.Classify(g.Score).ToString()))
-            .ToList();
+        var results = guesses.ToRoundResults(match, tierClassifier);
 
         var nextRound = match.Rounds
             .OrderBy(r => r.RoundNumber)
@@ -141,7 +132,8 @@ public class MatchRoundService(
         await matches.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Match {MatchId} in lobby {LobbyId} finished", match.Id, match.LobbyId);
 
-        await notifier.MatchFinishedAsync(match.LobbyId, match.ToStandings());
+        var finished = (await matches.GetByIdAsync(match.Id, CancellationToken.None))!;
+        await notifier.MatchFinishedAsync(match.LobbyId, finished.ToMatchSummaryDto(tierClassifier, calculator.MaxScore));
 
         // Nothing changes a finished lobby any more, so its lock can go.
         gate.Forget(match.LobbyId);

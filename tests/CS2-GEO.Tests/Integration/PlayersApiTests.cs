@@ -107,7 +107,7 @@ public class PlayersApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
 
         (await alice.GuessAsync(match.MatchId, roundNumber: 1, x: 0.4, y: 0.4)).EnsureSuccessStatusCode();
         (await bob.GuessAsync(match.MatchId, roundNumber: 1, x: 0.6, y: 0.6)).EnsureSuccessStatusCode();
-        var standings = await alice.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+        var standings = (await alice.WaitForAsync<MatchSummaryDto>("MatchFinished")).Standings;
 
         var stats = await GetStatsAsync(alice.Id);
 

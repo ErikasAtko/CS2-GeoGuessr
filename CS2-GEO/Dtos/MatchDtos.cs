@@ -31,3 +31,9 @@ public record RoundCompletedDto(
     int MaxScore);
 
 public record PlayerStandingDto(int PlayerId, string Nickname, int TotalScore);
+
+public record FinalStandingDto(int PlayerId, string Nickname, int TotalScore, int RoundsWon);
+
+public record MatchRoundSummaryDto(MatchRoundDto Round, double ActualX, double ActualY, List<PlayerRoundResultDto> Results);
+
+public record MatchSummaryDto(List<FinalStandingDto> Standings, List<MatchRoundSummaryDto> Rounds, int MaxPossibleScore);

@@ -20,6 +20,8 @@ public class Match
 
     /// <summary>The first round whose results haven't gone out yet, or <c>null</c> once every round has.</summary>
     public MatchRound? CurrentRound() => Rounds.OrderBy(r => r.RoundNumber).FirstOrDefault(r => r.CompletedAt is null);
+
+    public int RoundsWonBy(int playerId) => Rounds.Count(r => r.IsWonBy(playerId));
 }
 
 /// <summary>One location in a match's fixed round order, the same for every participant.</summary>
@@ -39,6 +41,12 @@ public class MatchRound
     public DateTime? CompletedAt { get; set; }
 
     public List<PlayerGuess> Guesses { get; set; } = new();
+
+    public bool IsWonBy(int playerId)
+    {
+        var top = Guesses.Select(g => g.Score).DefaultIfEmpty(0).Max();
+        return top > 0 && Guesses.Any(g => g.PlayerId == playerId && g.Score == top);
+    }
 }
 
 /// <summary>A player's participation in one match, with their running total score.</summary>

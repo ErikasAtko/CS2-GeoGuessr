@@ -64,4 +64,28 @@ public static class DtoMappings
             .OrderByDescending(p => p.TotalScore)
             .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore))
             .ToList();
+
+    public static List<PlayerRoundResultDto> ToRoundResults(this IEnumerable<PlayerGuess> guesses, Match match, IScoreTierClassifier tiers) =>
+        guesses
+            .Select(g => new PlayerRoundResultDto(
+                g.PlayerId,
+                match.Participants.First(p => p.PlayerId == g.PlayerId).Player.Nickname,
+                g.X,
+                g.Y,
+                g.Distance,
+                g.Score,
+                tiers.Classify(g.Score).ToString()))
+            .ToList();
+
+    public static MatchSummaryDto ToMatchSummaryDto(this Match match, IScoreTierClassifier tiers, int maxScore) =>
+        new(
+            match.Participants
+                .OrderByDescending(p => p.TotalScore)
+                .Select(p => new FinalStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore, match.RoundsWonBy(p.PlayerId)))
+                .ToList(),
+            match.Rounds
+                .OrderBy(r => r.RoundNumber)
+                .Select(r => new MatchRoundSummaryDto(r.ToMatchRoundDto(), r.Location.X, r.Location.Y, r.Guesses.ToRoundResults(match, tiers)))
+                .ToList(),
+            maxScore * match.Rounds.Count);
 }
