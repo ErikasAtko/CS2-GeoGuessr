@@ -403,6 +403,20 @@ describe('useMultiplayer: the match', () => {
     expect(result.current.submitted).toBe(false)
   })
 
+  it("keeps everyone's totals from a resumed match and takes each round's new totals into the next round", async () => {
+    const before = [{ playerId: 1, nickname: 'ace', totalScore: 4000 }]
+    const after = [{ playerId: 1, nickname: 'ace', totalScore: 8500 }]
+    const { result } = await inLobby({}, { lobby, match: { ...match, standings: before } })
+    expect(result.current.match?.standings).toEqual(before)
+    vi.useFakeTimers()
+
+    broadcast('RoundCompleted', { ...roundCompleted(round(2)), standings: after })
+    act(() => vi.advanceTimersByTime(5000))
+
+    expect(result.current.match?.round.roundNumber).toBe(2)
+    expect(result.current.match?.standings).toEqual(after)
+  })
+
   it('keeps the last round on screen until the player asks for the standings', async () => {
     const { result } = await playing()
     const standings = [{ playerId: 1, nickname: 'ace', totalScore: 9000 }]

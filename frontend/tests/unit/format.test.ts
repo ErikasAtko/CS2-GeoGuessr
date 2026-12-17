@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatClock, formatNumber } from '../../src/format'
+import { sharedRanks } from '../../src/ranks'
 import { tierVariant } from '../../src/tier'
 
 describe('formatNumber', () => {
@@ -33,5 +34,15 @@ describe('tierVariant', () => {
 
   it('falls back to the default colour for a tier the frontend does not know yet', () => {
     expect(tierVariant('Legendary')).toBe('default')
+  })
+})
+
+describe('sharedRanks', () => {
+  it('gives equal scores the same rank and skips the places they share', () => {
+    expect(sharedRanks([9000, 7000, 7000, 5000, 5000, 5000, 100])).toEqual([1, 2, 2, 4, 4, 4, 7])
+  })
+
+  it('ranks nobody when there are no scores', () => {
+    expect(sharedRanks([])).toEqual([])
   })
 })

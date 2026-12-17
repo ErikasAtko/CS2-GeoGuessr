@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
+import type { StartMatchResultDto } from '../../src/multiplayer/types'
 import { fakeBackend, json } from '../helpers'
 
 // Getting from the home screen into multiplayer, through the real App. Only the backend and the
@@ -197,11 +198,12 @@ describe('entering multiplayer from the home screen', () => {
   it('offers no way out in the middle of a match', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     sessionStorage.setItem('cs2geo.mode', 'multiplayer')
-    const match = {
+    const match: StartMatchResultDto = {
       matchId: 3,
       lobbyId: 7,
       totalRounds: 2,
-      round: { roundNumber: 1, locationId: 101, imageUrl: '/a.jpg', minimapUrl: '/m.png' },
+      round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
+      standings: [],
     }
     fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
 

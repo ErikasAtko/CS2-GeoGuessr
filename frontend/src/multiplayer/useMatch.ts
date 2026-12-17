@@ -26,6 +26,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   }
 
   const roundCompleted = (dto: RoundCompletedDto) => {
+    setMatch((m) => (m ? { ...m, standings: dto.standings } : m))
     setRoundResult(dto)
     setError(null)
     setPhase('roundResult')

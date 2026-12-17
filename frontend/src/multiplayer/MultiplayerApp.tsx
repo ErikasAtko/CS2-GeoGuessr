@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import AppHeader from '../components/AppHeader'
 import ErrorBanner from '../components/ErrorBanner'
 import HeaderBackButton from '../components/HeaderBackButton'
+import RoundStats from '../components/RoundStats'
 import { useMaps } from '../hooks/useMaps'
+import { catalogMapOf } from '../mapCatalog'
 import type { AuthSessionDto } from '../types'
 import { useMultiplayer, type MultiplayerIntent } from './useMultiplayer'
 import LobbyRoom from './LobbyRoom'
@@ -33,6 +35,8 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
   // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer). Not while the
   // player is still getting into a lobby either: the request would still put them in it.
   const canLeave = !mp.enteringLobby && (mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished')
+  const playerId = mp.identity?.playerId ?? null
+  const yourTotal = mp.match?.standings.find((s) => s.playerId === playerId)?.totalScore ?? 0
 
   // Going back leaves the lobby, so "Create a lobby" afterwards makes a new one. Waits for the leave, or
   // a quick click on "Create a lobby" could still find the player in the old one.
@@ -49,13 +53,21 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
             {mp.screen === 'lobby' && lobby ? 'Leave lobby' : 'Back to modes'}
           </HeaderBackButton>
         )}
+        {mp.screen === 'playing' && mp.match && (
+          <RoundStats
+            mapName={catalogMapOf(mp.match.round.mapCode)?.displayName ?? mp.match.round.mapCode}
+            roundNumber={mp.match.round.roundNumber}
+            totalRounds={mp.match.totalRounds}
+            score={yourTotal}
+          />
+        )}
       </AppHeader>
       {mp.screen === 'lobby' && lobby && mapsFailure && <ErrorBanner failure={mapsFailure} />}
       {mp.screen === 'nickname' && <NicknameScreen error={mp.error} onIdentify={mp.identify} onLogIn={onLogIn} />}
       {mp.screen === 'lobby' && lobby && (
         <LobbyRoom
           lobby={lobby}
-          playerId={mp.identity?.playerId ?? null}
+          playerId={playerId}
           maps={maps}
           isHost={mp.isHost}
           startingMatch={mp.startingMatch}
@@ -70,7 +82,9 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
         <MultiplayerGameScreen
           key={mp.match.round.roundNumber}
           round={mp.match.round}
-          totalRounds={mp.match.totalRounds}
+          standings={mp.match.standings}
+          members={lobby?.members ?? []}
+          playerId={playerId}
           submitted={mp.submitted}
           error={mp.error}
           onSubmit={mp.submitGuess}
@@ -80,7 +94,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
         <MultiplayerRoundResult
           minimapUrl={mp.match.round.minimapUrl}
           result={mp.roundResult}
-          playerId={mp.identity?.playerId ?? null}
+          playerId={playerId}
           members={mp.lobby?.members ?? []}
           error={mp.error}
           standingsReady={!!mp.standings}

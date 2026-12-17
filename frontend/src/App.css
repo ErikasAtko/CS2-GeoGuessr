@@ -1754,6 +1754,108 @@ button:disabled {
   border-color: var(--disabled-bg);
 }
 
+.guess-button.guess-button-locked:disabled {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, var(--panel));
+  border-color: color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+.round-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.round-screen:has(.scoreboard) {
+  align-items: stretch;
+}
+
+.round-screen:has(.scoreboard) .guess-button {
+  margin-top: auto;
+}
+
+.scoreboard {
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  --scoreboard-row: clamp(34px, 4.6svh, 52px);
+  --scoreboard-text: clamp(15px, 1.1vw, 22px);
+  --scoreboard-cell-x: clamp(10px, 1.1vw, 22px);
+}
+
+.scoreboard-crowded {
+  --scoreboard-row: clamp(22px, 3.1svh, 36px);
+  --scoreboard-text: clamp(13px, 0.88vw, 17px);
+}
+
+.scoreboard table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--scoreboard-text);
+}
+
+.scoreboard th {
+  height: clamp(26px, 3.2svh, 38px);
+  padding: 0 var(--scoreboard-cell-x);
+  text-align: left;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(11px, 0.7vw, 14px);
+  letter-spacing: var(--display-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.scoreboard td {
+  height: var(--scoreboard-row);
+  padding: 0 var(--scoreboard-cell-x);
+  text-align: left;
+  border-bottom: 1px solid var(--panel-border);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.scoreboard tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.scoreboard .scoreboard-rank {
+  width: 1.5em;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.scoreboard td.scoreboard-rank {
+  color: var(--player-color);
+}
+
+.scoreboard-player {
+  width: 100%;
+}
+
+.scoreboard-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--player-color);
+}
+
+.scoreboard-you {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.scoreboard .scoreboard-score {
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
 @media (max-width: 900px) {
   .round-screen {
     grid-template-columns: minmax(0, 1fr);
