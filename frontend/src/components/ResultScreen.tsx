@@ -1,22 +1,28 @@
+import type { CSSProperties, ReactNode } from 'react'
 import { assetUrl } from '../api'
 import { formatNumber } from '../format'
 import { tierVariant } from '../tier'
 import type { GuessPoint, GuessResultDto, RoundDto } from '../types'
 import Button from './Button'
-import MinimapGuesser from './MinimapGuesser'
+import MinimapGuesser, { type ExtraGuess } from './MinimapGuesser'
 import Panel from './Panel'
 import RoundDots from './RoundDots'
 import StatTile from './StatTile'
 import Tag from './Tag'
 
 interface Props {
-  round: RoundDto
+  round: Pick<RoundDto, 'imageUrl' | 'minimapUrl'>
   guess: GuessPoint | null
+  /** Your guess's pin, line and legend colour; the accent when left out. */
+  guessColor?: string
+  otherGuesses?: ExtraGuess[]
   result: GuessResultDto
   roundNumber: number
   totalRounds: number
   totalScore: number
   nextLabel: string
+  nextDisabled?: boolean
+  leaderboard?: ReactNode
   onNext: () => void
   onQuit: () => void
 }
@@ -24,22 +30,29 @@ interface Props {
 export default function ResultScreen({
   round,
   guess,
+  guessColor,
+  otherGuesses,
   result,
   roundNumber,
   totalRounds,
   totalScore,
   nextLabel,
+  nextDisabled = false,
+  leaderboard,
   onNext,
   onQuit,
 }: Props) {
+  const style = guessColor ? ({ '--guess-color': guessColor } as CSSProperties) : undefined
+
   return (
-    <main className="round-result">
+    <main className="round-result" style={style}>
       <img className="round-result-backdrop" src={assetUrl(round.imageUrl)} alt="" />
 
       <Panel className="radar-panel round-result-radar">
         <MinimapGuesser
           minimapUrl={assetUrl(round.minimapUrl)}
           guess={guess ?? undefined}
+          extraGuesses={otherGuesses}
           actual={{ x: result.actualX, y: result.actualY }}
         />
         <div className="radar-legend">
@@ -78,8 +91,10 @@ export default function ResultScreen({
           </Panel>
         </div>
 
+        {leaderboard}
+
         <div className="round-result-actions">
-          <Button className="round-result-next" onClick={onNext}>
+          <Button className="round-result-next" onClick={onNext} disabled={nextDisabled}>
             {nextLabel}
           </Button>
           <Button className="round-result-quit" variant="secondary" onClick={onQuit}>

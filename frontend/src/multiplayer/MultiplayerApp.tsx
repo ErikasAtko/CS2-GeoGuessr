@@ -45,6 +45,10 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
     void mp.leaveLobbyAction().then(() => onBackToModes(null))
   }
 
+  // A running match can't be left, so the player stays in it: going home only closes this tab's connection
+  // (this screen unmounts), the server sees them offline, and opening multiplayer again resumes the match.
+  const quitMatch = () => onBackToModes(null)
+
   return (
     <>
       <AppHeader>
@@ -93,14 +97,16 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
       )}
       {mp.screen === 'roundResult' && mp.match && mp.roundResult && (
         <MultiplayerRoundResult
-          minimapUrl={mp.match.round.minimapUrl}
+          round={mp.match.round}
           result={mp.roundResult}
+          totalRounds={mp.match.totalRounds}
           playerId={playerId}
-          members={mp.lobby?.members ?? []}
+          members={lobby?.members ?? []}
           error={mp.error}
           standingsReady={!!mp.standings}
           autoAdvanceSeconds={mp.autoAdvanceSeconds}
           onShowStandings={mp.showStandings}
+          onQuit={quitMatch}
         />
       )}
       {mp.screen === 'finished' && mp.standings && <MultiplayerSummaryScreen standings={mp.standings} />}

@@ -54,6 +54,7 @@ export interface PlayerRoundResultDto {
   y: number
   distanceUnits: number
   score: number
+  tier: string
 }
 
 export interface RoundCompletedDto {
@@ -63,6 +64,7 @@ export interface RoundCompletedDto {
   results: PlayerRoundResultDto[]
   nextRound: MatchRoundDto | null
   standings: PlayerStandingDto[]
+  maxScore: number
 }
 
 export interface PlayerStandingDto {

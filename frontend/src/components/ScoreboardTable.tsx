@@ -13,6 +13,7 @@ export interface ScoreboardRow {
 
 export interface ScoreboardColumn {
   header: ReactNode
+  className?: string
   cell: (row: ScoreboardRow) => ReactNode
 }
 
@@ -20,9 +21,10 @@ interface Props {
   rows: ScoreboardRow[]
   playerId: number | null
   columns?: ScoreboardColumn[]
+  afterName?: (row: ScoreboardRow) => ReactNode
 }
 
-export default function ScoreboardTable({ rows, playerId, columns = [] }: Props) {
+export default function ScoreboardTable({ rows, playerId, columns = [], afterName }: Props) {
   const crowded = rows.length >= CROWDED_FROM
   const ranks = sharedRanks(rows.map((row) => row.score))
 
@@ -34,7 +36,9 @@ export default function ScoreboardTable({ rows, playerId, columns = [] }: Props)
             <th className="scoreboard-rank">#</th>
             <th className="scoreboard-player">Player</th>
             {columns.map((column, i) => (
-              <th key={i}>{column.header}</th>
+              <th key={i} className={column.className}>
+                {column.header}
+              </th>
             ))}
             <th className="scoreboard-score">Score</th>
           </tr>
@@ -52,9 +56,12 @@ export default function ScoreboardTable({ rows, playerId, columns = [] }: Props)
                 <td className="scoreboard-player">
                   <span className="scoreboard-name">{row.name}</span>
                   {isYou && <span className="scoreboard-you"> (you)</span>}
+                  {afterName?.(row)}
                 </td>
                 {columns.map((column, i) => (
-                  <td key={i}>{column.cell(row)}</td>
+                  <td key={i} className={column.className}>
+                    {column.cell(row)}
+                  </td>
                 ))}
                 <td className="scoreboard-score">{formatNumber(row.score)}</td>
               </tr>

@@ -1,15 +1,20 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
-import type { StartMatchResultDto } from '../../src/multiplayer/types'
+import type { RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
 import { fakeBackend, json } from '../helpers'
 
 // Getting from the home screen into multiplayer, through the real App. Only the backend and the
 // SignalR hub are faked. The lobby screen itself is about to be redesigned, so these tests use
 // as little of its markup as they can: if they break after the redesign, update the queries,
 // not what the tests check.
+const hub = vi.hoisted(() => ({ handlers: new Map<string, (dto: unknown) => void>(), stop: vi.fn() }))
+
 vi.mock('../../src/multiplayer/connection', () => ({
-  createConnection: () => ({ on: vi.fn(), stop: vi.fn() }),
+  createConnection: () => ({
+    on: (event: string, handler: (dto: unknown) => void) => hub.handlers.set(event, handler),
+    stop: hub.stop,
+  }),
   joinLobbyGroup: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -195,22 +200,47 @@ describe('entering multiplayer from the home screen', () => {
     expect(await screen.findByRole('button', { name: 'Leave lobby' })).toBeTruthy()
   })
 
+  const match: StartMatchResultDto = {
+    matchId: 3,
+    lobbyId: 7,
+    totalRounds: 2,
+    round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
+    standings: [],
+    guessedPlayerIds: [],
+  }
+
   it('offers no way out in the middle of a match', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     sessionStorage.setItem('cs2geo.mode', 'multiplayer')
-    const match: StartMatchResultDto = {
-      matchId: 3,
-      lobbyId: 7,
-      totalRounds: 2,
-      round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
-      standings: [],
-      guessedPlayerIds: [],
-    }
     fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
 
     render(<App />)
 
     await screen.findByAltText('Minimap')
     expect(screen.queryByRole('button', { name: 'Back to modes' })).toBeNull()
+  })
+
+  it('quits a round result to the home screen without leaving the match', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
+    const fetchMock = fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
+    render(<App />)
+    await screen.findByAltText('Minimap')
+    const completed: RoundCompletedDto = {
+      roundNumber: 1,
+      actualX: 0.5,
+      actualY: 0.5,
+      results: [],
+      nextRound: null,
+      standings: [],
+      maxScore: 5000,
+    }
+    act(() => hub.handlers.get('RoundCompleted')!(completed))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Quit' }))
+
+    expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(hub.stop).toHaveBeenCalled()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(0)
   })
 })

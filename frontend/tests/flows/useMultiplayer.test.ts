@@ -60,6 +60,7 @@ const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundComple
   results: [],
   nextRound,
   standings: [],
+  maxScore: 5000,
 })
 
 function signedIn() {

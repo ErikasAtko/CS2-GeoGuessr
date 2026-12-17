@@ -2026,7 +2026,20 @@ button:disabled {
 }
 
 .radar-legend-guess::before {
-  background: var(--accent);
+  background: var(--guess-color, var(--accent));
+}
+
+.round-result .pin-guess {
+  background: var(--guess-color, var(--accent));
+}
+
+.round-result .guess-line line {
+  stroke: var(--guess-color, var(--accent));
+}
+
+.round-result-radar .pin-extra {
+  width: 14px;
+  height: 14px;
 }
 
 .round-result-details .tag {
@@ -2137,6 +2150,39 @@ button:disabled {
 .round-result-quit {
   width: 152px;
   font-size: 18px;
+}
+
+.round-result-details .scoreboard {
+  margin-top: 16px;
+}
+
+.scoreboard .round-gain-cell {
+  text-align: right;
+}
+
+.round-gain {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--success);
+}
+
+.round-gain-none {
+  color: var(--text-muted);
+}
+
+.rank-move {
+  margin-left: 0.4em;
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+.rank-move-up {
+  color: var(--success);
+}
+
+.rank-move-down {
+  color: var(--danger);
 }
 
 @media (max-width: 900px) {

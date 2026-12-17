@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatClock, formatNumber } from '../../src/format'
-import { sharedRanks } from '../../src/ranks'
+import { placesMoved, sharedRanks } from '../../src/ranks'
 import { tierVariant } from '../../src/tier'
 
 describe('formatNumber', () => {
@@ -44,5 +44,39 @@ describe('sharedRanks', () => {
 
   it('ranks nobody when there are no scores', () => {
     expect(sharedRanks([])).toEqual([])
+  })
+})
+
+describe('placesMoved', () => {
+  it('moves a player up past the ones they overtook and the overtaken ones down', () => {
+    const moved = placesMoved([
+      { playerId: 1, total: 9000, roundScore: 5000 },
+      { playerId: 2, total: 8000, roundScore: 1000 },
+      { playerId: 3, total: 6000, roundScore: 0 },
+    ])
+
+    expect(moved).toEqual(
+      new Map([
+        [1, 2],
+        [2, -1],
+        [3, -1],
+      ]),
+    )
+  })
+
+  it('counts players tied on total as sharing a place', () => {
+    const moved = placesMoved([
+      { playerId: 1, total: 4000, roundScore: 2000 },
+      { playerId: 2, total: 4000, roundScore: 0 },
+      { playerId: 3, total: 1000, roundScore: 0 },
+    ])
+
+    expect(moved).toEqual(
+      new Map([
+        [1, 1],
+        [2, 0],
+        [3, 0],
+      ]),
+    )
   })
 })
