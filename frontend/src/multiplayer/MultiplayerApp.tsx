@@ -18,10 +18,9 @@ interface Props {
   intent: MultiplayerIntent
   onLogIn: () => void
   onBackToModes: (message: string | null) => void
-  onNewLobby: () => void
 }
 
-export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes, onNewLobby }: Props) {
+export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes }: Props) {
   const mp = useMultiplayer(account, intent)
   const { lobby, exit } = mp
   const { maps, failure: mapsFailure } = useMaps()
@@ -88,7 +87,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
           key={mp.match.round.roundNumber}
           round={mp.match.round}
           standings={mp.match.standings}
-          members={lobby?.members ?? []}
+          members={mp.matchMembers}
           playerId={playerId}
           guessedPlayerIds={mp.guessedThisRound}
           submitted={mp.submitted}
@@ -102,7 +101,7 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
           result={mp.roundResult}
           totalRounds={mp.match.totalRounds}
           playerId={playerId}
-          members={lobby?.members ?? []}
+          members={mp.matchMembers}
           error={mp.error}
           standingsReady={!!mp.summary}
           autoAdvanceSeconds={mp.autoAdvanceSeconds}
@@ -114,8 +113,12 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
         <MatchStandings
           summary={mp.summary}
           playerId={playerId}
-          members={lobby?.members ?? []}
-          onNewLobby={onNewLobby}
+          members={mp.matchMembers}
+          isHost={mp.isHost}
+          hostName={lobby?.members.find((m) => m.isHost)?.nickname ?? null}
+          reopening={mp.reopening}
+          error={mp.error}
+          onPlayAgain={mp.playAgainAction}
           onMainMenu={backToModes}
         />
       )}

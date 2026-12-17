@@ -465,3 +465,56 @@ describe('useMultiplayer: the match', () => {
     expect(result.current.screen).toBe('finished')
   })
 })
+
+describe('useMultiplayer: after the match', () => {
+  const bob = { playerId: 2, nickname: 'bob', isReady: true, isHost: false }
+  const finishedLobby: LobbyDto = { ...lobby, status: 'Finished', members: [...lobby.members, bob] }
+
+  async function onStandings(routes: Record<string, unknown> = {}) {
+    const hook = await inLobby(routes, { lobby: finishedLobby, match })
+    broadcast('MatchFinished', { standings: [], rounds: [], maxPossibleScore: 0 })
+    return hook
+  }
+
+  it('takes everyone back to the lobby when the host opens it again', async () => {
+    const { result } = await onStandings()
+
+    broadcast('LobbyUpdated', { ...finishedLobby, status: 'Waiting' })
+
+    expect(result.current.screen).toBe('lobby')
+    expect(result.current.match).toBeNull()
+    expect(result.current.summary).toBeNull()
+  })
+
+  it('sends only one rematch request however many times the host clicks, and opens the lobby it gets back', async () => {
+    const reopened: LobbyDto = { ...finishedLobby, status: 'Waiting' }
+    const { result, fetchMock } = await onStandings({ 'POST /api/lobbies/K7Q2XM/reopen': reopened })
+
+    act(() => result.current.playAgainAction())
+    act(() => result.current.playAgainAction())
+
+    await waitFor(() => expect(result.current.screen).toBe('lobby'))
+    expect(result.current.lobby).toEqual(reopened)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/reopen'))).toHaveLength(1)
+  })
+
+  it("stays on the standings and shows the server's reason when the rematch is refused", async () => {
+    const { result } = await onStandings({
+      'POST /api/lobbies/K7Q2XM/reopen': () => json(403, 'Only the host can start a rematch'),
+    })
+
+    act(() => result.current.playAgainAction())
+
+    await waitFor(() => expect(result.current.error).toBe('Only the host can start a rematch'))
+    expect(result.current.screen).toBe('finished')
+    expect(result.current.reopening).toBe(false)
+  })
+
+  it('keeps the colours from the match on the standings when a player leaves the lobby', async () => {
+    const { result } = await onStandings()
+
+    broadcast('LobbyUpdated', { ...finishedLobby, members: [bob] })
+
+    expect(result.current.matchMembers).toEqual(finishedLobby.members)
+  })
+})

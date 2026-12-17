@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { errorText } from '../failure'
-import { changeLobbyMaps, leaveLobby, setReady, startMatch } from './api'
+import { changeLobbyMaps, leaveLobby, reopenLobby, setReady, startMatch } from './api'
 import type { PlayerIdentity } from './useGuestIdentity'
 import type { LobbyDto } from './types'
 
-/** The buttons in the lobby: leave, ready, change maps and start. */
+/** The buttons in the lobby: leave, ready, change maps and start, and the host's rematch after the match. */
 export function useLobbyActions(
   identity: PlayerIdentity | null,
   lobby: LobbyDto | null,
@@ -13,6 +13,7 @@ export function useLobbyActions(
 ) {
   const [startingMatch, setStartingMatch] = useState(false)
   const [settingReady, setSettingReady] = useState(false)
+  const [reopening, setReopening] = useState(false)
 
   // If the request fails the player is still in the lobby: joining with its code resumes it, and creating a lobby
   // or joining another leaves it first.
@@ -54,13 +55,25 @@ export function useLobbyActions(
       .catch((e) => setError(errorText('change the maps', e)))
   }
 
+  const playAgainAction = () => {
+    if (!identity || !lobby || reopening) return
+    setReopening(true)
+    setError(null)
+    reopenLobby(identity.token, lobby.joinCode)
+      .then(setLobby)
+      .catch((e) => setError(errorText('start a rematch', e)))
+      .finally(() => setReopening(false))
+  }
+
   return {
     startingMatch,
+    reopening,
     settingReady,
     leaveLobbyAction,
     startMatchAction,
     matchStarted,
     setReadyAction,
     changeMapsAction,
+    playAgainAction,
   }
 }

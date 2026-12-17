@@ -86,7 +86,6 @@ function App() {
           intent={intent}
           onLogIn={() => setShowAccountDialog(true)}
           onBackToModes={leaveMultiplayer}
-          onNewLobby={() => openMultiplayer({ kind: 'create' })}
         />
       )}
       {showAccountDialog && (

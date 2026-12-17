@@ -109,5 +109,5 @@ export function useLobbySession(
       .catch(() => {})
   }
 
-  return { lobby, setLobby, exit, lobbyUpdated, checkAfterReconnect }
+  return { lobby, exit, lobbyUpdated, checkAfterReconnect }
 }

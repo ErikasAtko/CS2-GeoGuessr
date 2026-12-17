@@ -77,6 +77,17 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     if (summary) setPhase('finished')
   }
 
+  const backToLobby = () => {
+    if (phase === 'lobby') return
+    setMatch(null)
+    setGuesses([])
+    setSubmitted(false)
+    setRoundResult(null)
+    setSummary(null)
+    setError(null)
+    setPhase('lobby')
+  }
+
   return {
     phase,
     match,
@@ -91,5 +102,6 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     matchFinished,
     submitGuess,
     showStandings,
+    backToLobby,
   }
 }

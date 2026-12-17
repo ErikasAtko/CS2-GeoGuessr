@@ -244,14 +244,12 @@ describe('entering multiplayer from the home screen', () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(0)
   })
 
-  it('creates a new lobby from the final standings', async () => {
+  it('goes back to the lobby from the final standings when the host starts a rematch', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     sessionStorage.setItem('cs2geo.mode', 'multiplayer')
-    let finished = false
-    const fetchMock = fakeBackend({
+    fakeBackend({
       'GET /api/maps': [],
-      'GET /api/lobbies/current': () => (finished ? json(404, {}) : json(200, { lobby, match })),
-      'POST /api/lobbies': lobby,
+      'GET /api/lobbies/current': { lobby, match },
     })
     render(<App />)
     await screen.findByAltText('Minimap')
@@ -260,14 +258,11 @@ describe('entering multiplayer from the home screen', () => {
       rounds: [{ round: match.round, actualX: 0.5, actualY: 0.5, results: [] }],
       maxPossibleScore: 5000,
     }
-    act(() => {
-      finished = true
-      hub.handlers.get('MatchFinished')!(summary)
-    })
+    act(() => hub.handlers.get('MatchFinished')!(summary))
+    expect(await screen.findByRole('button', { name: 'Main menu' })).toBeTruthy()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'New lobby' }))
+    act(() => hub.handlers.get('LobbyUpdated')!(lobby))
 
     expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/lobbies'))).toHaveLength(1)
   })
 })

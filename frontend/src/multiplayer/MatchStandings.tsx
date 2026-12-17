@@ -13,7 +13,11 @@ interface Props {
   summary: MatchSummaryDto
   playerId: number | null
   members: LobbyMemberDto[]
-  onNewLobby: () => void
+  isHost: boolean
+  hostName: string | null
+  reopening: boolean
+  error: string | null
+  onPlayAgain: () => void
   onMainMenu: () => void
 }
 
@@ -25,7 +29,17 @@ function placeTag(place: number) {
   )
 }
 
-export default function MatchStandings({ summary, playerId, members, onNewLobby, onMainMenu }: Props) {
+export default function MatchStandings({
+  summary,
+  playerId,
+  members,
+  isHost,
+  hostName,
+  reopening,
+  error,
+  onPlayAgain,
+  onMainMenu,
+}: Props) {
   const colorOf = (id: number) => playerColor(id, members)
   const standings = placedStandings(summary.standings)
   const you = standings.find((s) => s.playerId === playerId)
@@ -53,10 +67,16 @@ export default function MatchStandings({ summary, playerId, members, onNewLobby,
       guessColor={playerId === null ? undefined : colorOf(playerId)}
       actions={
         <>
-          <Button onClick={onNewLobby}>New lobby</Button>
+          {isHost && (
+            <Button onClick={onPlayAgain} disabled={reopening}>
+              Play again
+            </Button>
+          )}
           <Button variant="secondary" onClick={onMainMenu}>
             Main menu
           </Button>
+          {!isHost && <p className="lobby-action-line">Waiting for {hostName ?? 'the host'} to play again</p>}
+          {error && <p className="error-text">{error}</p>}
         </>
       }
     />

@@ -51,7 +51,11 @@ describe('MatchStandings', () => {
         summary={summaryWith(standings)}
         playerId={1}
         members={members}
-        onNewLobby={vi.fn()}
+        isHost={false}
+        hostName="bo"
+        reopening={false}
+        error={null}
+        onPlayAgain={vi.fn()}
         onMainMenu={vi.fn()}
       />,
     )
@@ -69,7 +73,11 @@ describe('MatchStandings', () => {
         summary={summaryWith(tied)}
         playerId={1}
         members={members}
-        onNewLobby={vi.fn()}
+        isHost={false}
+        hostName="bo"
+        reopening={false}
+        error={null}
+        onPlayAgain={vi.fn()}
         onMainMenu={vi.fn()}
       />,
     )
@@ -84,7 +92,11 @@ describe('MatchStandings', () => {
         summary={summaryWith(standings)}
         playerId={1}
         members={members}
-        onNewLobby={vi.fn()}
+        isHost={false}
+        hostName="bo"
+        reopening={false}
+        error={null}
+        onPlayAgain={vi.fn()}
         onMainMenu={vi.fn()}
       />,
     )
@@ -104,7 +116,11 @@ describe('MatchStandings', () => {
         summary={summaryWith(standings)}
         playerId={1}
         members={members}
-        onNewLobby={vi.fn()}
+        isHost={false}
+        hostName="bo"
+        reopening={false}
+        error={null}
+        onPlayAgain={vi.fn()}
         onMainMenu={onMainMenu}
       />,
     )
@@ -112,5 +128,25 @@ describe('MatchStandings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Main menu' }))
 
     expect(onMainMenu).toHaveBeenCalledOnce()
+  })
+
+  it('offers a rematch only to the host', () => {
+    const onPlayAgain = vi.fn()
+    const props = {
+      summary: summaryWith(standings),
+      playerId: 1,
+      members,
+      hostName: 'ace',
+      reopening: false,
+      error: null,
+      onMainMenu: vi.fn(),
+    }
+    const { rerender } = render(<MatchStandings {...props} isHost={false} onPlayAgain={onPlayAgain} />)
+    expect(screen.queryByRole('button', { name: 'Play again' })).toBeNull()
+
+    rerender(<MatchStandings {...props} isHost onPlayAgain={onPlayAgain} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+
+    expect(onPlayAgain).toHaveBeenCalledOnce()
   })
 })

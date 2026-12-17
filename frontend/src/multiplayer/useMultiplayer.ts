@@ -5,11 +5,13 @@ import { useLobbyActions } from './useLobbyActions'
 import { useLobbyConnection } from './useLobbyConnection'
 import { useLobbySession, type MultiplayerIntent } from './useLobbySession'
 import { useMatch, type MatchPhase } from './useMatch'
-import type { StartMatchResultDto } from './types'
+import type { LobbyDto, LobbyMemberDto, StartMatchResultDto } from './types'
 
 export type { MultiplayerExit, MultiplayerIntent } from './useLobbySession'
 
 export type MultiplayerScreen = 'nickname' | MatchPhase
+
+const WAITING = 'Waiting'
 
 /** Multiplayer for one tab: wires who the player is, their lobby, its live connection and its match together. */
 export function useMultiplayer(account: AuthSessionDto | null = null, intent: MultiplayerIntent = null) {
@@ -17,9 +19,9 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const { identity, identify } = useGuestIdentity(account, setError)
   const game = useMatch(identity, setError)
   const session = useLobbySession(identity, intent, setError, enterMatch)
-  const actions = useLobbyActions(identity, session.lobby, session.setLobby, setError)
+  const actions = useLobbyActions(identity, session.lobby, lobbyChanged, setError)
   const connection = useLobbyConnection(session.lobby?.id ?? null, identity?.token ?? null, {
-    onLobbyUpdated: session.lobbyUpdated,
+    onLobbyUpdated: lobbyChanged,
     onMatchStarted: enterMatch,
     onPlayerGuessed: game.playerGuessed,
     onRoundCompleted: game.roundCompleted,
@@ -36,12 +38,23 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     return actions.leaveLobbyAction()
   }
 
+  // A waiting lobby after the match means the host opened it again for a rematch.
+  function lobbyChanged(dto: LobbyDto) {
+    session.lobbyUpdated(dto)
+    if (dto.status === WAITING) game.backToLobby()
+  }
+
   function enterMatch(started: StartMatchResultDto) {
     game.enterMatch(started)
     actions.matchStarted()
   }
 
   const { lobby, exit } = session
+
+  // Colours go by place in the member list. On the final standings players may leave the lobby, and the others
+  // keep the colours they had in the match.
+  const [matchMembers, setMatchMembers] = useState<LobbyMemberDto[]>([])
+  if (game.phase !== 'finished' && lobby && lobby.members !== matchMembers) setMatchMembers(lobby.members)
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
   // Finding the player's lobby, leaving an old one, or creating or joining: going home now would leave them in it.
   const enteringLobby = !!identity && !lobby && !exit
@@ -55,16 +68,19 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     guessedThisRound: game.guessedThisRound,
     roundResult: game.roundResult,
     summary: game.summary,
+    matchMembers,
     error,
     isHost,
     enteringLobby,
     startingMatch: actions.startingMatch,
+    reopening: actions.reopening,
     settingReady: actions.settingReady,
     autoAdvanceSeconds: game.autoAdvanceSeconds,
     exit,
     identify,
     changeMapsAction: actions.changeMapsAction,
     leaveLobbyAction,
+    playAgainAction: actions.playAgainAction,
     setReadyAction: actions.setReadyAction,
     startMatchAction: actions.startMatchAction,
     submitGuess: game.submitGuess,

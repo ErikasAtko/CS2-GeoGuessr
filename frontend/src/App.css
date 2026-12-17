@@ -2273,6 +2273,17 @@ button:disabled {
   font-size: 22px;
 }
 
+.game-summary-actions .btn:only-of-type,
+.game-summary-actions .error-text,
+.game-summary-actions .lobby-action-line {
+  grid-column: 1 / -1;
+}
+
+.game-summary-actions .error-text,
+.game-summary-actions .lobby-action-line {
+  margin: 0;
+}
+
 .summary-pair .pin-actual {
   box-sizing: border-box;
   width: 16px;
