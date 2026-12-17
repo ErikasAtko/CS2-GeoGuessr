@@ -32,6 +32,15 @@ public enum SetReadyError
 
 public record SetReadyResult(LobbyDto? Lobby, SetReadyError? Error);
 
+public enum ReopenLobbyError
+{
+    NotFound,
+    NotHost,
+    AlreadyStarted,
+}
+
+public record ReopenLobbyResult(LobbyDto? Lobby, ReopenLobbyError? Error);
+
 public interface ILobbyService
 {
     Task<CreateLobbyResult> CreateAsync(int hostPlayerId, string? mapCode, int roundCount, CancellationToken cancellationToken);
@@ -40,13 +49,19 @@ public interface ILobbyService
     Task<JoinLobbyResult> JoinAsync(string joinCode, int playerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Takes the player out of a lobby that is still waiting. The next player to have joined becomes host if
-    /// the host leaves, and the lobby closes once nobody is left. Leaving a lobby the player isn't in, or one
-    /// that has finished, does nothing. <c>null</c> when they're out.
+    /// Takes the player out of a lobby that is waiting or whose match has finished, but not out of a running
+    /// match. The next player to have joined becomes host if the host leaves, and the lobby closes once nobody is
+    /// left. Leaving a lobby the player isn't in does nothing. <c>null</c> when they're out.
     /// </summary>
     Task<LeaveLobbyError?> LeaveAsync(string joinCode, int playerId, CancellationToken cancellationToken);
 
     Task<SetReadyResult> SetReadyAsync(string joinCode, int playerId, bool ready, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The host opens the lobby again after its match finished, for a rematch with the same members and maps.
+    /// Reopening a lobby that is already waiting does nothing.
+    /// </summary>
+    Task<ReopenLobbyResult> ReopenAsync(string joinCode, int playerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Takes the players out of a lobby that hasn't started who are past their grace period and aren't connected

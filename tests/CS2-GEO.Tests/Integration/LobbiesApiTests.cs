@@ -402,7 +402,7 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal("Finished", update.Status);
     }
 
-    // The back button may be clicked twice, or after the match finished: nothing to do, and no error.
+    // The back button may be clicked twice: nothing to do, and no error.
     [Fact]
     public async Task Leave_NotAMember_DoesNothing()
     {
@@ -439,6 +439,64 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(match.LobbyId, (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.Id);
+    }
+
+    [Fact]
+    public async Task Reopen_AfterTheMatch_EveryoneIsBackInTheLobbyAndCanPlayAgain()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var joinCode = await FinishedMatchAsync(host, guest);
+
+        var response = await host.ReopenAsync(joinCode);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var update = await guest.WaitForAsync<LobbyDto>("LobbyUpdated");
+        Assert.Equal("Waiting", update.Status);
+        Assert.Equal(2, update.Members.Count);
+        Assert.False(Assert.Single(update.Members, m => m.PlayerId == guest.Id).IsReady);
+        (await guest.SetReadyAsync(joinCode)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await host.StartAsync(joinCode)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Reopen_ByAPlayerWhoIsNotTheHost_Returns403()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var joinCode = await FinishedMatchAsync(host, guest);
+
+        var response = await guest.ReopenAsync(joinCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reopen_DuringTheMatch_Returns400()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        await host.HostMatchAsync(rounds: 2, guest);
+        var joinCode = (await (await host.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.JoinCode;
+
+        var response = await host.ReopenAsync(joinCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    // Otherwise everyone else would wait on the standings for a host who has gone to the main menu.
+    [Fact]
+    public async Task Leave_FinishedLobby_Host_TheNextPlayerBecomesHostAndCanReopen()
+    {
+        var host = await PlayerAsync("Host");
+        var guest = await PlayerAsync("Guest");
+        var joinCode = await FinishedMatchAsync(host, guest);
+
+        (await host.LeaveLobbyAsync(joinCode)).EnsureSuccessStatusCode();
+
+        var update = await guest.WaitForAsync<LobbyDto>("LobbyUpdated");
+        Assert.True(Assert.Single(update.Members).IsHost);
+        Assert.Equal(HttpStatusCode.OK, (await guest.ReopenAsync(joinCode)).StatusCode);
     }
 
     [Fact]
@@ -511,6 +569,17 @@ public class LobbiesApiTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await host.GetCurrentAsync()).StatusCode);
         var current = (await (await latecomer.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!;
         Assert.True(Assert.Single(current.Lobby.Members).IsHost);
+    }
+
+    // Plays a one-round match to the end and returns its lobby's join code.
+    private async Task<string> FinishedMatchAsync(TestPlayer host, TestPlayer guest)
+    {
+        var match = await host.HostMatchAsync(rounds: 1, guest);
+        var joinCode = (await (await host.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.JoinCode;
+        (await host.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        (await guest.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        await guest.WaitForAsync<MatchSummaryDto>("MatchFinished");
+        return joinCode;
     }
 
     private async Task<TestPlayer> PlayerAsync(string nickname)

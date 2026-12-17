@@ -72,9 +72,9 @@ public class LobbyService(
 
         var lobby = (await lobbies.GetByJoinCodeAsync(joinCode, cancellationToken))!;
         var membership = lobby.Members.FirstOrDefault(m => m.PlayerId == playerId);
-        if (membership is null || lobby.Status == LobbyStatus.Finished)
+        if (membership is null)
             return null;
-        if (lobby.Status != LobbyStatus.Waiting)
+        if (lobby.Status == LobbyStatus.InProgress)
             return LeaveLobbyError.AlreadyStarted;
 
         await RemoveMembersAsync(lobby, [membership]);
@@ -104,6 +104,36 @@ public class LobbyService(
         await notifier.LobbyUpdatedAsync(dto);
 
         return new SetReadyResult(dto, null);
+    }
+
+    public async Task<ReopenLobbyResult> ReopenAsync(string joinCode, int playerId, CancellationToken cancellationToken)
+    {
+        var lobbyId = await lobbies.GetIdByJoinCodeAsync(joinCode, cancellationToken);
+        if (lobbyId is null)
+            return new ReopenLobbyResult(null, ReopenLobbyError.NotFound);
+
+        using var _ = await gate.AcquireAsync(lobbyId.Value, cancellationToken);
+
+        var lobby = (await lobbies.GetByJoinCodeAsync(joinCode, cancellationToken))!;
+        if (lobby.HostPlayerId != playerId || lobby.Members.All(m => m.PlayerId != playerId))
+            return new ReopenLobbyResult(null, ReopenLobbyError.NotHost);
+        if (lobby.Status == LobbyStatus.InProgress)
+            return new ReopenLobbyResult(null, ReopenLobbyError.AlreadyStarted);
+        if (lobby.Status == LobbyStatus.Waiting)
+            return new ReopenLobbyResult(lobby.ToLobbyDto(), null); // a second click or another tab got there first
+
+        lobby.Reopen();
+        await lobbies.SaveAsync(lobby, CancellationToken.None);
+
+        // Whoever has closed the tab since the match ended gets the same time to come back as a player who just
+        // joined, and is out after that.
+        foreach (var member in lobby.Members)
+            departures.PlayerJoined(lobby.Id, member.PlayerId);
+
+        var dto = lobby.ToLobbyDto();
+        await notifier.LobbyUpdatedAsync(dto);
+
+        return new ReopenLobbyResult(dto, null);
     }
 
     public async Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, Func<int, bool> graceIsOver, CancellationToken cancellationToken)

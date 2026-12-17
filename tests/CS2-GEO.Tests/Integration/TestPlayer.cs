@@ -63,6 +63,9 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> LeaveLobbyAsync(string joinCode) =>
         Http.PostAsync($"/api/lobbies/{joinCode}/leave", content: null, Cancellation);
 
+    public Task<HttpResponseMessage> ReopenAsync(string joinCode) =>
+        Http.PostAsync($"/api/lobbies/{joinCode}/reopen", content: null, Cancellation);
+
     public Task<HttpResponseMessage> SetReadyAsync(string joinCode, bool ready = true) =>
         Http.PostAsJsonAsync($"/api/lobbies/{joinCode}/ready", new { ready }, Cancellation);
 

@@ -34,8 +34,8 @@ public interface ILobbyRepository
 
     Task SetReadyAsync(LobbyMembership membership, bool ready, CancellationToken cancellationToken);
 
-    /// <summary>Saves a lobby loaded by this repository after <see cref="Lobby.ChangeMaps"/>: its maps and its members' ready flags.</summary>
-    Task SetMapCodesAsync(Lobby lobby, CancellationToken cancellationToken);
+    /// <summary>Saves what changed on a lobby loaded by this repository, such as <see cref="Lobby.ChangeMaps"/> or <see cref="Lobby.Reopen"/>.</summary>
+    Task SaveAsync(Lobby lobby, CancellationToken cancellationToken);
 
     /// <summary>
     /// Removes memberships from a lobby loaded by this repository, and saves that together with whatever else
