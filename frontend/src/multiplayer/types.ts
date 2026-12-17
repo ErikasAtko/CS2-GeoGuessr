@@ -24,6 +24,7 @@ export interface LobbyDto {
 export interface MatchRoundDto {
   roundNumber: number
   locationId: number
+  mapCode: string
   imageUrl: string
   minimapUrl: string
 }
@@ -33,6 +34,7 @@ export interface StartMatchResultDto {
   lobbyId: number
   totalRounds: number
   round: MatchRoundDto
+  standings: PlayerStandingDto[]
 }
 
 export interface SubmitGuessAckDto {
@@ -54,6 +56,7 @@ export interface RoundCompletedDto {
   actualY: number
   results: PlayerRoundResultDto[]
   nextRound: MatchRoundDto | null
+  standings: PlayerStandingDto[]
 }
 
 export interface PlayerStandingDto {

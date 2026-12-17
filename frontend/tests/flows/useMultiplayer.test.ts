@@ -41,16 +41,18 @@ const lobby: LobbyDto = {
 const round = (roundNumber: number) => ({
   roundNumber,
   locationId: 100 + roundNumber,
+  mapCode: 'de_dust2',
   imageUrl: '/a.jpg',
   minimapUrl: '/m.png',
 })
-const match: StartMatchResultDto = { matchId: 3, lobbyId: 7, totalRounds: 2, round: round(1) }
+const match: StartMatchResultDto = { matchId: 3, lobbyId: 7, totalRounds: 2, round: round(1), standings: [] }
 const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundCompletedDto => ({
   roundNumber: 1,
   actualX: 0.5,
   actualY: 0.5,
   results: [],
   nextRound,
+  standings: [],
 })
 
 function signedIn() {
