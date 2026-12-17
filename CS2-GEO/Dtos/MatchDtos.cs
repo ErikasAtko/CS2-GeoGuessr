@@ -19,7 +19,7 @@ public record SubmitGuessAckDto(int Score);
 
 public record PlayerGuessedDto(int RoundNumber, int PlayerId);
 
-public record PlayerRoundResultDto(int PlayerId, string Nickname, double X, double Y, double DistanceUnits, int Score);
+public record PlayerRoundResultDto(int PlayerId, string Nickname, double X, double Y, double DistanceUnits, int Score, string Tier);
 
 public record RoundCompletedDto(
     int RoundNumber,
@@ -27,6 +27,7 @@ public record RoundCompletedDto(
     double ActualY,
     List<PlayerRoundResultDto> Results,
     MatchRoundDto? NextRound,
-    List<PlayerStandingDto> Standings);
+    List<PlayerStandingDto> Standings,
+    int MaxScore);
 
 public record PlayerStandingDto(int PlayerId, string Nickname, int TotalScore);

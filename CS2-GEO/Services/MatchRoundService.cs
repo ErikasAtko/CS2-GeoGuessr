@@ -11,6 +11,7 @@ namespace CS2_GEO.Services;
 public class MatchRoundService(
     IMatchRepository matches,
     IScoreCalculator calculator,
+    IScoreTierClassifier tierClassifier,
     ILobbyGate gate,
     ILobbyPresence presence,
     IMatchNotifier notifier,
@@ -111,7 +112,8 @@ public class MatchRoundService(
                 g.X,
                 g.Y,
                 g.Distance,
-                g.Score))
+                g.Score,
+                tierClassifier.Classify(g.Score).ToString()))
             .ToList();
 
         var nextRound = match.Rounds
@@ -124,7 +126,8 @@ public class MatchRoundService(
             round.Location.Y,
             results,
             nextRound?.ToMatchRoundDto(),
-            match.ToStandings()));
+            match.ToStandings(),
+            calculator.MaxScore));
 
         if (nextRound is null)
             await FinishMatchAsync(match);

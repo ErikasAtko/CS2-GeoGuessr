@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
+using CS2_GEO.Game;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
@@ -96,7 +97,7 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     [Fact]
-    public async Task RoundCompleted_CarriesTotalsAndNextMap_AndAReloadGetsTheSameTotals()
+    public async Task RoundCompleted_CarriesTotalsTiersAndNextMap_AndAReloadGetsTheSameTotals()
     {
         var alice = await PlayerAsync("Alice");
         var bob = await PlayerAsync("Bob");
@@ -115,6 +116,9 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var expected = new Dictionary<int, int> { [alice.Id] = alicesScore, [bob.Id] = bobsScore };
         Assert.Equal(expected, completed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
         Assert.Equal(expected, resumed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
+        var tiers = scope.ServiceProvider.GetRequiredService<IScoreTierClassifier>();
+        Assert.All(completed.Results, r => Assert.Equal(tiers.Classify(r.Score).ToString(), r.Tier));
+        Assert.Equal(scope.ServiceProvider.GetRequiredService<IScoreCalculator>().MaxScore, completed.MaxScore);
     }
 
     [Fact]
