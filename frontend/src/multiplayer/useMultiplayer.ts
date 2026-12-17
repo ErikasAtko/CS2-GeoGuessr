@@ -279,6 +279,8 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   }
 
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
+  // Finding the player's lobby, leaving an old one, or creating or joining: going home now would leave them in it.
+  const enteringLobby = !!identity && !lobby && !exit
 
   return {
     screen: identity ? screen : 'nickname',
@@ -290,6 +292,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     standings,
     error,
     isHost,
+    enteringLobby,
     startingMatch,
     settingReady,
     autoAdvanceSeconds,

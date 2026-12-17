@@ -30,8 +30,9 @@ export default function MultiplayerApp({ account, intent, onLogIn, onBackToModes
   }, [exit])
 
   // Not while a round is being played: leaving then would only be a misclick away. Reloading the
-  // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer).
-  const canLeave = mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished'
+  // tab keeps the player in the lobby, so coming back resumes it (see useMultiplayer). Not while the
+  // player is still getting into a lobby either: the request would still put them in it.
+  const canLeave = !mp.enteringLobby && (mp.screen === 'nickname' || mp.screen === 'lobby' || mp.screen === 'finished')
 
   // Going back leaves the lobby, so "Create a lobby" afterwards makes a new one. Waits for the leave, or
   // a quick click on "Create a lobby" could still find the player in the old one.

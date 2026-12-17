@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { fakeBackend, json } from '../helpers'
@@ -170,6 +170,28 @@ describe('entering multiplayer from the home screen', () => {
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))).toHaveLength(1)
+  })
+
+  it('offers no way back until the lobby the player asked for exists', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    let answerCreate = () => {}
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies': () =>
+        new Promise<Response>((resolve) => {
+          answerCreate = () => resolve(json(200, lobby))
+        }),
+    })
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Where was this taken?' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Back to modes' })).toBeNull()
+
+    answerCreate()
+
+    expect(await screen.findByRole('button', { name: 'Leave lobby' })).toBeTruthy()
   })
 
   it('offers no way out in the middle of a match', async () => {
