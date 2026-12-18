@@ -9,7 +9,7 @@ import PinElsewhereNote from './PinElsewhereNote'
 interface Props {
   floors: MapFloor[]
   pin: FloorPin | null
-  onPin: (pin: FloorPin) => void
+  onPin?: (pin: FloorPin) => void
   crosshair?: boolean
 }
 
@@ -29,7 +29,7 @@ export default function FloorRadar({ floors, pin, onPin, crosshair = false }: Pr
           guess={pin ?? undefined}
           guessElsewhere={pinElsewhere}
           crosshair={crosshair}
-          onGuess={(point) => onPin({ ...point, floor: activeFloor })}
+          onGuess={onPin && ((point) => onPin({ ...point, floor: activeFloor }))}
         />
         {pinElsewhere && <PinElsewhereNote floorName={floors[pin.floor].name} />}
       </Panel>

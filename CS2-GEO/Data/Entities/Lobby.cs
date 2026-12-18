@@ -28,6 +28,18 @@ public class Lobby
     public void ChangeMaps(IReadOnlyCollection<string> mapCodes)
     {
         MapCodes = mapCodes.Distinct().ToList();
+        UnreadyAllButHost();
+    }
+
+    /// <summary>Opens a finished lobby again for a rematch with the same members and maps, everyone but the host not ready.</summary>
+    public void Reopen()
+    {
+        Status = LobbyStatus.Waiting;
+        UnreadyAllButHost();
+    }
+
+    private void UnreadyAllButHost()
+    {
         foreach (var member in Members.Where(m => m.PlayerId != HostPlayerId))
             member.IsReady = false;
     }

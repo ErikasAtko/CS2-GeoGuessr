@@ -8,7 +8,8 @@ namespace CS2_GEO.Services;
 /// Makes closing the tab count as leaving a lobby that hasn't started, a few seconds later (see
 /// <see cref="LobbyOptions"/>). At startup it does the same for the lobbies left from before: nobody is
 /// connected to the restarted server yet, so their players get time to reconnect, and whoever doesn't is out.
-/// A singleton and hosted service, so the waits outlive the hub call that started them.
+/// A player who creates or joins a lobby but never connects to it is out the same way.
+/// A singleton and hosted service, so the waits outlive the request or hub call that started them.
 /// </summary>
 public class LobbyDepartures(
     IServiceScopeFactory scopes,
@@ -19,24 +20,30 @@ public class LobbyDepartures(
 {
     private readonly DateTime _startedAt = time.GetUtcNow().UtcDateTime;
 
-    // The latest disconnect of every player whose grace period is running. Each player has their own, so one
-    // player's wait running out never removes another who has only just dropped. A newer disconnect of the same
-    // player replaces the older one, whose wait then does nothing: every disconnect gets the full time.
+    // The latest join or disconnect of every player whose grace period is running. Each player has their own, so
+    // one player's wait running out never removes another who has only just dropped. A newer join or disconnect
+    // of the same player replaces the older one, whose wait then does nothing: each one gets the full time.
     private readonly ConcurrentDictionary<(int LobbyId, int PlayerId), object> _waiting = new();
 
-    public void PlayerDisconnected(int lobbyId, int playerId)
-    {
-        var disconnectedAt = time.GetUtcNow().UtcDateTime;
-        var key = (lobbyId, playerId);
-        var disconnect = new object();
-        _waiting[key] = disconnect;
+    public void PlayerDisconnected(int lobbyId, int playerId) =>
+        RemoveLaterIfOffline(lobbyId, playerId, options.Value.ReconnectGrace, joinedBefore: time.GetUtcNow().UtcDateTime);
 
-        _ = AfterAsync(options.Value.ReconnectGrace, lifetime.ApplicationStopping, async (services, cancellationToken) =>
+    // Any membership counts: a newer join would have replaced this wait.
+    public void PlayerJoined(int lobbyId, int playerId) =>
+        RemoveLaterIfOffline(lobbyId, playerId, options.Value.FirstConnectGrace, joinedBefore: DateTime.MaxValue);
+
+    private void RemoveLaterIfOffline(int lobbyId, int playerId, TimeSpan grace, DateTime joinedBefore)
+    {
+        var key = (lobbyId, playerId);
+        var wait = new object();
+        _waiting[key] = wait;
+
+        _ = AfterAsync(grace, lifetime.ApplicationStopping, async (services, cancellationToken) =>
         {
-            if (_waiting.TryRemove(KeyValuePair.Create(key, disconnect)))
+            if (_waiting.TryRemove(KeyValuePair.Create(key, wait)))
             {
                 await services.GetRequiredService<ILobbyService>()
-                    .RemoveDisconnectedAsync(lobbyId, disconnectedAt, graceIsOver: id => id == playerId, cancellationToken);
+                    .RemoveDisconnectedAsync(lobbyId, joinedBefore, graceIsOver: id => id == playerId, cancellationToken);
             }
         });
     }

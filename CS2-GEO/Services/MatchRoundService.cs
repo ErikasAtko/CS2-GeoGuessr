@@ -11,6 +11,7 @@ namespace CS2_GEO.Services;
 public class MatchRoundService(
     IMatchRepository matches,
     IScoreCalculator calculator,
+    IScoreTierClassifier tierClassifier,
     ILobbyGate gate,
     ILobbyPresence presence,
     IMatchNotifier notifier,
@@ -57,6 +58,7 @@ public class MatchRoundService(
         participant.TotalScore += result.Score;
         await matches.AddGuessAsync(guess, CancellationToken.None);
         metrics.GuessScored(GameMode.Multiplayer, result.Score);
+        await notifier.PlayerGuessedAsync(match.LobbyId, new PlayerGuessedDto(roundNumber, playerId));
 
         await CompleteRoundIfDoneAsync(match, currentRound);
 
@@ -103,15 +105,7 @@ public class MatchRoundService(
         round.CompletedAt = time.GetUtcNow().UtcDateTime;
         await matches.SaveChangesAsync(CancellationToken.None);
 
-        var results = guesses
-            .Select(g => new PlayerRoundResultDto(
-                g.PlayerId,
-                match.Participants.First(p => p.PlayerId == g.PlayerId).Player.Nickname,
-                g.X,
-                g.Y,
-                g.Distance,
-                g.Score))
-            .ToList();
+        var results = guesses.ToRoundResults(match, tierClassifier);
 
         var nextRound = match.Rounds
             .OrderBy(r => r.RoundNumber)
@@ -122,7 +116,9 @@ public class MatchRoundService(
             round.Location.X,
             round.Location.Y,
             results,
-            nextRound?.ToMatchRoundDto()));
+            nextRound?.ToMatchRoundDto(),
+            match.ToStandings(),
+            calculator.MaxScore));
 
         if (nextRound is null)
             await FinishMatchAsync(match);
@@ -136,14 +132,6 @@ public class MatchRoundService(
         await matches.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Match {MatchId} in lobby {LobbyId} finished", match.Id, match.LobbyId);
 
-        var standings = match.Participants
-            .OrderByDescending(p => p.TotalScore)
-            .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore))
-            .ToList();
-
-        await notifier.MatchFinishedAsync(match.LobbyId, standings);
-
-        // Nothing changes a finished lobby any more, so its lock can go.
-        gate.Forget(match.LobbyId);
+        await notifier.MatchFinishedAsync(match.LobbyId, match.ToMatchSummaryDto(tierClassifier, calculator.MaxScore));
     }
 }

@@ -35,7 +35,7 @@ public static class LobbiesApi
             };
         });
 
-        // POST /api/lobbies/{joinCode}/leave - takes the caller out of a waiting lobby; the next player becomes host if
+        // POST /api/lobbies/{joinCode}/leave - takes the caller out of a waiting or finished lobby; the next player becomes host if
         // the host left, and a lobby nobody is left in closes
         group.MapPost("/{joinCode}/leave", async (string joinCode, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
         {
@@ -56,6 +56,19 @@ public static class LobbiesApi
                 SetReadyError.NotFound => Results.NotFound("Lobby not found"),
                 SetReadyError.NotAMember => EndpointResults.Forbidden("You are not in this lobby"),
                 SetReadyError.AlreadyStarted => Results.BadRequest("The match has already started"),
+                _ => Results.Ok(result.Lobby),
+            };
+        });
+
+        // POST /api/lobbies/{joinCode}/reopen - the host opens the lobby again after its match, for a rematch
+        group.MapPost("/{joinCode}/reopen", async (string joinCode, ClaimsPrincipal user, ILobbyService lobbyService, CancellationToken cancellationToken) =>
+        {
+            var result = await lobbyService.ReopenAsync(joinCode, user.GetPlayerId(), cancellationToken);
+            return result.Error switch
+            {
+                ReopenLobbyError.NotFound => Results.NotFound("Lobby not found"),
+                ReopenLobbyError.NotHost => EndpointResults.Forbidden("Only the host can start a rematch"),
+                ReopenLobbyError.AlreadyStarted => Results.BadRequest("The match has already started"),
                 _ => Results.Ok(result.Lobby),
             };
         });

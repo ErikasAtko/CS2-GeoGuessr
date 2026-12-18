@@ -28,6 +28,7 @@ function roundsLabel(shownRounds: RoundSummaryDto[], totalRounds: number, highli
 export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Props) {
   const focusedRound = rounds.find((round) => round.roundNumber === highlightedRound) ?? rounds[0]
   const mapName = mapNameOf(focusedRound.mapCode)
+  const radars = [...new Map(rounds.map((round) => [round.mapCode, round.minimapUrl])).entries()]
   const shownRounds = rounds
     .filter((round) => round.mapCode === focusedRound.mapCode)
     .sort((a, b) => a.roundNumber - b.roundNumber)
@@ -43,7 +44,17 @@ export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Prop
       </div>
       <Panel className="radar-panel">
         <div className="minimap">
-          <img src={assetUrl(focusedRound.minimapUrl)} alt={`${mapName} radar`} />
+          {radars.map(([mapCode, minimapUrl]) => {
+            const shown = mapCode === focusedRound.mapCode
+            return (
+              <img
+                key={mapCode}
+                className={shown ? 'summary-map-radar summary-map-radar-shown' : 'summary-map-radar'}
+                src={assetUrl(minimapUrl)}
+                alt={shown ? `${mapName} radar` : ''}
+              />
+            )
+          })}
           {shownRounds.map(({ roundNumber, guessX, guessY, actualX, actualY }) => {
             const hasGuess = guessX !== null && guessY !== null
             return (

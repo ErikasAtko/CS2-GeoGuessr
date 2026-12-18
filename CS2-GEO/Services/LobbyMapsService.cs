@@ -32,7 +32,7 @@ public class LobbyMapsService(ILobbyRepository lobbies, IMapRepository maps, ILo
             return new ChangeMapsResult(null, ChangeMapsError.UnplayableMaps, unplayable);
 
         lobby.ChangeMaps(codes);
-        await lobbies.SetMapCodesAsync(lobby, CancellationToken.None);
+        await lobbies.SaveAsync(lobby, CancellationToken.None);
 
         var dto = lobby.ToLobbyDto();
         await notifier.LobbyUpdatedAsync(dto);

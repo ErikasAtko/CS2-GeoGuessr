@@ -63,6 +63,9 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> LeaveLobbyAsync(string joinCode) =>
         Http.PostAsync($"/api/lobbies/{joinCode}/leave", content: null, Cancellation);
 
+    public Task<HttpResponseMessage> ReopenAsync(string joinCode) =>
+        Http.PostAsync($"/api/lobbies/{joinCode}/reopen", content: null, Cancellation);
+
     public Task<HttpResponseMessage> SetReadyAsync(string joinCode, bool ready = true) =>
         Http.PostAsJsonAsync($"/api/lobbies/{joinCode}/ready", new { ready }, Cancellation);
 
@@ -111,8 +114,9 @@ public sealed class TestPlayer : IAsyncDisposable
         _hub = _factory.CreateHubConnection();
         _hub.On<LobbyDto>("LobbyUpdated", e => Record("LobbyUpdated", e));
         _hub.On<StartMatchResultDto>("MatchStarted", e => Record("MatchStarted", e));
+        _hub.On<PlayerGuessedDto>("PlayerGuessed", e => Record("PlayerGuessed", e));
         _hub.On<RoundCompletedDto>("RoundCompleted", e => Record("RoundCompleted", e));
-        _hub.On<List<PlayerStandingDto>>("MatchFinished", e => Record("MatchFinished", e));
+        _hub.On<MatchSummaryDto>("MatchFinished", e => Record("MatchFinished", e));
 
         await _hub.StartAsync(Cancellation);
         await _hub.InvokeAsync("JoinLobbyGroup", lobbyId, Token, Cancellation);

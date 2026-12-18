@@ -36,6 +36,15 @@ describe('FloorRadar', () => {
     expect(onPin).toHaveBeenCalledExactlyOnceWith({ x: 0.3, y: 0.6, floor: 1 })
   })
 
+  it('takes no clicks when it has no onPin, so a locked guess cannot move', () => {
+    render(<FloorRadar floors={floors} pin={{ x: 0.3, y: 0.6, floor: 0 }} />)
+    radarBox(radar().parentElement!)
+
+    fireEvent.click(radar().parentElement!, { clientX: 80, clientY: 10 })
+
+    expect(radar().parentElement!.className).not.toContain('minimap-clickable')
+  })
+
   it("marks the pin's tab and points to it only from the other floor", () => {
     render(<FloorRadar floors={floors} pin={{ x: 0.3, y: 0.6, floor: 0 }} onPin={vi.fn()} />)
 

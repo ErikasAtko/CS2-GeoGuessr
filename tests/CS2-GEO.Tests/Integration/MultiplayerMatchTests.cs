@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
+using CS2_GEO.Game;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +81,52 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Guess_TellsTheOthersWhoGuessed_AndAReloadMidRoundKnowsWhoButNotTheirScore()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+        using var scope = factory.Services.CreateScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<IMatchRepository>().GetInProgressByLobbyIdAsync(match.LobbyId, Cancellation);
+        var location = stored!.Rounds.Single(r => r.RoundNumber == 1).Location;
+
+        var guess = await alice.GuessAsync(match.MatchId, 1, location.X, location.Y);
+
+        var guessed = await bob.WaitForAsync<PlayerGuessedDto>("PlayerGuessed");
+        var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+        Assert.True((await guess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score > 0);
+        Assert.Equal(new PlayerGuessedDto(1, alice.Id), guessed);
+        Assert.Equal(1, resumed.Round.RoundNumber);
+        Assert.Equal([alice.Id], resumed.GuessedPlayerIds);
+        Assert.All(resumed.Standings, s => Assert.Equal(0, s.TotalScore));
+    }
+
+    [Fact]
+    public async Task RoundCompleted_CarriesTotalsTiersAndNextMap_AndAReloadGetsTheSameTotals()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+        var alicesGuess = await alice.GuessAsync(match.MatchId, 1, 0.2, 0.2);
+        var bobsGuess = await bob.GuessAsync(match.MatchId, 1, 0.8, 0.8);
+        var alicesScore = (await alicesGuess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score;
+        var bobsScore = (await bobsGuess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score;
+
+        var completed = await alice.WaitForAsync<RoundCompletedDto>("RoundCompleted");
+        var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+
+        using var scope = factory.Services.CreateScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<IMatchRepository>().GetInProgressByLobbyIdAsync(match.LobbyId, Cancellation);
+        Assert.Equal(stored!.Rounds.Single(r => r.RoundNumber == 2).Location.Map.Code, completed.NextRound!.MapCode);
+        var expected = new Dictionary<int, int> { [alice.Id] = alicesScore, [bob.Id] = bobsScore };
+        Assert.Equal(expected, completed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
+        Assert.Equal(expected, resumed.Standings.ToDictionary(s => s.PlayerId, s => s.TotalScore));
+        var tiers = scope.ServiceProvider.GetRequiredService<IScoreTierClassifier>();
+        Assert.All(completed.Results, r => Assert.Equal(tiers.Classify(r.Score).ToString(), r.Tier));
+        Assert.Equal(scope.ServiceProvider.GetRequiredService<IScoreCalculator>().MaxScore, completed.MaxScore);
+    }
+
+    [Fact]
     public async Task Guess_SameRoundTwice_Returns400()
     {
         var alice = await PlayerAsync("Alice");
@@ -129,14 +176,15 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         foreach (var player in new[] { alice, bob })
         {
             // MatchFinished is the last broadcast of the match, so everything before it has arrived.
-            await player.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+            var summary = await player.WaitForAsync<MatchSummaryDto>("MatchFinished");
             Assert.Equal([1, 2, 3, 4, 5], player.Received<RoundCompletedDto>("RoundCompleted").Select(r => r.RoundNumber));
-            Assert.Single(player.Received<List<PlayerStandingDto>>("MatchFinished"));
+            Assert.All(summary.Rounds, r => Assert.Equal(2, r.Results.Count));
+            Assert.Single(player.Received<MatchSummaryDto>("MatchFinished"));
         }
     }
 
     // Bob closes his tab while Alice waits for him. The round closes without him, the match finishes,
-    // and the last round's results reach Alice before the final standings.
+    // and the last round's results reach Alice before the final standings, which repeat every round.
     [Fact]
     public async Task PlayerLeaves_WhileOthersWaitForThem_RoundAndMatchFinishWithoutThem()
     {
@@ -149,12 +197,21 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         await bob.LeaveAsync();
 
         var round = await alice.WaitForAsync<RoundCompletedDto>("RoundCompleted");
-        var standings = await alice.WaitForAsync<List<PlayerStandingDto>>("MatchFinished");
+        var summary = await alice.WaitForAsync<MatchSummaryDto>("MatchFinished");
+        var standings = summary.Standings;
         Assert.Null(round.NextRound);
         Assert.Equal(alice.Id, Assert.Single(round.Results).PlayerId);
-        Assert.Equal(["MatchStarted", "RoundCompleted", "MatchFinished"], alice.EventNames);
+        Assert.Equal(["MatchStarted", "PlayerGuessed", "RoundCompleted", "MatchFinished"], alice.EventNames);
         Assert.Equal(alicesScore, standings.Single(s => s.PlayerId == alice.Id).TotalScore);
         Assert.Equal(0, standings.Single(s => s.PlayerId == bob.Id).TotalScore);
+        Assert.Equal(alicesScore > 0 ? 1 : 0, standings.Single(s => s.PlayerId == alice.Id).RoundsWon);
+        Assert.Equal(0, standings.Single(s => s.PlayerId == bob.Id).RoundsWon);
+        var summarized = Assert.Single(summary.Rounds);
+        Assert.Equal(match.Round, summarized.Round);
+        Assert.Equal((round.ActualX, round.ActualY), (summarized.ActualX, summarized.ActualY));
+        Assert.Equal(round.Results, summarized.Results);
+        using var scope = factory.Services.CreateScope();
+        Assert.Equal(scope.ServiceProvider.GetRequiredService<IScoreCalculator>().MaxScore, summary.MaxPossibleScore);
     }
 
     public async ValueTask DisposeAsync()

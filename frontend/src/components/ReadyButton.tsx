@@ -1,4 +1,5 @@
 import Button from './Button'
+import TickIcon from './TickIcon'
 
 interface Player {
   playerId: number
@@ -68,9 +69,7 @@ export default function ReadyButton({ players, playerId, busy, onStart, onSetRea
           onClick={() => onSetReady(false)}
           disabled={busy}
         >
-          <svg className="ready-button-tick" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <TickIcon />
           Ready
         </Button>
         <p className="lobby-action-line">Waiting for {host?.nickname ?? 'the host'} to start</p>

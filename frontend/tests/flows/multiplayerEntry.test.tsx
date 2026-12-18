@@ -1,14 +1,20 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
+import type { MatchSummaryDto, RoundCompletedDto, StartMatchResultDto } from '../../src/multiplayer/types'
 import { fakeBackend, json } from '../helpers'
 
 // Getting from the home screen into multiplayer, through the real App. Only the backend and the
 // SignalR hub are faked. The lobby screen itself is about to be redesigned, so these tests use
 // as little of its markup as they can: if they break after the redesign, update the queries,
 // not what the tests check.
+const hub = vi.hoisted(() => ({ handlers: new Map<string, (dto: unknown) => void>(), stop: vi.fn() }))
+
 vi.mock('../../src/multiplayer/connection', () => ({
-  createConnection: () => ({ on: vi.fn(), stop: vi.fn() }),
+  createConnection: () => ({
+    on: (event: string, handler: (dto: unknown) => void) => hub.handlers.set(event, handler),
+    stop: hub.stop,
+  }),
   joinLobbyGroup: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -39,7 +45,7 @@ describe('entering multiplayer from the home screen', () => {
     fireEvent.change(screen.getByLabelText('Got a lobby code?'), { target: { value: 'k7q-2xm' } })
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     const joins = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))
@@ -57,7 +63,7 @@ describe('entering multiplayer from the home screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/lobbies'))).toHaveLength(1)
@@ -65,7 +71,15 @@ describe('entering multiplayer from the home screen', () => {
 
   it('reopens multiplayer after a reload of a tab that was in multiplayer', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
-    fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match: null } })
+    let inLobby = false
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': () => (inLobby ? json(200, { lobby, match: null }) : json(404, {})),
+      'POST /api/lobbies': () => {
+        inLobby = true
+        return json(200, lobby)
+      },
+    })
     const first = render(<App />)
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     await screen.findByRole('heading', { name: "bob's lobby" })
@@ -77,17 +91,37 @@ describe('entering multiplayer from the home screen', () => {
     expect(screen.queryByRole('heading', { name: 'Where was this taken?' })).toBeNull()
   })
 
-  it('goes back to the home screen from multiplayer, and stays there after a reload', async () => {
-    fakeBackend({ 'GET /api/maps': [] })
-    const first = render(<App />)
+  it('stays on the home screen when the player cancels the nickname dialog', async () => {
+    const fetchMock = fakeBackend({})
+    render(<App />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Back to modes' }))
-    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    const dialog = within(await screen.findByRole('dialog', { name: 'Play multiplayer' }))
+    fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
-    first.unmount()
-    render(<App />)
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not enter multiplayer when the nickname is accepted after the player cancelled', async () => {
+    let answerGuest = () => {}
+    const fetchMock = fakeBackend({
+      'POST /api/guest-sessions': () =>
+        new Promise<Response>((resolve) => {
+          answerGuest = () => resolve(json(200, ace))
+        }),
+    })
+    render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await act(async () => answerGuest())
+
+    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/lobbies'))).toHaveLength(0)
   })
 
   it('shows the guest nickname on the home screen once the tab has played multiplayer', async () => {
@@ -102,27 +136,31 @@ describe('entering multiplayer from the home screen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByText('AC')).toBeTruthy()
   })
 
-  it('leaves the lobby when the player goes back to the home screen', async () => {
+  it('leaves the lobby when the player goes back to the home screen, and stays there after a reload', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     const fetchMock = fakeBackend({
       'GET /api/maps': [],
       'GET /api/lobbies/current': { lobby, match: null },
       'POST /api/lobbies/K7Q2XM/leave': () => new Response(null, { status: 204 }),
     })
-    render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
+    const first = render(<App />)
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
 
     expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(1)
+
+    first.unmount()
+    render(<App />)
+    expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
   })
 
   it('goes back to the home screen even when leaving the lobby fails', async () => {
@@ -132,8 +170,8 @@ describe('entering multiplayer from the home screen', () => {
       'GET /api/lobbies/current': { lobby, match: null },
       'POST /api/lobbies/K7Q2XM/leave': () => Promise.reject(new TypeError('Failed to fetch')),
     })
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
     render(<App />)
-    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
     await screen.findByRole('heading', { name: "bob's lobby" })
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave lobby' }))
@@ -153,7 +191,7 @@ describe('entering multiplayer from the home screen', () => {
     fireEvent.change(screen.getByLabelText('Got a lobby code?'), { target: { value: 'K7Q2XM' } })
     fireEvent.click(screen.getByRole('button', { name: 'Join' }))
     fireEvent.change(await screen.findByLabelText('Nickname'), { target: { value: 'ace' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('No lobby with that code.')
     expect(screen.getByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
@@ -164,20 +202,91 @@ describe('entering multiplayer from the home screen', () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/join'))).toHaveLength(1)
   })
 
+  it('offers no way back until the lobby the player asked for exists', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    let answerCreate = () => {}
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': () => json(404, {}),
+      'POST /api/lobbies': () =>
+        new Promise<Response>((resolve) => {
+          answerCreate = () => resolve(json(200, lobby))
+        }),
+    })
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create a lobby' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Where was this taken?' })).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Back to modes' })).toBeNull()
+
+    answerCreate()
+
+    expect(await screen.findByRole('button', { name: 'Leave lobby' })).toBeTruthy()
+  })
+
+  const match: StartMatchResultDto = {
+    matchId: 3,
+    lobbyId: 7,
+    totalRounds: 2,
+    round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
+    standings: [],
+    guessedPlayerIds: [],
+  }
+
   it('offers no way out in the middle of a match', async () => {
     sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
     sessionStorage.setItem('cs2geo.mode', 'multiplayer')
-    const match = {
-      matchId: 3,
-      lobbyId: 7,
-      totalRounds: 2,
-      round: { roundNumber: 1, locationId: 101, imageUrl: '/a.jpg', minimapUrl: '/m.png' },
-    }
     fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
 
     render(<App />)
 
     await screen.findByAltText('Minimap')
     expect(screen.queryByRole('button', { name: 'Back to modes' })).toBeNull()
+  })
+
+  it('quits a round result to the home screen without leaving the match', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
+    const fetchMock = fakeBackend({ 'GET /api/maps': [], 'GET /api/lobbies/current': { lobby, match } })
+    render(<App />)
+    await screen.findByAltText('Minimap')
+    const completed: RoundCompletedDto = {
+      roundNumber: 1,
+      actualX: 0.5,
+      actualY: 0.5,
+      results: [],
+      nextRound: null,
+      standings: [],
+      maxScore: 5000,
+    }
+    act(() => hub.handlers.get('RoundCompleted')!(completed))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Quit' }))
+
+    expect(await screen.findByRole('heading', { name: 'Where was this taken?' })).toBeTruthy()
+    expect(hub.stop).toHaveBeenCalled()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/leave'))).toHaveLength(0)
+  })
+
+  it('goes back to the lobby from the final standings when the host starts a rematch', async () => {
+    sessionStorage.setItem('cs2geo.guest', JSON.stringify(ace))
+    sessionStorage.setItem('cs2geo.mode', 'multiplayer')
+    fakeBackend({
+      'GET /api/maps': [],
+      'GET /api/lobbies/current': { lobby, match },
+    })
+    render(<App />)
+    await screen.findByAltText('Minimap')
+    const summary: MatchSummaryDto = {
+      standings: [{ playerId: 1, nickname: 'ace', totalScore: 4000, roundsWon: 1 }],
+      rounds: [{ round: match.round, actualX: 0.5, actualY: 0.5, results: [] }],
+      maxPossibleScore: 5000,
+    }
+    act(() => hub.handlers.get('MatchFinished')!(summary))
+    expect(await screen.findByRole('button', { name: 'Main menu' })).toBeTruthy()
+
+    act(() => hub.handlers.get('LobbyUpdated')!(lobby))
+
+    expect(await screen.findByRole('heading', { name: "bob's lobby" })).toBeTruthy()
   })
 })

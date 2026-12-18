@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assetUrl, getSummary, startGame, submitGuess } from '../../src/api'
+import { apiBaseUrl, assetUrl, getSummary, startGame, submitGuess } from '../../src/api'
 import { bodyOf, fakeBackend, gameOn, guessResult, dust2, json } from '../helpers'
 
 describe('singleplayer API client', () => {
@@ -56,5 +56,9 @@ describe('singleplayer API client', () => {
 
   it('points asset paths at the backend', () => {
     expect(assetUrl('/images/maps/de_dust2.png')).toBe('http://localhost:5080/images/maps/de_dust2.png')
+  })
+
+  it('refuses to start without a backend address in the configuration', () => {
+    expect(() => apiBaseUrl({})).toThrow('VITE_API_URL is not set')
   })
 })

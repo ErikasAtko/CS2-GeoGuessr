@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api'
+import { PLAYER_NAME_MAX_LENGTH } from '../format'
 import Button from './Button'
 import Modal from './Modal'
 import TextField from './TextField'
@@ -54,9 +55,9 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
   }
 
   return (
-    <Modal className="account-dialog" labelledBy="account-dialog-title" onClose={onClose}>
+    <Modal className="form-dialog" labelledBy="account-dialog-title" onClose={onClose}>
       {/* The backend checks the values, so the browser's own validation popups stay off. */}
-      <form className="account-dialog-content" noValidate onSubmit={submit}>
+      <form className="form-dialog-content" noValidate onSubmit={submit}>
         <h2 id="account-dialog-title">{registering ? 'Create account' : 'Log in'}</h2>
         <TextField
           label="Email"
@@ -70,7 +71,7 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
             label="Username"
             hint="The name other players see."
             autoComplete="username"
-            maxLength={32}
+            maxLength={PLAYER_NAME_MAX_LENGTH}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
@@ -97,7 +98,7 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
             {error}
           </p>
         )}
-        <div className="account-dialog-actions">
+        <div className="form-dialog-actions">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -105,7 +106,7 @@ export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
             {registering ? 'Create account' : 'Log in'}
           </Button>
         </div>
-        <p className="account-dialog-switch">
+        <p className="form-dialog-switch">
           {registering ? 'Already have an account?' : 'New here?'}{' '}
           <button type="button" className="link-button" onClick={switchForm}>
             {registering ? 'Log in instead' : 'Create an account'}

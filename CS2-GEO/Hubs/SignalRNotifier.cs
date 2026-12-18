@@ -14,9 +14,11 @@ public class SignalRNotifier(IHubContext<MultiplayerHub> hub) : ILobbyNotifier, 
 
     public Task MatchStartedAsync(int lobbyId, StartMatchResultDto match) => SendAsync(lobbyId, "MatchStarted", match);
 
+    public Task PlayerGuessedAsync(int lobbyId, PlayerGuessedDto guess) => SendAsync(lobbyId, "PlayerGuessed", guess);
+
     public Task RoundCompletedAsync(int lobbyId, RoundCompletedDto round) => SendAsync(lobbyId, "RoundCompleted", round);
 
-    public Task MatchFinishedAsync(int lobbyId, List<PlayerStandingDto> standings) => SendAsync(lobbyId, "MatchFinished", standings);
+    public Task MatchFinishedAsync(int lobbyId, MatchSummaryDto summary) => SendAsync(lobbyId, "MatchFinished", summary);
 
     private Task SendAsync(int lobbyId, string message, object payload) =>
         hub.Clients.Group(MultiplayerHub.GroupName(lobbyId)).SendAsync(message, payload);

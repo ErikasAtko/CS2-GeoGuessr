@@ -179,6 +179,8 @@ npm run dev
 
 The dev server starts on `http://localhost:5173` and expects the backend to already be running on `http://localhost:5080`. Open `http://localhost:5173` in your browser to play.
 
+The backend address comes from `VITE_API_URL` in `frontend/.env.development` (the tests use the same file). To point at a backend somewhere else, put `VITE_API_URL=<address>` in `frontend/.env.development.local`, which git ignores. A production build (`npm run build`) needs `VITE_API_URL` set too.
+
 ## Observability
 
 The API reports, Prometheus collects and checks the alert rules, Grafana draws.

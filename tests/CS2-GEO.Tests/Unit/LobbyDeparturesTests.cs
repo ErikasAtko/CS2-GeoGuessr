@@ -19,6 +19,7 @@ public sealed class LobbyDeparturesTests : IDisposable
     private const int Alice = 1;
     private const int Bob = 2;
     private const int Carl = 3;
+    private const int Dave = 4;
 
     private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
 
@@ -30,6 +31,7 @@ public sealed class LobbyDeparturesTests : IDisposable
     {
         ReconnectGrace = TimeSpan.FromSeconds(5),
         RestartGrace = TimeSpan.FromSeconds(45),
+        FirstConnectGrace = TimeSpan.FromSeconds(15),
     };
     private readonly ILobbyRepository _lobbies = Substitute.For<ILobbyRepository>();
     private readonly Lobby _lobby;
@@ -40,6 +42,14 @@ public sealed class LobbyDeparturesTests : IDisposable
     {
         _lobby = new Lobby { Id = LobbyId, JoinCode = "K7Q2XM", HostPlayerId = Bob, Members = [Member(Alice), Member(Bob), Member(Carl)] };
         _lobbies.GetByIdAsync(LobbyId, Arg.Any<CancellationToken>()).Returns(_lobby);
+        _lobbies.GetIdByJoinCodeAsync(_lobby.JoinCode, Arg.Any<CancellationToken>()).Returns(LobbyId);
+        _lobbies.GetByJoinCodeAsync(_lobby.JoinCode, Arg.Any<CancellationToken>()).Returns(_lobby);
+        _lobbies.AddMemberAsync(LobbyId, Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                _lobby.Members.Add(Member(call.ArgAt<int>(1)));
+                return Task.CompletedTask;
+            });
         _lobbies.GetWaitingIdsAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns([LobbyId]);
         _lobbies.RemoveMembersAsync(_lobby, Arg.Any<IReadOnlyCollection<LobbyMembership>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
@@ -53,6 +63,7 @@ public sealed class LobbyDeparturesTests : IDisposable
             .AddSingleton<ILobbyPresence>(_connections)
             .AddSingleton<ILobbyGate, LobbyGate>()
             .AddSingleton(Substitute.For<ILobbyNotifier>())
+            .AddSingleton<ILobbyDepartures>(_ => _departures)
             .AddScoped<ILobbyService, LobbyService>()
             .BuildServiceProvider();
         _departures = new LobbyDepartures(
@@ -111,6 +122,35 @@ public sealed class LobbyDeparturesTests : IDisposable
 
         Advance(seconds: 0.1);
         await WaitForMembersAsync(Alice, Carl);
+    }
+
+    // The bug this guards against: only a dropped connection started a wait, so a player who joined and never
+    // connected stayed in the lobby for good, never ready, and the host could never start.
+    [Fact]
+    public async Task Join_NeverConnects_IsRemovedOnceTheFirstConnectGraceIsOver()
+    {
+        ConnectEveryone();
+
+        await JoinAsync(Dave);
+        Advance(seconds: 14.9);
+        Assert.Equal([Alice, Bob, Carl, Dave], MemberIds);
+
+        Advance(seconds: 0.1);
+        await WaitForMembersAsync(Alice, Bob, Carl);
+    }
+
+    [Fact]
+    public async Task Join_ConnectsInTime_StaysAfterTheFirstConnectGrace()
+    {
+        ConnectEveryone();
+
+        await JoinAsync(Dave);
+        Advance(seconds: 14);
+        Connect(Dave);
+        Advance(seconds: 1);
+
+        await WaitForRemovalCheckAsync();
+        Assert.Contains(Dave, MemberIds);
     }
 
     [Fact]
@@ -173,6 +213,13 @@ public sealed class LobbyDeparturesTests : IDisposable
         _departures.PlayerDisconnected(LobbyId, playerId);
     }
 
+    private async Task JoinAsync(int playerId)
+    {
+        using var scope = _services.CreateScope();
+        var result = await scope.ServiceProvider.GetRequiredService<ILobbyService>().JoinAsync(_lobby.JoinCode, playerId, Cancellation);
+        Assert.Null(result.Error);
+    }
+
     private void Advance(double seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
 
     // The removal may finish on another thread, a moment after the clock has moved.
@@ -184,6 +231,21 @@ public sealed class LobbyDeparturesTests : IDisposable
 
         Assert.Equal(expected, MemberIds);
     }
+
+    // When nobody is removed nothing changes, so wait for the check itself: it reads the lobby and holds the
+    // lobby's lock until it is done.
+    private async Task WaitForRemovalCheckAsync()
+    {
+        var deadline = DateTime.UtcNow + _timeout;
+        while (!ReadTheLobby() && DateTime.UtcNow < deadline)
+            await Task.Delay(10, Cancellation);
+
+        Assert.True(ReadTheLobby());
+        using var _ = await _services.GetRequiredService<ILobbyGate>().AcquireAsync(LobbyId, Cancellation);
+    }
+
+    private bool ReadTheLobby() =>
+        _lobbies.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(ILobbyRepository.GetByIdAsync));
 
     public void Dispose()
     {
