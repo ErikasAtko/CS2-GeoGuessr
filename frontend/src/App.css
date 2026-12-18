@@ -680,7 +680,6 @@ button:disabled {
   --card-width: 460px;
   --side-scale: 0.76;
   --side-offset: calc(var(--card-width) * (1 + var(--side-scale)) / 2 + 28px);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   width: calc(var(--card-width) * (1 + 2 * var(--side-scale)) + 56px);
   height: 562px;
@@ -1539,6 +1538,20 @@ button:disabled {
   width: 100%;
 }
 
+.summary-map-radar {
+  opacity: 0;
+  transition: opacity var(--radar-cross-fade) ease-out;
+}
+
+.summary-map-radar:not(:first-child) {
+  position: absolute;
+  inset: 0;
+}
+
+.summary-map-radar-shown {
+  opacity: 1;
+}
+
 .floor-radar {
   display: flex;
   flex-direction: column;
@@ -1665,6 +1678,10 @@ button:disabled {
   width: 100%;
   height: 56px;
   font-size: 26px;
+  transition:
+    color var(--guess-lock-fade) ease-out,
+    background-color var(--guess-lock-fade) ease-out,
+    border-color var(--guess-lock-fade) ease-out;
 }
 
 .guess-button:disabled {
@@ -1786,10 +1803,21 @@ button:disabled {
   letter-spacing: var(--display-tracking);
   text-transform: uppercase;
   color: var(--text-muted);
+  transition: color var(--tick-pop) ease-out;
 }
 
 .guess-status-done {
   color: var(--success);
+}
+
+.guess-status-done .tick-icon {
+  animation: tick-pop var(--tick-pop) var(--ease-out);
+}
+
+@keyframes tick-pop {
+  from {
+    transform: scale(0.6);
+  }
 }
 
 .guess-status .tick-icon {
@@ -1823,7 +1851,16 @@ button:disabled {
   border: 2px solid;
   border-radius: 999px;
   pointer-events: none;
-  animation: guessed-first-hide var(--guessed-first-fade) ease-out var(--guessed-first-visible) forwards;
+  animation:
+    guessed-first-show var(--guessed-first-slide) ease-out both,
+    guessed-first-hide var(--guessed-first-fade) ease-out var(--guessed-first-visible) forwards;
+}
+
+@keyframes guessed-first-show {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
 
 @keyframes guessed-first-hide {
@@ -1833,9 +1870,29 @@ button:disabled {
   }
 }
 
+.scoreboard-row-moving {
+  animation: row-slide var(--row-slide) var(--ease-out) var(--round-result-delay) both;
+}
+
+@keyframes row-slide {
+  from {
+    transform: translateY(calc(var(--rows-moved) * 100%));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .guessed-first-pill {
     animation-duration: 1ms;
+  }
+
+  .guess-button,
+  .guess-status {
+    transition: none;
+  }
+
+  .guess-status-done .tick-icon,
+  .scoreboard-row-moving {
+    animation: none;
   }
 }
 
@@ -2441,6 +2498,14 @@ button:disabled {
   background: var(--accent-bg);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-lg);
+  animation: standings-reveal var(--standings-reveal) var(--ease-out) var(--standings-reveal-delay) both;
+}
+
+@keyframes standings-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .standings-winner-names {
@@ -2487,6 +2552,8 @@ button:disabled {
   font-size: clamp(20px, 1.6vw, 28px);
   line-height: 1.2;
   border-bottom: 1px solid var(--panel-border);
+  animation: standings-reveal var(--standings-reveal) var(--ease-out)
+    calc(var(--standings-reveal-delay) + (var(--reveal-order) + 1) * var(--standings-row-stagger)) both;
 }
 
 .standings-row:last-child {
@@ -2521,6 +2588,17 @@ button:disabled {
 .standings-list-crowded .standings-row {
   padding-block: clamp(3px, 0.6vh, 7px);
   font-size: clamp(17px, 1.25vw, 22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .standings-winner,
+  .standings-row {
+    animation: none;
+  }
+
+  .summary-map-radar {
+    transition: none;
+  }
 }
 
 @media (max-width: 1000px) {

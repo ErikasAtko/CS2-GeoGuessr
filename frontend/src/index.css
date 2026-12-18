@@ -50,6 +50,17 @@
   --guessed-first-visible: 5s;
   --guessed-first-fade: 400ms;
 
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --guessed-first-slide: 250ms;
+  --tick-pop: 200ms;
+  --guess-lock-fade: 150ms;
+  --round-result-delay: 500ms;
+  --row-slide: 500ms;
+  --standings-reveal: 300ms;
+  --standings-reveal-delay: 150ms;
+  --standings-row-stagger: 60ms;
+  --radar-cross-fade: 150ms;
+
   font: 16px/1.5 var(--font-body);
   color-scheme: dark;
   color: var(--text);

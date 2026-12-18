@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import MultiplayerRoundResult from '../../src/multiplayer/MultiplayerRoundResult'
 import type { RoundCompletedDto } from '../../src/multiplayer/types'
@@ -45,8 +45,10 @@ function renderResult(overrides: Partial<Parameters<typeof MultiplayerRoundResul
 }
 
 describe('MultiplayerRoundResult', () => {
-  it("ranks everyone by their new total, with each round's gain and the places they moved", () => {
+  it("ranks everyone by their new total, with each round's gain counted up and the places they moved", () => {
+    vi.useFakeTimers()
     renderResult()
+    act(() => vi.advanceTimersByTime(1000))
 
     const rows = screen.getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getAllByRole('cell')[1].textContent)).toEqual(['ace (you)▲2', 'bo', 'cy▼2'])

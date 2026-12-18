@@ -12,14 +12,38 @@ export interface TotalAfterRound {
   roundScore: number
 }
 
+const totalBefore = (p: TotalAfterRound) => p.total - p.roundScore
+const totalAfter = (p: TotalAfterRound) => p.total
+
+function bestFirst(players: readonly TotalAfterRound[], totalOf: (p: TotalAfterRound) => number) {
+  return [...players].sort((a, b) => totalOf(b) - totalOf(a))
+}
+
+function difference(
+  players: readonly TotalAfterRound[],
+  positionBy: (totalOf: (p: TotalAfterRound) => number) => Map<number, number>,
+) {
+  const before = positionBy(totalBefore)
+  const after = positionBy(totalAfter)
+  return new Map(players.map((p) => [p.playerId, before.get(p.playerId)! - after.get(p.playerId)!]))
+}
+
 /** Places each player moved up (positive) or down (negative) this round, from their totals before and after it. */
 export function placesMoved(players: readonly TotalAfterRound[]): Map<number, number> {
-  const rankBy = (totalOf: (p: TotalAfterRound) => number) => {
-    const sorted = [...players].sort((a, b) => totalOf(b) - totalOf(a))
+  return difference(players, (totalOf) => {
+    const sorted = bestFirst(players, totalOf)
     const ranks = sharedRanks(sorted.map(totalOf))
     return new Map(sorted.map((p, i) => [p.playerId, ranks[i]]))
-  }
-  const before = rankBy((p) => p.total - p.roundScore)
-  const after = rankBy((p) => p.total)
-  return new Map(players.map((p) => [p.playerId, before.get(p.playerId)! - after.get(p.playerId)!]))
+  })
+}
+
+/**
+ * Rows each player's line moved up (positive) or down (negative) in a list ordered by total, given in that
+ * order. Unlike places, tied players still sit on separate rows, so this is what a row slides by.
+ */
+export function rowsMoved(playersBestFirst: readonly TotalAfterRound[]): Map<number, number> {
+  return difference(
+    playersBestFirst,
+    (totalOf) => new Map(bestFirst(playersBestFirst, totalOf).map((p, i) => [p.playerId, i])),
+  )
 }

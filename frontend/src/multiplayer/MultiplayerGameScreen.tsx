@@ -40,18 +40,15 @@ export default function MultiplayerGameScreen({
 
   const status: ScoreboardColumn = {
     header: `${guessedPlayerIds.length}/${rows.length} guessed`,
-    cell: (row) =>
-      guessedPlayerIds.includes(row.playerId) ? (
-        <span className="guess-status guess-status-done">
-          <TickIcon />
-          Guessed
+    cell: (row) => {
+      const guessed = guessedPlayerIds.includes(row.playerId)
+      return (
+        <span className={guessed ? 'guess-status guess-status-done' : 'guess-status'}>
+          {guessed ? <TickIcon /> : <span className="guess-status-waiting" aria-hidden="true" />}
+          {guessed ? 'Guessed' : 'Guessing...'}
         </span>
-      ) : (
-        <span className="guess-status">
-          <span className="guess-status-waiting" aria-hidden="true" />
-          Guessing...
-        </span>
-      ),
+      )
+    },
   }
 
   return (

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { formatNumber, formatOrdinal } from '../format'
 import type { PlacedStanding } from './matchSummary'
 
@@ -35,8 +36,8 @@ export default function StandingsList({ standings, playerId, colorOf }: Props) {
         {winners.length > 0 && <span className="standings-winner-score">{formatNumber(winners[0].totalScore)}</span>}
       </div>
       <ol className="standings-rows">
-        {others.map((s) => (
-          <li key={s.playerId} className="standings-row">
+        {others.map((s, index) => (
+          <li key={s.playerId} className="standings-row" style={{ '--reveal-order': index } as CSSProperties}>
             <span className="standings-place">{formatOrdinal(s.place)}</span>
             <Name standing={s} playerId={playerId} colorOf={colorOf} />
             <span className="standings-score">{formatNumber(s.totalScore)}</span>

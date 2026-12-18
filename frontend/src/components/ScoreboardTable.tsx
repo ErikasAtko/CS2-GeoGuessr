@@ -9,6 +9,8 @@ export interface ScoreboardRow {
   name: string
   color: string
   score: number
+  /** Rows this line moved up (positive) or down (negative) since the last standings; it slides in from there. */
+  rowsMoved?: number
 }
 
 export interface ScoreboardColumn {
@@ -46,11 +48,13 @@ export default function ScoreboardTable({ rows, playerId, columns = [], afterNam
         <tbody>
           {rows.map((row, index) => {
             const isYou = row.playerId === playerId
+            const moving = !!row.rowsMoved
+            const className = [isYou && 'player-row-you', moving && 'scoreboard-row-moving'].filter(Boolean).join(' ')
             return (
               <tr
                 key={row.playerId}
-                className={isYou ? 'player-row-you' : undefined}
-                style={{ '--player-color': row.color } as CSSProperties}
+                className={className || undefined}
+                style={{ '--player-color': row.color, '--rows-moved': row.rowsMoved } as CSSProperties}
               >
                 <td className="scoreboard-rank">{ranks[index]}</td>
                 <td className="scoreboard-player">

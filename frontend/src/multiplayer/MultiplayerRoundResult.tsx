@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import ResultScreen from '../components/ResultScreen'
 import ScoreboardTable, { type ScoreboardColumn, type ScoreboardRow } from '../components/ScoreboardTable'
 import { formatNumber } from '../format'
+import { useCountUp } from '../hooks/useCountUp'
+import { cssTimeMs } from '../motion'
 import { playerColor } from '../playerColors'
-import { placesMoved } from '../ranks'
+import { placesMoved, rowsMoved } from '../ranks'
 import { NO_GUESS_TIER } from './matchSummary'
 import type { LobbyMemberDto, MatchRoundDto, RoundCompletedDto } from './types'
 
@@ -18,6 +21,15 @@ interface Props {
   autoAdvanceSeconds: number | null
   onShowStandings: () => void
   onQuit: () => void
+}
+
+const ROUND_GAIN_COUNT_MS = 900
+/** Holds the count-up and the row slide until the screen is shown; the CSS uses the same variable for the slide. */
+const ROUND_RESULT_DELAY = '--round-result-delay'
+
+function RoundGain({ score, delayMs }: { score: number; delayMs: number }) {
+  const shown = useCountUp(score, ROUND_GAIN_COUNT_MS, delayMs)
+  return <span className={score > 0 ? 'round-gain' : 'round-gain round-gain-none'}>+{formatNumber(shown)}</span>
 }
 
 function nextLabel(hasNextRound: boolean, autoAdvanceSeconds: number | null, standingsReady: boolean) {
@@ -51,25 +63,32 @@ export default function MultiplayerRoundResult({
   onShowStandings,
   onQuit,
 }: Props) {
+  const [delayMs] = useState(() => cssTimeMs(ROUND_RESULT_DELAY))
   const colorOf = (id: number) => playerColor(id, members)
   const roundScoreOf = (id: number) => result.results.find((r) => r.playerId === id)?.score ?? 0
   const yours = result.results.find((r) => r.playerId === playerId) ?? null
   const yourTotal = result.standings.find((s) => s.playerId === playerId)?.totalScore ?? 0
 
-  const rows: ScoreboardRow[] = [...result.standings]
-    .sort((a, b) => b.totalScore - a.totalScore)
-    .map((s) => ({ playerId: s.playerId, name: s.nickname, color: colorOf(s.playerId), score: s.totalScore }))
-  const moved = placesMoved(
-    rows.map((row) => ({ playerId: row.playerId, total: row.score, roundScore: roundScoreOf(row.playerId) })),
-  )
+  const bestFirst = [...result.standings].sort((a, b) => b.totalScore - a.totalScore)
+  const totals = bestFirst.map((s) => ({
+    playerId: s.playerId,
+    total: s.totalScore,
+    roundScore: roundScoreOf(s.playerId),
+  }))
+  const moved = placesMoved(totals)
+  const slid = rowsMoved(totals)
+  const rows: ScoreboardRow[] = bestFirst.map((s) => ({
+    playerId: s.playerId,
+    name: s.nickname,
+    color: colorOf(s.playerId),
+    score: s.totalScore,
+    rowsMoved: slid.get(s.playerId),
+  }))
 
   const roundColumn: ScoreboardColumn = {
     header: '+Round',
     className: 'round-gain-cell',
-    cell: (row) => {
-      const score = roundScoreOf(row.playerId)
-      return <span className={score > 0 ? 'round-gain' : 'round-gain round-gain-none'}>+{formatNumber(score)}</span>
-    },
+    cell: (row) => <RoundGain score={roundScoreOf(row.playerId)} delayMs={delayMs} />,
   }
 
   return (
