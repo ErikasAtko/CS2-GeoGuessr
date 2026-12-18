@@ -91,6 +91,11 @@ builder.Services.AddSingleton<LobbyDepartures>();
 builder.Services.AddSingleton<ILobbyDepartures>(services => services.GetRequiredService<LobbyDepartures>());
 builder.Services.AddHostedService(services => services.GetRequiredService<LobbyDepartures>());
 
+builder.Services.Configure<MatchOptions>(builder.Configuration.GetSection(MatchOptions.SectionName));
+builder.Services.AddSingleton<RoundDeadlines>();
+builder.Services.AddSingleton<IRoundDeadlines>(services => services.GetRequiredService<RoundDeadlines>());
+builder.Services.AddHostedService(services => services.GetRequiredService<RoundDeadlines>());
+
 builder.Services.AddObservability();
 
 var app = builder.Build();

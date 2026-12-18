@@ -4,6 +4,7 @@ using CS2_GEO.Dtos;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
 using CS2_GEO.Observability;
+using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Services;
 
@@ -16,6 +17,8 @@ public class MatchRoundService(
     ILobbyPresence presence,
     IMatchNotifier notifier,
     IGameActivityMetrics metrics,
+    IRoundDeadlines deadlines,
+    IOptions<MatchOptions> options,
     TimeProvider time,
     ILogger<MatchRoundService> logger) : IMatchRoundService
 {
@@ -43,6 +46,10 @@ public class MatchRoundService(
         if (currentRound.Guesses.Any(g => g.PlayerId == playerId))
             return new SubmitGuessResult(null, SubmitGuessError.AlreadyGuessed);
 
+        var now = time.GetUtcNow().UtcDateTime;
+        if (IsOver(currentRound, now))
+            throw new RoundClosedException(roundNumber);
+
         var result = calculator.Calculate(new Point(x, y), currentRound.Location.ToPoint());
         var guess = new PlayerGuess
         {
@@ -52,13 +59,24 @@ public class MatchRoundService(
             Y = y,
             Distance = currentRound.Location.ToMapUnits(result.Distance),
             Score = result.Score,
-            SubmittedAt = time.GetUtcNow().UtcDateTime,
+            SubmittedAt = now,
         };
 
         participant.TotalScore += result.Score;
+
+        // The first guess leaves everyone else a short while. A later one would only move the deadline back,
+        // which never happens: it can only come earlier.
+        var shortened = now + options.Value.TimeAfterFirstGuess;
+        var deadlineMoved = currentRound.Deadline is { } deadline && shortened < deadline;
+        if (deadlineMoved)
+            currentRound.Deadline = shortened;
+
+        // Saves the round's new deadline too, in the same transaction as the guess.
         await matches.AddGuessAsync(guess, CancellationToken.None);
         metrics.GuessScored(GameMode.Multiplayer, result.Score);
-        await notifier.PlayerGuessedAsync(match.LobbyId, new PlayerGuessedDto(roundNumber, playerId));
+        if (deadlineMoved)
+            deadlines.RoundEndsAt(matchId, roundNumber, currentRound.Deadline!.Value);
+        await notifier.PlayerGuessedAsync(match.LobbyId, new PlayerGuessedDto(roundNumber, playerId, currentRound.TimeLeftMs(now)));
 
         await CompleteRoundIfDoneAsync(match, currentRound);
 
@@ -76,6 +94,33 @@ public class MatchRoundService(
 
         await CompleteRoundIfDoneAsync(match, currentRound);
     }
+
+    public async Task CloseExpiredRoundAsync(int matchId, int roundNumber)
+    {
+        var lobbyId = await matches.GetLobbyIdAsync(matchId, CancellationToken.None);
+        if (lobbyId is null)
+            return;
+
+        using var _ = await gate.AcquireAsync(lobbyId.Value, CancellationToken.None);
+
+        var match = (await matches.GetByIdAsync(matchId, CancellationToken.None))!;
+        var currentRound = match.Status == MatchStatus.InProgress ? match.CurrentRound() : null;
+
+        // Everyone guessed in time, or the deadline moved and a later wait is the one that counts.
+        if (currentRound is null || currentRound.RoundNumber != roundNumber || !IsOver(currentRound, time.GetUtcNow().UtcDateTime))
+            return;
+
+        // Unlike CompleteRoundIfDoneAsync this closes the round even if nobody guessed: the time is up for everyone.
+        var guesses = await matches.GetGuessesForRoundAsync(currentRound.Id, CancellationToken.None);
+        logger.LogInformation(
+            "Round {RoundNumber} of match {MatchId} ran out of time with {GuessCount} of {PlayerCount} guesses",
+            roundNumber, matchId, guesses.Count, match.Participants.Count);
+        await CompleteRoundAsync(match, currentRound, guesses);
+    }
+
+    // A guess that left the browser right as time ran out still counts if it arrives within the grace period.
+    private bool IsOver(MatchRound round, DateTime now) =>
+        round.Deadline is { } deadline && now >= deadline + options.Value.LateGuessGrace;
 
     /// <summary>
     /// Closes the round once nobody still connected is left to guess. Players who disconnected don't
@@ -102,14 +147,22 @@ public class MatchRoundService(
 
     private async Task CompleteRoundAsync(Match match, MatchRound round, List<PlayerGuess> guesses)
     {
-        round.CompletedAt = time.GetUtcNow().UtcDateTime;
-        await matches.SaveChangesAsync(CancellationToken.None);
-
-        var results = guesses.ToRoundResults(match, tierClassifier);
+        var now = time.GetUtcNow().UtcDateTime;
+        round.CompletedAt = now;
 
         var nextRound = match.Rounds
             .OrderBy(r => r.RoundNumber)
             .FirstOrDefault(r => r.RoundNumber > round.RoundNumber);
+
+        // The next round's clock starts once the players have seen these results and moved on to it.
+        if (nextRound is not null)
+            nextRound.Deadline = now + options.Value.ResultsShownFor + options.Value.RoundDuration;
+
+        await matches.SaveChangesAsync(CancellationToken.None);
+        if (nextRound is not null)
+            deadlines.RoundEndsAt(match.Id, nextRound.RoundNumber, nextRound.Deadline!.Value);
+
+        var results = guesses.ToRoundResults(match, tierClassifier);
 
         await notifier.RoundCompletedAsync(match.LobbyId, new RoundCompletedDto(
             round.RoundNumber,
@@ -118,7 +171,8 @@ public class MatchRoundService(
             results,
             nextRound?.ToMatchRoundDto(),
             match.ToStandings(),
-            calculator.MaxScore));
+            calculator.MaxScore,
+            nextRound?.TimeLeftMs(now)));
 
         if (nextRound is null)
             await FinishMatchAsync(match);

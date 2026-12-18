@@ -47,14 +47,19 @@ public static class DtoMappings
             .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, lobby.CountsAsReady(m), m.PlayerId == lobby.HostPlayerId))
             .ToList());
 
-    public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round) =>
+    public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round, DateTime now) =>
         new(
             match.Id,
             match.LobbyId,
             match.Rounds.Count,
             round.ToMatchRoundDto(),
             match.StandingsBy(p => match.ScoreFromCompletedRounds(p.PlayerId)),
-            round.Guesses.OrderBy(g => g.SubmittedAt).ThenBy(g => g.Id).Select(g => g.PlayerId).ToList());
+            round.Guesses.OrderBy(g => g.SubmittedAt).ThenBy(g => g.Id).Select(g => g.PlayerId).ToList(),
+            round.TimeLeftMs(now));
+
+    /// <summary>How long the round has left at <paramref name="now"/>, or <c>null</c> if it has no deadline.</summary>
+    public static long? TimeLeftMs(this MatchRound round, DateTime now) =>
+        round.Deadline is { } deadline ? Math.Max(0, (long)(deadline - now).TotalMilliseconds) : null;
 
     public static MatchRoundDto ToMatchRoundDto(this MatchRound round) =>
         new(round.RoundNumber, round.LocationId, round.Location.Map.Code, round.Location.ImageUrl, round.Location.Map.MinimapUrl);

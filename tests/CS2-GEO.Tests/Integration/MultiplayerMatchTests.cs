@@ -95,10 +95,43 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var guessed = await bob.WaitForAsync<PlayerGuessedDto>("PlayerGuessed");
         var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
         Assert.True((await guess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score > 0);
-        Assert.Equal(new PlayerGuessedDto(1, alice.Id), guessed);
+        Assert.Equal((1, alice.Id), (guessed.RoundNumber, guessed.PlayerId));
         Assert.Equal(1, resumed.Round.RoundNumber);
         Assert.Equal([alice.Id], resumed.GuessedPlayerIds);
         Assert.All(resumed.Standings, s => Assert.Equal(0, s.TotalScore));
+    }
+
+    // The round has a minute at most, and the first guess leaves everyone else 15 seconds. Checked with some
+    // slack for how long the test's own requests take.
+    [Fact]
+    public async Task Guess_TheFirstOne_ShortensTheRoundForEveryone_AndAReloadGetsTheShorterTime()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+        Assert.InRange(match.RoundTimeLeftMs!.Value, 50_000, 60_000);
+
+        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+
+        var guessed = await bob.WaitForAsync<PlayerGuessedDto>("PlayerGuessed");
+        var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+        Assert.InRange(guessed.RoundTimeLeftMs!.Value, 5_000, 15_000);
+        Assert.InRange(resumed.RoundTimeLeftMs!.Value, 5_000, guessed.RoundTimeLeftMs.Value);
+    }
+
+    // The next round's clock includes the time its results are shown first.
+    [Fact]
+    public async Task RoundCompleted_TellsHowLongTheNextRoundHas()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+
+        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        (await bob.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+
+        var completed = await alice.WaitForAsync<RoundCompletedDto>("RoundCompleted");
+        Assert.InRange(completed.NextRoundTimeLeftMs!.Value, 55_000, 65_000);
     }
 
     [Fact]

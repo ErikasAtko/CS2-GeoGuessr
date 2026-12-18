@@ -44,6 +44,12 @@ public class MatchRound
     /// </summary>
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// When the round runs out (see <see cref="Services.MatchOptions"/>). Set when the round starts and moved
+    /// earlier by the first guess; <c>null</c> for a round that hasn't started yet.
+    /// </summary>
+    public DateTime? Deadline { get; set; }
+
     public List<PlayerGuess> Guesses { get; set; } = new();
 
     public bool IsWonBy(int playerId)

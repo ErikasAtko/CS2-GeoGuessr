@@ -53,6 +53,12 @@ public class MatchRepository(
     public Task<List<PlayerGuess>> GetGuessesForRoundAsync(int matchRoundId, CancellationToken cancellationToken) =>
         db.PlayerGuesses.Where(g => g.MatchRoundId == matchRoundId).ToListAsync(cancellationToken);
 
+    public Task<List<RoundDeadline>> GetRunningRoundDeadlinesAsync(CancellationToken cancellationToken) =>
+        db.MatchRounds
+            .Where(r => r.Match.Status == MatchStatus.InProgress && r.CompletedAt == null && r.Deadline != null)
+            .Select(r => new RoundDeadline(r.MatchId, r.RoundNumber, r.Deadline!.Value))
+            .ToListAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 
     // Split query: rounds x guesses x participants in one JOIN multiplies rows for no reason.
