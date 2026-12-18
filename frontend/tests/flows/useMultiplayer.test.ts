@@ -51,6 +51,7 @@ const match: StartMatchResultDto = {
   round: round(1),
   standings: [],
   guessedPlayerIds: [],
+  roundTimeLeftMs: null,
 }
 const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundCompletedDto => ({
   roundNumber: 1,
@@ -60,6 +61,7 @@ const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundComple
   nextRound,
   standings: [],
   maxScore: 5000,
+  nextRoundTimeLeftMs: null,
 })
 
 function signedIn() {
@@ -442,6 +444,26 @@ describe('useMultiplayer: the match', () => {
     act(() => vi.advanceTimersByTime(5000))
 
     expect(result.current.guessedThisRound).toEqual([2])
+  })
+
+  it("counts down to the server's deadline, which the first guess shortens and the next round's results set", async () => {
+    const { result } = await inLobby({})
+    vi.useFakeTimers()
+    const start = Date.now()
+
+    broadcast('MatchStarted', { ...match, roundTimeLeftMs: 60_000 })
+    expect(result.current.roundDeadline?.getTime()).toBe(start + 60_000)
+
+    act(() => vi.advanceTimersByTime(10_000))
+    broadcast('PlayerGuessed', { roundNumber: 1, playerId: 2, roundTimeLeftMs: 15_000 })
+    expect(result.current.roundDeadline?.getTime()).toBe(start + 25_000)
+
+    broadcast('RoundCompleted', { ...roundCompleted(round(2)), nextRoundTimeLeftMs: 65_000 })
+    expect(result.current.roundDeadline).toBeNull()
+
+    act(() => vi.advanceTimersByTime(5000))
+    expect(result.current.match?.round.roundNumber).toBe(2)
+    expect(result.current.roundDeadline?.getTime()).toBe(start + 75_000)
   })
 
   it('keeps the last round on screen until the player asks for the standings', async () => {

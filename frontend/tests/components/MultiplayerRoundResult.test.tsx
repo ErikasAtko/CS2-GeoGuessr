@@ -18,6 +18,7 @@ const result: RoundCompletedDto = {
     { playerId: 2, nickname: 'bo', x: 0.6, y: 0.6, distanceUnits: 900, score: 1000, tier: 'Poor' },
   ],
   nextRound: null,
+  nextRoundTimeLeftMs: null,
   standings: [
     { playerId: 2, nickname: 'bo', totalScore: 6000 },
     { playerId: 1, nickname: 'ace', totalScore: 9000 },

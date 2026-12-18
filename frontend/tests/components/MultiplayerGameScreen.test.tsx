@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import MultiplayerGameScreen from '../../src/multiplayer/MultiplayerGameScreen'
 import type { MatchRoundDto } from '../../src/multiplayer/types'
 import { radarBox } from '../helpers'
@@ -17,13 +17,19 @@ const players = [
   { playerId: 2, nickname: 'bo', isReady: true, isHost: false },
 ]
 
-const screenWith = ({ submitted = false, guessedPlayerIds = [] as number[], onSubmit = vi.fn() }) => (
+const screenWith = ({
+  submitted = false,
+  guessedPlayerIds = [] as number[],
+  deadline = null as Date | null,
+  onSubmit = vi.fn(),
+}) => (
   <MultiplayerGameScreen
     round={round}
     standings={players.map((p) => ({ playerId: p.playerId, nickname: p.nickname, totalScore: 0 }))}
     members={players}
     playerId={1}
     guessedPlayerIds={guessedPlayerIds}
+    deadline={deadline}
     submitted={submitted}
     error={null}
     onSubmit={onSubmit}
@@ -38,6 +44,56 @@ function clickRadarAt(x: number, y: number) {
 }
 
 describe('MultiplayerGameScreen', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("counts down to the server's deadline and sends the placed pin when time runs out", () => {
+    vi.useFakeTimers()
+    const onSubmit = vi.fn()
+    render(screenWith({ deadline: new Date(Date.now() + 15_000), onSubmit }))
+    const timer = screen.getByRole('timer', { name: 'Time left' })
+    expect(timer.textContent).toBe('0:15')
+
+    clickRadarAt(30, 60)
+    act(() => vi.advanceTimersByTime(5_000))
+    expect(timer.textContent).toBe('0:10')
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(10_000))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ x: 0.3, y: 0.6, floor: 0 })
+  })
+
+  it('locks the round with no pin to send when time runs out', () => {
+    vi.useFakeTimers()
+    const onSubmit = vi.fn()
+    render(screenWith({ deadline: new Date(Date.now() + 1_000), onSubmit }))
+
+    act(() => vi.advanceTimersByTime(1_000))
+    clickRadarAt(30, 60)
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: "Time's up" })).toHaveProperty('disabled', true)
+    expect(radar().className).not.toContain('minimap-clickable')
+  })
+
+  it('does not send the guess again when time runs out after it was sent', () => {
+    vi.useFakeTimers()
+    const onSubmit = vi.fn()
+    render(screenWith({ submitted: true, deadline: new Date(Date.now() + 1_000), onSubmit }))
+
+    act(() => vi.advanceTimersByTime(1_000))
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Guess locked' })).toBeTruthy()
+  })
+
+  it('shows no timer for a round without a deadline', () => {
+    render(screenWith({}))
+
+    expect(screen.queryByRole('timer')).toBeNull()
+  })
+
   it('sends the picked spot, then locks the guess so it can neither move nor be sent again', () => {
     const onSubmit = vi.fn()
     const { rerender } = render(screenWith({ onSubmit }))

@@ -9,18 +9,32 @@ import type { MatchSummaryDto, PlayerGuessedDto, RoundCompletedDto, StartMatchRe
 /** Where the player is once they are in a lobby: still waiting in it, or somewhere in its match. */
 export type MatchPhase = 'lobby' | 'playing' | 'roundResult' | 'finished'
 
+/** When a round runs out, on this browser's clock. */
+interface RoundDeadline {
+  roundNumber: number
+  at: Date
+}
+
+// The server sends how long is left rather than a clock time, so a browser whose clock is off still ends the round
+// at the same moment as everyone else.
+const deadlineOf = (roundNumber: number, timeLeftMs: number | null): RoundDeadline | null =>
+  typeof timeLeftMs !== 'number' ? null : { roundNumber, at: new Date(Date.now() + timeLeftMs) }
+
 export function useMatch(identity: PlayerIdentity | null, setError: (message: string | null) => void) {
   const [phase, setPhase] = useState<MatchPhase>('lobby')
   const [match, setMatch] = useState<StartMatchResultDto | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const [guesses, setGuesses] = useState<PlayerGuessedDto[]>([])
+  const [guesses, setGuesses] = useState<Pick<PlayerGuessedDto, 'roundNumber' | 'playerId'>[]>([])
   const [roundResult, setRoundResult] = useState<RoundCompletedDto | null>(null)
   const [summary, setSummary] = useState<MatchSummaryDto | null>(null)
+  // Can be for the round after the one shown: the next round's time is known as soon as its results are.
+  const [deadline, setDeadline] = useState<RoundDeadline | null>(null)
 
   const enterMatch = (started: StartMatchResultDto) => {
     setMatch(started)
     setGuesses(started.guessedPlayerIds.map((playerId) => ({ roundNumber: started.round.roundNumber, playerId })))
     setSubmitted(!!identity && started.guessedPlayerIds.includes(identity.playerId))
+    setDeadline(deadlineOf(started.round.roundNumber, started.roundTimeLeftMs))
     setRoundResult(null)
     setSummary(null)
     setError(null)
@@ -33,10 +47,13 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
         ? current
         : [...current, dto],
     )
+    const shortened = deadlineOf(dto.roundNumber, dto.roundTimeLeftMs)
+    if (shortened) setDeadline(shortened)
   }
 
   const roundCompleted = (dto: RoundCompletedDto) => {
     setMatch((m) => (m ? { ...m, standings: dto.standings } : m))
+    if (dto.nextRound) setDeadline(deadlineOf(dto.nextRound.roundNumber, dto.nextRoundTimeLeftMs))
     setRoundResult(dto)
     setError(null)
     setPhase('roundResult')
@@ -71,6 +88,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     setPhase('playing')
   })
 
+  const roundDeadline = deadline && deadline.roundNumber === match?.round.roundNumber ? deadline.at : null
   const guessedThisRound = guesses.filter((g) => g.roundNumber === match?.round.roundNumber).map((g) => g.playerId)
 
   const showStandings = () => {
@@ -82,6 +100,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     setMatch(null)
     setGuesses([])
     setSubmitted(false)
+    setDeadline(null)
     setRoundResult(null)
     setSummary(null)
     setError(null)
@@ -93,6 +112,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     match,
     submitted,
     guessedThisRound,
+    roundDeadline,
     roundResult,
     summary,
     autoAdvanceSeconds,

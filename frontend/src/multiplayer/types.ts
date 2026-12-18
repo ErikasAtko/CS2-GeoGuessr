@@ -36,6 +36,8 @@ export interface StartMatchResultDto {
   round: MatchRoundDto
   standings: PlayerStandingDto[]
   guessedPlayerIds: number[]
+  /** How long the round had left when this was sent; null for a round from before rounds had a time limit. */
+  roundTimeLeftMs: number | null
 }
 
 export interface SubmitGuessAckDto {
@@ -45,6 +47,8 @@ export interface SubmitGuessAckDto {
 export interface PlayerGuessedDto {
   roundNumber: number
   playerId: number
+  /** The first guess of a round shortens it, so every guess says how long is left. */
+  roundTimeLeftMs: number | null
 }
 
 export interface PlayerRoundResultDto {
@@ -65,6 +69,8 @@ export interface RoundCompletedDto {
   nextRound: MatchRoundDto | null
   standings: PlayerStandingDto[]
   maxScore: number
+  /** Includes the few seconds these results are shown before the next round starts. */
+  nextRoundTimeLeftMs: number | null
 }
 
 export interface PlayerStandingDto {
