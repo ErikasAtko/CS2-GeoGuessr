@@ -28,6 +28,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     onMatchFinished: game.matchFinished,
     onReconnected: () => {
       if (game.phase === 'lobby') session.checkAfterReconnect()
+      else if (game.summary) session.checkForRematch(lobbyChanged)
     },
     onError: setError,
   })
@@ -41,7 +42,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   // A waiting lobby after the match means the host opened it again for a rematch.
   function lobbyChanged(dto: LobbyDto) {
     session.lobbyUpdated(dto)
-    if (dto.status === WAITING) game.backToLobby()
+    if (dto.status === WAITING && game.summary) game.backToLobby()
   }
 
   function enterMatch(started: StartMatchResultDto) {
@@ -51,10 +52,11 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
 
   const { lobby, exit } = session
 
-  // Colours go by place in the member list. On the final standings players may leave the lobby, and the others
-  // keep the colours they had in the match.
+  // Colours go by place in the member list as it was when the match started. Once the match is over players may
+  // leave the lobby, and the others keep the colours they had in the match.
   const [matchMembers, setMatchMembers] = useState<LobbyMemberDto[]>([])
-  if (game.phase !== 'finished' && lobby && lobby.members !== matchMembers) setMatchMembers(lobby.members)
+  const followsLobby = game.phase === 'lobby' || matchMembers.length === 0
+  if (followsLobby && lobby && lobby.members !== matchMembers) setMatchMembers(lobby.members)
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
   // Finding the player's lobby, leaving an old one, or creating or joining: going home now would leave them in it.
   const enteringLobby = !!identity && !lobby && !exit

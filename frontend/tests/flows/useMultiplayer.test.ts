@@ -217,6 +217,21 @@ describe('useMultiplayer: the lobby', () => {
     await waitFor(() => expect(result.current.lobby).toEqual(ready))
   })
 
+  it('stays in the match when the answer to a ready click arrives after the match started', async () => {
+    let answer: ((response: Response) => void) | undefined
+    const { result } = await inLobby({
+      'POST /api/lobbies/K7Q2XM/ready': () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+
+    act(() => result.current.setReadyAction(true))
+    await waitFor(() => expect(answer).toBeDefined())
+    broadcast('MatchStarted', match)
+    await act(async () => answer!(json(200, lobby)))
+
+    expect(result.current.screen).toBe('playing')
+    expect(result.current.match?.matchId).toBe(3)
+  })
+
   it("sends the player's ready choice and shows the server's reason when it is refused", async () => {
     const { result, fetchMock } = await inLobby({
       'POST /api/lobbies/K7Q2XM/ready': () => json(400, 'The match has already started'),
@@ -364,6 +379,15 @@ describe('useMultiplayer: the match', () => {
     expect(JSON.parse(String(guesses[0][1]?.body))).toEqual({ roundNumber: 1, x: 0.2, y: 0.3 })
   })
 
+  it('does not send a second guess after a reload when the player already guessed this round', async () => {
+    const { result, fetchMock } = await inLobby({}, { lobby, match: { ...match, guessedPlayerIds: [1] } })
+
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
+
+    expect(result.current.submitted).toBe(true)
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))).toHaveLength(0)
+  })
+
   it('lets the player guess again when sending the guess failed', async () => {
     const { result } = await inLobby({ 'POST /api/matches/3/guess': () => json(500, {}) })
     broadcast('MatchStarted', match)
@@ -488,6 +512,36 @@ describe('useMultiplayer: after the match', () => {
     await waitFor(() => expect(result.current.error).toBe('Only the host can start a rematch'))
     expect(result.current.screen).toBe('finished')
     expect(result.current.reopening).toBe(false)
+  })
+
+  it('goes back to the lobby after a reconnect when the host opened it again while the connection was gone', async () => {
+    const reopened: LobbyDto = { ...finishedLobby, status: 'Waiting' }
+    let calls = 0
+    const { result } = await onStandings({
+      'GET /api/lobbies/current': () =>
+        json(200, calls++ === 0 ? { lobby: finishedLobby, match } : { lobby: reopened, match: null }),
+    })
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() => expect(result.current.screen).toBe('lobby'))
+    expect(result.current.lobby).toEqual(reopened)
+  })
+
+  it('stays on the standings after a reconnect when the lobby was not opened again', async () => {
+    let calls = 0
+    const { result, fetchMock } = await onStandings({
+      'GET /api/lobbies/current': () =>
+        calls++ === 0 ? json(200, { lobby: finishedLobby, match }) : json(404, 'No lobby'),
+    })
+
+    act(() => hub.joinLobbyGroup.mock.calls[0][3]())
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/current'))).toHaveLength(2),
+    )
+    expect(result.current.screen).toBe('finished')
+    expect(result.current.exit).toBeNull()
   })
 
   it('keeps the colours from the match on the standings when a player leaves the lobby', async () => {

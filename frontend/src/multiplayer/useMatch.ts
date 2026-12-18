@@ -20,7 +20,7 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   const enterMatch = (started: StartMatchResultDto) => {
     setMatch(started)
     setGuesses(started.guessedPlayerIds.map((playerId) => ({ roundNumber: started.round.roundNumber, playerId })))
-    setSubmitted(false)
+    setSubmitted(!!identity && started.guessedPlayerIds.includes(identity.playerId))
     setRoundResult(null)
     setSummary(null)
     setError(null)

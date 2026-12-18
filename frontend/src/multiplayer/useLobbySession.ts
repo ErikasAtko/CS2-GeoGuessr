@@ -106,5 +106,14 @@ export function useLobbySession(
       .catch(() => {})
   }
 
-  return { lobby, exit, lobbyUpdated, checkAfterReconnect }
+  const checkForRematch = (onReopened: (lobby: LobbyDto) => void) => {
+    if (!lobby || !identity) return
+    getCurrentSession(identity.token)
+      .then((session) => {
+        if (session?.lobby.id === lobby.id) onReopened(session.lobby)
+      })
+      .catch(() => {})
+  }
+
+  return { lobby, exit, lobbyUpdated, checkAfterReconnect, checkForRematch }
 }
