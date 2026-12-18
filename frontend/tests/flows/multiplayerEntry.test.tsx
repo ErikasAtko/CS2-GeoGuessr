@@ -231,6 +231,7 @@ describe('entering multiplayer from the home screen', () => {
     round: { roundNumber: 1, locationId: 101, mapCode: 'de_dust2', imageUrl: '/a.jpg', minimapUrl: '/m.png' },
     standings: [],
     guessedPlayerIds: [],
+    roundTimeLeftMs: null,
   }
 
   it('offers no way out in the middle of a match', async () => {
@@ -256,6 +257,7 @@ describe('entering multiplayer from the home screen', () => {
       actualY: 0.5,
       results: [],
       nextRound: null,
+      nextRoundTimeLeftMs: null,
       standings: [],
       maxScore: 5000,
     }

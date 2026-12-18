@@ -2,6 +2,7 @@ using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Observability;
+using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Services;
 
@@ -12,6 +13,9 @@ public class MatchService(
     ILobbyGate gate,
     IMatchNotifier notifier,
     IGameActivityMetrics metrics,
+    IRoundDeadlines deadlines,
+    IOptions<MatchOptions> options,
+    TimeProvider time,
     ILogger<MatchService> logger) : IMatchService
 {
     private const int MinPlayers = 2;
@@ -48,13 +52,20 @@ public class MatchService(
             return new StartMatchResult(null, StartMatchError.NoLocationsFound);
 
         var match = await matches.CreateAsync(lobby, draw.Locations, CancellationToken.None);
+
+        // Nothing has been played yet, so the current round is the first one. Its clock starts now.
+        var firstRound = match.CurrentRound()!;
+        var now = time.GetUtcNow().UtcDateTime;
+        firstRound.Deadline = now + options.Value.RoundDuration;
+        await matches.SaveChangesAsync(CancellationToken.None);
+        deadlines.RoundEndsAt(match.Id, firstRound.RoundNumber, firstRound.Deadline.Value);
+
         metrics.GameStarted(GameMode.Multiplayer);
         logger.LogInformation(
             "Match {MatchId} started in lobby {LobbyId}: {PlayerCount} players, {RoundCount} rounds",
             match.Id, lobby.Id, match.Participants.Count, match.Rounds.Count);
 
-        // Nothing has been played yet, so the current round is the first one.
-        var dto = match.ToStartMatchResultDto(match.CurrentRound()!);
+        var dto = match.ToStartMatchResultDto(firstRound, now);
         await notifier.MatchStartedAsync(lobby.Id, dto);
 
         return new StartMatchResult(dto, null);
@@ -66,6 +77,6 @@ public class MatchService(
     {
         var match = await matches.GetInProgressByLobbyIdAsync(lobbyId, cancellationToken);
         var currentRound = match?.CurrentRound();
-        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound);
+        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime);
     }
 }

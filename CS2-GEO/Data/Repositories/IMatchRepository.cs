@@ -33,6 +33,9 @@ public interface IMatchRepository
     /// </summary>
     Task<List<PlayerGuess>> GetGuessesForRoundAsync(int matchRoundId, CancellationToken cancellationToken);
 
+    /// <summary>The deadline of every started round that hasn't closed yet, in matches still in progress.</summary>
+    Task<List<RoundDeadline>> GetRunningRoundDeadlinesAsync(CancellationToken cancellationToken);
+
     /// <summary>Persists whatever changes the caller already made to tracked entities (e.g. a participant's running score, match/lobby status).</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

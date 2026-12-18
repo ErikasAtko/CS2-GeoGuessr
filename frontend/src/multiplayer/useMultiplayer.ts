@@ -68,6 +68,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     match: game.match,
     submitted: game.submitted,
     guessedThisRound: game.guessedThisRound,
+    roundDeadline: game.roundDeadline,
     roundResult: game.roundResult,
     summary: game.summary,
     matchMembers,
