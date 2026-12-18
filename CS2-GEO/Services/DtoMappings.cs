@@ -53,16 +53,18 @@ public static class DtoMappings
             match.LobbyId,
             match.Rounds.Count,
             round.ToMatchRoundDto(),
-            match.ToStandings(),
+            match.StandingsBy(p => match.ScoreFromCompletedRounds(p.PlayerId)),
             round.Guesses.OrderBy(g => g.SubmittedAt).ThenBy(g => g.Id).Select(g => g.PlayerId).ToList());
 
     public static MatchRoundDto ToMatchRoundDto(this MatchRound round) =>
         new(round.RoundNumber, round.LocationId, round.Location.Map.Code, round.Location.ImageUrl, round.Location.Map.MinimapUrl);
 
-    public static List<PlayerStandingDto> ToStandings(this Match match) =>
+    public static List<PlayerStandingDto> ToStandings(this Match match) => match.StandingsBy(p => p.TotalScore);
+
+    private static List<PlayerStandingDto> StandingsBy(this Match match, Func<MatchParticipant, int> scoreOf) =>
         match.Participants
-            .OrderByDescending(p => p.TotalScore)
-            .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, p.TotalScore))
+            .Select(p => new PlayerStandingDto(p.PlayerId, p.Player.Nickname, scoreOf(p)))
+            .OrderByDescending(s => s.TotalScore)
             .ToList();
 
     public static List<PlayerRoundResultDto> ToRoundResults(this IEnumerable<PlayerGuess> guesses, Match match, IScoreTierClassifier tiers) =>

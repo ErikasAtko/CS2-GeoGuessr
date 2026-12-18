@@ -132,10 +132,6 @@ public class MatchRoundService(
         await matches.SaveChangesAsync(CancellationToken.None);
         logger.LogInformation("Match {MatchId} in lobby {LobbyId} finished", match.Id, match.LobbyId);
 
-        var finished = (await matches.GetByIdAsync(match.Id, CancellationToken.None))!;
-        await notifier.MatchFinishedAsync(match.LobbyId, finished.ToMatchSummaryDto(tierClassifier, calculator.MaxScore));
-
-        // Nothing changes a finished lobby any more, so its lock can go.
-        gate.Forget(match.LobbyId);
+        await notifier.MatchFinishedAsync(match.LobbyId, match.ToMatchSummaryDto(tierClassifier, calculator.MaxScore));
     }
 }

@@ -81,19 +81,24 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Guess_TellsTheOthersWhoGuessed_AndAReloadMidRoundStillKnows()
+    public async Task Guess_TellsTheOthersWhoGuessed_AndAReloadMidRoundKnowsWhoButNotTheirScore()
     {
         var alice = await PlayerAsync("Alice");
         var bob = await PlayerAsync("Bob");
         var match = await alice.HostMatchAsync(rounds: 2, bob);
+        using var scope = factory.Services.CreateScope();
+        var stored = await scope.ServiceProvider.GetRequiredService<IMatchRepository>().GetInProgressByLobbyIdAsync(match.LobbyId, Cancellation);
+        var location = stored!.Rounds.Single(r => r.RoundNumber == 1).Location;
 
-        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        var guess = await alice.GuessAsync(match.MatchId, 1, location.X, location.Y);
 
         var guessed = await bob.WaitForAsync<PlayerGuessedDto>("PlayerGuessed");
         var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
+        Assert.True((await guess.Content.ReadFromJsonAsync<SubmitGuessAckDto>(Cancellation))!.Score > 0);
         Assert.Equal(new PlayerGuessedDto(1, alice.Id), guessed);
         Assert.Equal(1, resumed.Round.RoundNumber);
         Assert.Equal([alice.Id], resumed.GuessedPlayerIds);
+        Assert.All(resumed.Standings, s => Assert.Equal(0, s.TotalScore));
     }
 
     [Fact]
@@ -171,8 +176,9 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         foreach (var player in new[] { alice, bob })
         {
             // MatchFinished is the last broadcast of the match, so everything before it has arrived.
-            await player.WaitForAsync<MatchSummaryDto>("MatchFinished");
+            var summary = await player.WaitForAsync<MatchSummaryDto>("MatchFinished");
             Assert.Equal([1, 2, 3, 4, 5], player.Received<RoundCompletedDto>("RoundCompleted").Select(r => r.RoundNumber));
+            Assert.All(summary.Rounds, r => Assert.Equal(2, r.Results.Count));
             Assert.Single(player.Received<MatchSummaryDto>("MatchFinished"));
         }
     }

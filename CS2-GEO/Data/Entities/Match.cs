@@ -22,6 +22,10 @@ public class Match
     public MatchRound? CurrentRound() => Rounds.OrderBy(r => r.RoundNumber).FirstOrDefault(r => r.CompletedAt is null);
 
     public int RoundsWonBy(int playerId) => Rounds.Count(r => r.IsWonBy(playerId));
+
+    /// <summary>The player's total without the open round, whose scores stay hidden until it closes.</summary>
+    public int ScoreFromCompletedRounds(int playerId) =>
+        Rounds.Where(r => r.CompletedAt is not null).SelectMany(r => r.Guesses).Where(g => g.PlayerId == playerId).Sum(g => g.Score);
 }
 
 /// <summary>One location in a match's fixed round order, the same for every participant.</summary>
