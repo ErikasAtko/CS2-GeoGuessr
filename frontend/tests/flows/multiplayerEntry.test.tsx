@@ -232,6 +232,7 @@ describe('entering multiplayer from the home screen', () => {
     standings: [],
     guessedPlayerIds: [],
     roundTimeLeftMs: null,
+    roundDurationMs: 60_000,
   }
 
   it('offers no way out in the middle of a match', async () => {

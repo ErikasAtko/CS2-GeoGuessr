@@ -38,6 +38,8 @@ export interface StartMatchResultDto {
   guessedPlayerIds: number[]
   /** How long the round had left when this was sent; null for a round from before rounds had a time limit. */
   roundTimeLeftMs: number | null
+  /** The full length of a round, which the timer's line is measured against. */
+  roundDurationMs: number
 }
 
 export interface SubmitGuessAckDto {

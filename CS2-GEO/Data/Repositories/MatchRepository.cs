@@ -18,7 +18,7 @@ public class MatchRepository(
     public Task<int?> GetLobbyIdAsync(int matchId, CancellationToken cancellationToken) =>
         db.Matches.Where(m => m.Id == matchId).Select(m => (int?)m.LobbyId).FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<Match> CreateAsync(Lobby lobby, List<Location> roundLocations, CancellationToken cancellationToken)
+    public async Task<Match> CreateAsync(Lobby lobby, List<Location> roundLocations, DateTime firstRoundDeadline, CancellationToken cancellationToken)
     {
         var match = new Match
         {
@@ -28,7 +28,12 @@ public class MatchRepository(
         };
 
         for (var i = 0; i < roundLocations.Count; i++)
-            match.Rounds.Add(new MatchRound { RoundNumber = i + 1, LocationId = roundLocations[i].Id });
+            match.Rounds.Add(new MatchRound
+            {
+                RoundNumber = i + 1,
+                LocationId = roundLocations[i].Id,
+                Deadline = i == 0 ? firstRoundDeadline : null,
+            });
 
         foreach (var member in lobby.Members)
             match.Participants.Add(new MatchParticipant { PlayerId = member.PlayerId });

@@ -47,7 +47,7 @@ public static class DtoMappings
             .Select(m => new LobbyMemberDto(m.PlayerId, m.Player.Nickname, lobby.CountsAsReady(m), m.PlayerId == lobby.HostPlayerId))
             .ToList());
 
-    public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round, DateTime now) =>
+    public static StartMatchResultDto ToStartMatchResultDto(this Match match, MatchRound round, DateTime now, TimeSpan roundDuration) =>
         new(
             match.Id,
             match.LobbyId,
@@ -55,7 +55,8 @@ public static class DtoMappings
             round.ToMatchRoundDto(),
             match.StandingsBy(p => match.ScoreFromCompletedRounds(p.PlayerId)),
             round.Guesses.OrderBy(g => g.SubmittedAt).ThenBy(g => g.Id).Select(g => g.PlayerId).ToList(),
-            round.TimeLeftMs(now));
+            round.TimeLeftMs(now),
+            (long)roundDuration.TotalMilliseconds);
 
     /// <summary>How long the round has left at <paramref name="now"/>, or <c>null</c> if it has no deadline.</summary>
     public static long? TimeLeftMs(this MatchRound round, DateTime now) =>

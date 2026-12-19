@@ -20,8 +20,11 @@ public interface IMatchRepository
     /// </summary>
     Task<int?> GetLobbyIdAsync(int matchId, CancellationToken cancellationToken);
 
-    /// <summary>Creates a match for a lobby's current members, with a fixed round order, and flips the lobby to <see cref="LobbyStatus.InProgress"/>.</summary>
-    Task<Match> CreateAsync(Lobby lobby, List<Location> roundLocations, CancellationToken cancellationToken);
+    /// <summary>
+    /// Creates a match for a lobby's current members, with a fixed round order, and flips the lobby to
+    /// <see cref="LobbyStatus.InProgress"/>. The first round's deadline is saved with it, in the same save.
+    /// </summary>
+    Task<Match> CreateAsync(Lobby lobby, List<Location> roundLocations, DateTime firstRoundDeadline, CancellationToken cancellationToken);
 
     Task AddGuessAsync(PlayerGuess guess, CancellationToken cancellationToken);
 

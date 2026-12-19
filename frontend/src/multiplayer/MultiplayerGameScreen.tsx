@@ -8,8 +8,6 @@ import { playerColor } from '../playerColors'
 import type { FloorPin, GuessPoint } from '../types'
 import type { LobbyMemberDto, MatchRoundDto, PlayerStandingDto } from './types'
 
-// The longest a round runs (MatchOptions.RoundDuration on the server); the timer line is measured against it.
-const ROUND_SECONDS = 60
 const WARN_SECONDS = 10
 
 interface Props {
@@ -20,6 +18,7 @@ interface Props {
   guessedPlayerIds: number[]
   /** When the server ends the round, or null for a round without a time limit. */
   deadline: Date | null
+  roundDurationMs: number
   submitted: boolean
   error: string | null
   onSubmit: (point: GuessPoint) => void
@@ -32,6 +31,7 @@ export default function MultiplayerGameScreen({
   playerId,
   guessedPlayerIds,
   deadline,
+  roundDurationMs,
   submitted,
   error,
   onSubmit,
@@ -78,7 +78,12 @@ export default function MultiplayerGameScreen({
       photoOverlay={
         <>
           {deadline && (
-            <RoundCountdown deadline={deadline} totalSeconds={ROUND_SECONDS} warnAt={WARN_SECONDS} onExpire={expire} />
+            <RoundCountdown
+              deadline={deadline}
+              totalSeconds={roundDurationMs / 1000}
+              warnAt={WARN_SECONDS}
+              onExpire={expire}
+            />
           )}
           {first && <GuessedFirstPill name={first.name} color={first.color} isYou={first.playerId === playerId} />}
         </>

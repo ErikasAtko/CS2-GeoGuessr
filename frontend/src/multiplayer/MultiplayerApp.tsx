@@ -88,6 +88,7 @@ export default function MultiplayerApp({ account, intent, onBackToModes }: Props
           playerId={playerId}
           guessedPlayerIds={mp.guessedThisRound}
           deadline={mp.roundDeadline}
+          roundDurationMs={mp.match.roundDurationMs}
           submitted={mp.submitted}
           error={mp.error}
           onSubmit={mp.submitGuess}

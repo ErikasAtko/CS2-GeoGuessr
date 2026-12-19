@@ -21,6 +21,7 @@ const screenWith = ({
   submitted = false,
   guessedPlayerIds = [] as number[],
   deadline = null as Date | null,
+  roundDurationMs = 60_000,
   onSubmit = vi.fn(),
 }) => (
   <MultiplayerGameScreen
@@ -30,6 +31,7 @@ const screenWith = ({
     playerId={1}
     guessedPlayerIds={guessedPlayerIds}
     deadline={deadline}
+    roundDurationMs={roundDurationMs}
     submitted={submitted}
     error={null}
     onSubmit={onSubmit}
@@ -86,6 +88,12 @@ describe('MultiplayerGameScreen', () => {
 
     expect(onSubmit).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Guess locked' })).toBeTruthy()
+  })
+
+  it("measures the timer against the server's round length", () => {
+    render(screenWith({ deadline: new Date(Date.now() + 90_000), roundDurationMs: 120_000 }))
+
+    expect(screen.getByRole('timer', { name: 'Time left' }).textContent).toBe('1:30')
   })
 
   it('shows no timer for a round without a deadline', () => {

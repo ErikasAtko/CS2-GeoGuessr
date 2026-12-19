@@ -128,13 +128,16 @@ public class MatchRoundServiceTests
         Assert.Single(FirstRound.Guesses);
     }
 
+    // The late guess closes the round itself, so it can't stay open if its own wait never closed it.
     [Fact]
-    public async Task Guess_OnceTheGraceIsOver_IsRefusedAsAClosedRound()
+    public async Task Guess_OnceTheGraceIsOver_IsRefusedAndClosesTheRound()
     {
         Advance(seconds: 62);
 
         await Assert.ThrowsAsync<RoundClosedException>(() => GuessAsync(Alice));
         Assert.Empty(FirstRound.Guesses);
+        Assert.NotNull(FirstRound.CompletedAt);
+        await _notifier.Received(1).RoundCompletedAsync(LobbyId, Arg.Is<RoundCompletedDto>(r => r.RoundNumber == 1));
     }
 
     [Fact]
@@ -187,9 +190,10 @@ public class MatchRoundServiceTests
     {
         Advance(seconds: 61.9);
 
-        await _service.CloseExpiredRoundAsync(MatchId, roundNumber: 1);
+        var stillOpenUntil = await _service.CloseExpiredRoundAsync(MatchId, roundNumber: 1);
 
         Assert.Null(FirstRound.CompletedAt);
+        Assert.Equal(_start.AddSeconds(60), stillOpenUntil);
     }
 
     [Fact]

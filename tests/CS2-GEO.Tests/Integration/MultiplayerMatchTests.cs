@@ -110,6 +110,7 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var bob = await PlayerAsync("Bob");
         var match = await alice.HostMatchAsync(rounds: 2, bob);
         Assert.InRange(match.RoundTimeLeftMs!.Value, 50_000, 60_000);
+        Assert.Equal(60_000, match.RoundDurationMs);
 
         (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
 
@@ -117,6 +118,7 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         var resumed = (await (await bob.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Match!;
         Assert.InRange(guessed.RoundTimeLeftMs!.Value, 5_000, 15_000);
         Assert.InRange(resumed.RoundTimeLeftMs!.Value, 5_000, guessed.RoundTimeLeftMs.Value);
+        Assert.Equal(60_000, resumed.RoundDurationMs);
     }
 
     // The next round's clock includes the time its results are shown first.

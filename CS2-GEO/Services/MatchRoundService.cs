@@ -48,7 +48,10 @@ public class MatchRoundService(
 
         var now = time.GetUtcNow().UtcDateTime;
         if (IsOver(currentRound, now))
+        {
+            await CloseOutOfTimeAsync(match, currentRound);
             throw new RoundClosedException(roundNumber);
+        }
 
         var result = calculator.Calculate(new Point(x, y), currentRound.Location.ToPoint());
         var guess = new PlayerGuess
@@ -95,27 +98,35 @@ public class MatchRoundService(
         await CompleteRoundIfDoneAsync(match, currentRound);
     }
 
-    public async Task CloseExpiredRoundAsync(int matchId, int roundNumber)
+    public async Task<DateTime?> CloseExpiredRoundAsync(int matchId, int roundNumber)
     {
         var lobbyId = await matches.GetLobbyIdAsync(matchId, CancellationToken.None);
         if (lobbyId is null)
-            return;
+            return null;
 
         using var _ = await gate.AcquireAsync(lobbyId.Value, CancellationToken.None);
 
         var match = (await matches.GetByIdAsync(matchId, CancellationToken.None))!;
         var currentRound = match.Status == MatchStatus.InProgress ? match.CurrentRound() : null;
 
-        // Everyone guessed in time, or the deadline moved and a later wait is the one that counts.
-        if (currentRound is null || currentRound.RoundNumber != roundNumber || !IsOver(currentRound, time.GetUtcNow().UtcDateTime))
-            return;
+        // Everyone guessed in time.
+        if (currentRound is null || currentRound.RoundNumber != roundNumber)
+            return null;
+        if (!IsOver(currentRound, time.GetUtcNow().UtcDateTime))
+            return currentRound.Deadline;
 
-        // Unlike CompleteRoundIfDoneAsync this closes the round even if nobody guessed: the time is up for everyone.
-        var guesses = await matches.GetGuessesForRoundAsync(currentRound.Id, CancellationToken.None);
+        await CloseOutOfTimeAsync(match, currentRound);
+        return null;
+    }
+
+    // Unlike CompleteRoundIfDoneAsync this closes the round even if nobody guessed: the time is up for everyone.
+    private async Task CloseOutOfTimeAsync(Match match, MatchRound round)
+    {
+        var guesses = await matches.GetGuessesForRoundAsync(round.Id, CancellationToken.None);
         logger.LogInformation(
             "Round {RoundNumber} of match {MatchId} ran out of time with {GuessCount} of {PlayerCount} guesses",
-            roundNumber, matchId, guesses.Count, match.Participants.Count);
-        await CompleteRoundAsync(match, currentRound, guesses);
+            round.RoundNumber, match.Id, guesses.Count, match.Participants.Count);
+        await CompleteRoundAsync(match, round, guesses);
     }
 
     // A guess that left the browser right as time ran out still counts if it arrives within the grace period.

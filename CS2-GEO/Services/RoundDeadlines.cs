@@ -10,7 +10,8 @@ namespace CS2_GEO.Services;
 /// <para>
 /// A wait doesn't have to be cancelled when its round closes early or its deadline moves: the deadline only ever
 /// moves earlier, and <see cref="IMatchRoundService.CloseExpiredRoundAsync"/> reads the stored one again and does
-/// nothing for a round that has closed or isn't due yet.
+/// nothing for a round that has closed. A wait that ends before the round is due (a timer firing a little early),
+/// or whose close fails, keeps going until the round is closed, so no round can stay open for good.
 /// </para>
 /// </summary>
 public class RoundDeadlines(
@@ -42,25 +43,36 @@ public class RoundDeadlines(
         }
     }
 
-    // Logs a failure instead of throwing it: nobody awaits these.
+    // Logs a failure and tries again instead of throwing it: nobody awaits these.
     private async Task CloseLaterAsync(int matchId, int roundNumber, DateTime deadline, CancellationToken stopping)
     {
-        try
+        var due = deadline + options.Value.LateGuessGrace;
+        var retryAt = due;
+        while (!stopping.IsCancellationRequested)
         {
-            var wait = deadline + options.Value.LateGuessGrace - time.GetUtcNow().UtcDateTime;
-            if (wait > TimeSpan.Zero)
-                await Task.Delay(wait, time, stopping);
+            try
+            {
+                var wait = due - time.GetUtcNow().UtcDateTime;
+                if (wait > TimeSpan.Zero)
+                    await Task.Delay(wait, time, stopping);
 
-            using var scope = scopes.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<IMatchRoundService>().CloseExpiredRoundAsync(matchId, roundNumber);
-        }
-        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
-        {
-            // The app is shutting down; the next start picks this round up again.
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "Could not close round {RoundNumber} of match {MatchId} after its time ran out", roundNumber, matchId);
+                retryAt = time.GetUtcNow().UtcDateTime + options.Value.RoundCloseRetryDelay;
+                using var scope = scopes.CreateScope();
+                var stillOpenUntil = await scope.ServiceProvider.GetRequiredService<IMatchRoundService>().CloseExpiredRoundAsync(matchId, roundNumber);
+                if (stillOpenUntil is null)
+                    return;
+                due = stillOpenUntil.Value + options.Value.LateGuessGrace;
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                // The app is shutting down; the next start picks this round up again.
+                return;
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, "Could not close round {RoundNumber} of match {MatchId} after its time ran out, trying again", roundNumber, matchId);
+                due = retryAt;
+            }
         }
     }
 }
