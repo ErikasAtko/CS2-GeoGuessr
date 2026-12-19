@@ -21,13 +21,11 @@ public class GamesServiceTests
 
     private readonly InMemoryLocationRepository _locations = new();
     private readonly IGameActivityMetrics _metrics = Substitute.For<IGameActivityMetrics>();
-    private readonly ExponentialScoreCalculator _calculator;
+    private readonly IScoreCalculator _calculator = RealScoring.Calculator();
     private readonly GamesService _service;
 
     public GamesServiceTests()
     {
-        var options = new ScoringOptions();
-        _calculator = new ExponentialScoreCalculator(options, new ThresholdScoreTierClassifier(options));
         _service = new GamesService(_locations, new GameScorer(_calculator), _calculator, _metrics);
     }
 
@@ -269,5 +267,19 @@ public class GamesServiceTests
         Assert.Equal([(0.5, 0.6), (0.1, 0.2)], rounds.Select(r => (r.ActualX, r.ActualY)));
         Assert.Equal(["de_mirage", "de_dust2"], rounds.Select(r => r.MapCode));
         Assert.Equal(["/maps/mirage.png", "/maps/dust2.png"], rounds.Select(r => r.MinimapUrl));
+    }
+
+    [Fact]
+    public async Task BuildSummary_GuessOnTheWrongFloor_KeepsHalfTheScoreAndSaysWhichFloors()
+    {
+        var upper = _locations.Add(_dust2, 0.5, 0.5, floor: 0);
+        var lower = _locations.Add(_dust2, 0.5, 0.5, floor: 1);
+
+        var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
+            [new RoundGuessDto(upper.Id, 0.5, 0.5, Floor: 0), new RoundGuessDto(lower.Id, 0.5, 0.5, Floor: 0)]), Cancellation);
+
+        var rounds = result.Summary!.Rounds;
+        Assert.Equal([(1, 5000), (2, 2500)], rounds.Select(r => (r.RoundNumber, r.Score)));
+        Assert.Equal([(0, 0), (0, 1)], rounds.Select(r => (r.GuessFloor!.Value, r.ActualFloor)));
     }
 }

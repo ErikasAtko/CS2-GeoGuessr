@@ -28,6 +28,8 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
         return new GuessResultDto(
             ActualX: result.ActualLocation.X,
             ActualY: result.ActualLocation.Y,
+                ActualFloor: result.ActualLocation.Floor,
+            GuessFloor: result.HasGuess ? guess.Floor : null,
             DistanceUnits: location.DistanceUnitsOf(result),
             Score: result.Score,
             MaxScore: calculator.MaxScore,

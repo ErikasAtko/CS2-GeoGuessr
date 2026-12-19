@@ -17,9 +17,9 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         (await _client.GetFromJsonAsync<List<MapDto>>("/api/maps", Cancellation))!.First();
 
     // Guessing a location reveals where it actually is; the tests use that to make a perfect guess.
-    private async Task<GuessResultDto> GuessAsync(int locationId, double? x, double? y)
+    private async Task<GuessResultDto> GuessAsync(int locationId, double? x, double? y, int floor = 0)
     {
-        var response = await _client.PostAsJsonAsync($"/api/rounds/{locationId}/guess", new { x, y }, Cancellation);
+        var response = await _client.PostAsJsonAsync($"/api/rounds/{locationId}/guess", new { x, y, floor }, Cancellation);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<GuessResultDto>(Cancellation))!;
     }
@@ -94,12 +94,25 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         var round = await _client.GetFromJsonAsync<RoundDto>("/api/rounds/random", Cancellation);
         var firstTry = await GuessAsync(round!.LocationId, 0, 0);
 
-        var perfect = await GuessAsync(round.LocationId, firstTry.ActualX, firstTry.ActualY);
+        var perfect = await GuessAsync(round.LocationId, firstTry.ActualX, firstTry.ActualY, firstTry.ActualFloor);
 
         Assert.Equal(5000, perfect.Score);
         Assert.Equal(5000, perfect.MaxScore);
         Assert.Equal("Perfect", perfect.Tier);
         Assert.Equal(0d, perfect.DistanceUnits);
+    }
+
+    // Clients from before floors existed send no floor at all.
+    [Fact]
+    public async Task Guess_WithoutAFloor_CountsAsTheUpperFloor()
+    {
+        var round = await _client.GetFromJsonAsync<RoundDto>("/api/rounds/random", Cancellation);
+
+        var response = await _client.PostAsJsonAsync($"/api/rounds/{round!.LocationId}/guess", new { x = 0.5, y = 0.5 }, Cancellation);
+        var result = await response.Content.ReadFromJsonAsync<GuessResultDto>(Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(0, result!.GuessFloor);
     }
 
     [Fact]
@@ -129,7 +142,7 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         foreach (var round in game!.Rounds)
         {
             var actual = await GuessAsync(round.LocationId, 0, 0);
-            guesses.Add(new { locationId = round.LocationId, x = actual.ActualX, y = actual.ActualY });
+            guesses.Add(new { locationId = round.LocationId, x = actual.ActualX, y = actual.ActualY, floor = actual.ActualFloor });
         }
 
         var response = await _client.PostAsJsonAsync("/api/games/summary", new { guesses }, Cancellation);

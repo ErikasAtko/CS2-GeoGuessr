@@ -20,14 +20,14 @@ public record StartMatchResultDto(
     long RoundDurationMs);
 
 /// <summary>A guess for one round. <paramref name="RoundNumber"/> is the round the client is showing, so a guess for a round that already closed is rejected instead of being scored against the next one.</summary>
-public record SubmitGuessRequestDto(int RoundNumber, double X, double Y);
+public record SubmitGuessRequestDto(int RoundNumber, double X, double Y, int Floor = 0);
 
 public record SubmitGuessAckDto(int Score);
 
 /// <param name="RoundTimeLeftMs">How long the round has left, like <see cref="StartMatchResultDto.RoundTimeLeftMs"/>. The first guess shortens it.</param>
 public record PlayerGuessedDto(int RoundNumber, int PlayerId, long? RoundTimeLeftMs);
 
-public record PlayerRoundResultDto(int PlayerId, string Nickname, double X, double Y, double DistanceUnits, int Score, string Tier);
+public record PlayerRoundResultDto(int PlayerId, string Nickname, double X, double Y, int Floor, double DistanceUnits, int Score, string Tier);
 
 /// <param name="NextRoundTimeLeftMs">
 /// How long the next round has left, like <see cref="StartMatchResultDto.RoundTimeLeftMs"/>. Includes the time its
@@ -37,6 +37,7 @@ public record RoundCompletedDto(
     int RoundNumber,
     double ActualX,
     double ActualY,
+    int ActualFloor,
     List<PlayerRoundResultDto> Results,
     MatchRoundDto? NextRound,
     List<PlayerStandingDto> Standings,
@@ -47,6 +48,6 @@ public record PlayerStandingDto(int PlayerId, string Nickname, int TotalScore);
 
 public record FinalStandingDto(int PlayerId, string Nickname, int TotalScore, int RoundsWon);
 
-public record MatchRoundSummaryDto(MatchRoundDto Round, double ActualX, double ActualY, List<PlayerRoundResultDto> Results);
+public record MatchRoundSummaryDto(MatchRoundDto Round, double ActualX, double ActualY, int ActualFloor, List<PlayerRoundResultDto> Results);
 
 public record MatchSummaryDto(List<FinalStandingDto> Standings, List<MatchRoundSummaryDto> Rounds, int MaxPossibleScore);

@@ -22,7 +22,7 @@ public class MatchRoundService(
     TimeProvider time,
     ILogger<MatchRoundService> logger) : IMatchRoundService
 {
-    public async Task<SubmitGuessResult> SubmitGuessAsync(int matchId, int playerId, int roundNumber, double x, double y, CancellationToken cancellationToken)
+    public async Task<SubmitGuessResult> SubmitGuessAsync(int matchId, int playerId, int roundNumber, Point point, CancellationToken cancellationToken)
     {
         var lobbyId = await matches.GetLobbyIdAsync(matchId, cancellationToken);
         if (lobbyId is null)
@@ -53,13 +53,14 @@ public class MatchRoundService(
             throw new RoundClosedException(roundNumber);
         }
 
-        var result = calculator.Calculate(new Point(x, y), currentRound.Location.ToPoint());
+        var result = calculator.Calculate(point, currentRound.Location.ToPoint());
         var guess = new PlayerGuess
         {
             MatchRoundId = currentRound.Id,
             PlayerId = playerId,
-            X = x,
-            Y = y,
+            X = point.X,
+            Y = point.Y,
+            Floor = point.Floor,
             Distance = currentRound.Location.ToMapUnits(result.Distance),
             Score = result.Score,
             SubmittedAt = now,
@@ -179,6 +180,7 @@ public class MatchRoundService(
             round.RoundNumber,
             round.Location.X,
             round.Location.Y,
+            round.Location.Floor,
             results,
             nextRound?.ToMatchRoundDto(),
             match.ToStandings(),

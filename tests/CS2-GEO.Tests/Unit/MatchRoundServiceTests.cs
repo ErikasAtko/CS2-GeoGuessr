@@ -6,6 +6,7 @@ using CS2_GEO.Game;
 using CS2_GEO.Hubs;
 using CS2_GEO.Observability;
 using CS2_GEO.Services;
+using CS2_GEO.Tests.Unit.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -64,7 +65,14 @@ public class MatchRoundServiceTests
         calculator.MaxScore.Returns(5000);
         calculator.Calculate(Arg.Any<Point>(), Arg.Any<Point>()).Returns(new GuessResult(new Point(0.5, 0.5), 0.1, 3000, ScoreTier.Great));
 
-        _service = new MatchRoundService(
+        _service = CreateService(calculator);
+
+        _connections.Add("connection-alice", LobbyId, Alice);
+        _connections.Add("connection-bob", LobbyId, Bob);
+    }
+
+    private MatchRoundService CreateService(IScoreCalculator calculator) =>
+        new(
             _matches,
             calculator,
             Substitute.For<IScoreTierClassifier>(),
@@ -82,10 +90,6 @@ public class MatchRoundServiceTests
             }),
             _time,
             NullLogger<MatchRoundService>.Instance);
-
-        _connections.Add("connection-alice", LobbyId, Alice);
-        _connections.Add("connection-bob", LobbyId, Bob);
-    }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -209,8 +213,21 @@ public class MatchRoundServiceTests
         await _notifier.ReceivedWithAnyArgs(1).MatchFinishedAsync(default, default!);
     }
 
+    [Theory]
+    [InlineData(0, 5000)]
+    [InlineData(1, 2500)]
+    public async Task Guess_OnTheWrongFloor_KeepsHalfTheScore(int guessFloor, int score)
+    {
+        var service = CreateService(RealScoring.Calculator());
+
+        var result = await service.SubmitGuessAsync(MatchId, Alice, roundNumber: 1, new Point(0.5, 0.5, guessFloor), Cancellation);
+
+        Assert.Equal(score, result.Ack!.Score);
+        Assert.Equal((guessFloor, score), (FirstRound.Guesses.Single().Floor, FirstRound.Guesses.Single().Score));
+    }
+
     private Task<SubmitGuessResult> GuessAsync(int playerId) =>
-        _service.SubmitGuessAsync(MatchId, playerId, roundNumber: 1, 0.5, 0.5, Cancellation);
+        _service.SubmitGuessAsync(MatchId, playerId, roundNumber: 1, new Point(0.5, 0.5), Cancellation);
 
     private void Advance(double seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
 

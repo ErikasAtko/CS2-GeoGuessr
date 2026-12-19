@@ -12,7 +12,7 @@ public class InMemoryLocationRepository : ILocationRepository
 {
     private readonly List<Location> _locations = [];
 
-    public Location Add(Map map, double x, double y)
+    public Location Add(Map map, double x, double y, int floor = 0)
     {
         var location = new Location
         {
@@ -22,6 +22,7 @@ public class InMemoryLocationRepository : ILocationRepository
             ImageUrl = $"/screenshots/{map.Code}/{_locations.Count + 1}.jpg",
             X = x,
             Y = y,
+            Floor = floor,
         };
         _locations.Add(location);
         return location;

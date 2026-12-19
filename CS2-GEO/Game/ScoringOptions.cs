@@ -11,10 +11,12 @@ namespace CS2_GEO.Game;
 /// <param name="MaxDistance">Guesses at or beyond this distance score zero.</param>
 /// <param name="GreatThreshold">Lowest score that still counts as <see cref="ScoreTier.Great"/>.</param>
 /// <param name="GoodThreshold">Lowest score that still counts as <see cref="ScoreTier.Good"/>.</param>
+/// <param name="WrongFloorMultiplier">What a guess on the wrong floor keeps of its score.</param>
 public record ScoringOptions(
     int MaxScore = 5000,
     double Decay = 0.15,
     double PerfectRadius = 0.01,
     double MaxDistance = 0.6,
     int GreatThreshold = 3500,
-    int GoodThreshold = 1500);
+    int GoodThreshold = 1500,
+    double WrongFloorMultiplier = 0.5);

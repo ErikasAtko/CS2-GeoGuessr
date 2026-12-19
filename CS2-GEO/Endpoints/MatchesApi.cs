@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CS2_GEO.Auth;
 using CS2_GEO.Dtos;
+using CS2_GEO.Game;
 using CS2_GEO.Services;
 
 namespace CS2_GEO.Endpoints;
@@ -32,7 +33,7 @@ public static class MatchesApi
         // the match has guessed, the result (and the next round, or final standings) goes out over the hub, not in this response
         group.MapPost("/{matchId:int}/guess", async (int matchId, SubmitGuessRequestDto request, ClaimsPrincipal user, IMatchRoundService matchRounds, CancellationToken cancellationToken) =>
         {
-            var result = await matchRounds.SubmitGuessAsync(matchId, user.GetPlayerId(), request.RoundNumber, request.X, request.Y, cancellationToken);
+            var result = await matchRounds.SubmitGuessAsync(matchId, user.GetPlayerId(), request.RoundNumber, new Point(request.X, request.Y, request.Floor), cancellationToken);
             return result.Error switch
             {
                 SubmitGuessError.MatchNotFound => Results.NotFound("Match not found"),

@@ -41,7 +41,11 @@ builder.Services.AddExceptionHandler<GameExceptionHandler>();
 // Scoring is stateless, so one instance serves every request. A difficulty level would register different options.
 builder.Services.AddSingleton(new ScoringOptions());
 builder.Services.AddSingleton<IScoreTierClassifier, ThresholdScoreTierClassifier>();
-builder.Services.AddSingleton<IScoreCalculator, ExponentialScoreCalculator>();
+builder.Services.AddSingleton<ExponentialScoreCalculator>();
+builder.Services.AddSingleton<IScoreCalculator>(services => new WrongFloorScoreCalculator(
+    services.GetRequiredService<ExponentialScoreCalculator>(),
+    services.GetRequiredService<ScoringOptions>(),
+    services.GetRequiredService<IScoreTierClassifier>()));
 builder.Services.AddSingleton<IGameScorer, GameScorer>();
 
 // Repositories share the request's DbContext, so they are scoped like it.

@@ -54,5 +54,21 @@ public class RoundsServiceTests
         Assert.Equal((0, "Miss"), (result!.Score, result.Tier));
         Assert.Equal((0.3, 0.7), (result.ActualX, result.ActualY));
         Assert.Null(result.DistanceUnits);
+        Assert.Null(result.GuessFloor);
+    }
+
+    [Theory]
+    [InlineData(0, 5000, "Perfect")]
+    [InlineData(1, 2500, "Good")]
+    public async Task SubmitGuess_OnTheWrongFloor_KeepsHalfTheScore(int guessFloor, int score, string tier)
+    {
+        var locations = new InMemoryLocationRepository();
+        var location = locations.Add(_dust2, 0.5, 0.5, floor: 0);
+        var service = new RoundsService(locations, RealScoring.Calculator(), Substitute.For<IGameActivityMetrics>());
+
+        var result = await service.SubmitGuessAsync(location.Id, new GuessRequestDto(0.5, 0.5, guessFloor), TestContext.Current.CancellationToken);
+
+        Assert.Equal((score, tier), (result!.Score, result.Tier));
+        Assert.Equal((0, guessFloor), (result.ActualFloor, result.GuessFloor));
     }
 }

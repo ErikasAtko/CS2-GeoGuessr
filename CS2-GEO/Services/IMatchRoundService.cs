@@ -1,4 +1,5 @@
 using CS2_GEO.Dtos;
+using CS2_GEO.Game;
 
 namespace CS2_GEO.Services;
 
@@ -23,7 +24,7 @@ public interface IMatchRoundService
     /// or its time is up; a round whose time is up is closed first, as <see cref="CloseExpiredRoundAsync"/> would. The first guess of a round shortens its deadline (see <see cref="MatchOptions"/>).
     /// The <paramref name="cancellationToken"/> works as in <see cref="IMatchService"/>.
     /// </summary>
-    Task<SubmitGuessResult> SubmitGuessAsync(int matchId, int playerId, int roundNumber, double x, double y, CancellationToken cancellationToken);
+    Task<SubmitGuessResult> SubmitGuessAsync(int matchId, int playerId, int roundNumber, Point point, CancellationToken cancellationToken);
 
     /// <summary>
     /// Called when a player's last live connection to a lobby drops. Closes the current round if

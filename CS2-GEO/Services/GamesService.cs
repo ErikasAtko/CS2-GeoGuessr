@@ -69,6 +69,8 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
                     GuessY: guess.Guess?.Y,
                     ActualX: guess.Actual.X,
                     ActualY: guess.Actual.Y,
+                    GuessFloor: guess.Guess?.Floor,
+                    ActualFloor: guess.Actual.Floor,
                     MapCode: location.Map.Code,
                     MinimapUrl: location.Map.MinimapUrl);
             })
