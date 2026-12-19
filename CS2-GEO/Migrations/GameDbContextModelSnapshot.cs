@@ -18,7 +18,7 @@ namespace CS2_GEO.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -187,6 +187,10 @@ namespace CS2_GEO.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Floor")
+                        .HasColumnType("integer")
+                        .HasColumnName("floor");
 
                     b.Property<string>("ImageUrl")
                         .IsRequired()
@@ -397,6 +401,10 @@ namespace CS2_GEO.Migrations
                     b.Property<double>("Distance")
                         .HasColumnType("double precision")
                         .HasColumnName("distance");
+
+                    b.Property<int>("Floor")
+                        .HasColumnType("integer")
+                        .HasColumnName("floor");
 
                     b.Property<int>("MatchRoundId")
                         .HasColumnType("integer")

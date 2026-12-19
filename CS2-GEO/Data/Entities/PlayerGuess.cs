@@ -10,6 +10,7 @@ public class PlayerGuess
     public Player Player { get; set; } = null!;
     public double X { get; set; }
     public double Y { get; set; }
+    public int Floor { get; set; }
     public double Distance { get; set; }
     public int Score { get; set; }
     public DateTime SubmittedAt { get; set; }
