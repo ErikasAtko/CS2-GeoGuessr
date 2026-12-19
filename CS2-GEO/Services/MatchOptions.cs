@@ -22,4 +22,7 @@ public class MatchOptions
     /// player placed but didn't submit, and that request needs a moment to arrive.
     /// </summary>
     public TimeSpan LateGuessGrace { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long to wait before trying again when closing a round whose time is up failed.</summary>
+    public TimeSpan RoundCloseRetryDelay { get; set; } = TimeSpan.FromSeconds(2);
 }

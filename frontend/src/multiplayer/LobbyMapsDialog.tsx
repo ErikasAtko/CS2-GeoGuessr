@@ -19,7 +19,7 @@ export default function LobbyMapsDialog({ maps, mapCodes, rounds, onSave, onClos
     <Modal className="lobby-maps-dialog" labelledBy="lobby-maps-title" onClose={onClose}>
       <div className="lobby-maps-dialog-header">
         <h2 id="lobby-maps-title">Pick maps</h2>
-        <button type="button" className="lobby-maps-dialog-close" aria-label="Close" onClick={onClose}>
+        <button type="button" className="modal-close" aria-label="Close" onClick={onClose}>
           ×
         </button>
       </div>

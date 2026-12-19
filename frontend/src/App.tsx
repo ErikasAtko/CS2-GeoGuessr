@@ -9,7 +9,7 @@ import SinglePlayerApp from './components/SinglePlayerApp'
 import { useAccount } from './hooks/useAccount'
 import { useMultiplayerEntry } from './hooks/useMultiplayerEntry'
 import MultiplayerApp from './multiplayer/MultiplayerApp'
-import { forgetGuest, getStoredNickname } from './multiplayer/guestStorage'
+import { forgetGuest, loadGuest } from './multiplayer/guestStorage'
 import type { MultiplayerIntent } from './multiplayer/useMultiplayer'
 import { loadLastMatch } from './lastMatch'
 
@@ -28,7 +28,7 @@ function App() {
   const [multiplayerVisit, setMultiplayerVisit] = useState(0)
   const [homeError, setHomeError] = useState<string | null>(null)
   const { account, logIn, register, logOut } = useAccount()
-  const [showAccountDialog, setShowAccountDialog] = useState(false)
+  const [accountForm, setAccountForm] = useState<'logIn' | 'register' | null>(null)
   const lastMatch = useMemo(() => (mode === 'home' || mode === 'lastMatch' ? loadLastMatch() : null), [mode])
 
   const openMultiplayer = (next: MultiplayerIntent) => {
@@ -66,10 +66,11 @@ function App() {
         <AppHeader>
           <HomeHeaderActions
             hasLastMatch={lastMatch !== null}
-            nickname={account?.username ?? getStoredNickname()}
+            player={account ? { nickname: account.username, token: account.token } : loadGuest()}
             loggedIn={account !== null}
             onOpenLastMatch={() => setMode('lastMatch')}
-            onLogIn={() => setShowAccountDialog(true)}
+            onLogIn={() => setAccountForm('logIn')}
+            onCreateAccount={() => setAccountForm('register')}
             onLogOut={logOut}
           />
         </AppHeader>
@@ -91,19 +92,16 @@ function App() {
       {mode === 'multiplayer' && (
         <MultiplayerApp key={multiplayerVisit} account={account} intent={intent} onBackToModes={leaveMultiplayer} />
       )}
-      {entry.waitingIntent && !showAccountDialog && (
-        <GuestDialog
-          onPlayAsGuest={entry.playAsGuest}
-          onLogIn={() => setShowAccountDialog(true)}
-          onClose={entry.cancel}
-        />
+      {entry.waitingIntent && !accountForm && (
+        <GuestDialog onPlayAsGuest={entry.playAsGuest} onLogIn={() => setAccountForm('logIn')} onClose={entry.cancel} />
       )}
-      {showAccountDialog && (
+      {accountForm && (
         <AccountDialog
+          startRegistering={accountForm === 'register'}
           onLogIn={entry.logInAndContinue}
           onRegister={entry.registerAndContinue}
           onClose={() => {
-            setShowAccountDialog(false)
+            setAccountForm(null)
             entry.cancel()
           }}
         />

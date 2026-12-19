@@ -35,7 +35,7 @@ public sealed class RoundDeadlinesTests : IDisposable
             .BuildServiceProvider();
         _deadlines = new RoundDeadlines(
             _services.GetRequiredService<IServiceScopeFactory>(),
-            Options.Create(new MatchOptions { LateGuessGrace = TimeSpan.FromSeconds(2) }),
+            Options.Create(new MatchOptions { LateGuessGrace = TimeSpan.FromSeconds(2), RoundCloseRetryDelay = TimeSpan.FromSeconds(3) }),
             Substitute.For<IHostApplicationLifetime>(),
             _time,
             NullLogger<RoundDeadlines>.Instance);
@@ -77,7 +77,7 @@ public sealed class RoundDeadlinesTests : IDisposable
     [Fact]
     public async Task RoundEndsAt_ClosingFails_LaterRoundsStillClose()
     {
-        _rounds.CloseExpiredRoundAsync(MatchId, 1).Returns(_ => throw new InvalidOperationException("The database is down"));
+        _rounds.CloseExpiredRoundAsync(MatchId, 1).Returns(Task.FromException<DateTime?>(new InvalidOperationException("The database is down")));
 
         _deadlines.RoundEndsAt(MatchId, 1, _start);
         _deadlines.RoundEndsAt(MatchId, 2, _start.AddSeconds(10));
@@ -86,20 +86,52 @@ public sealed class RoundDeadlinesTests : IDisposable
         await WaitForCloseAsync(roundNumber: 2);
     }
 
+    // A timer can fire a moment early; the round then still isn't due, and the wait goes on until it is.
+    [Fact]
+    public async Task RoundEndsAt_RoundNotDueYetWhenTheWaitEnds_TriesAgainOnceItIs()
+    {
+        _rounds.CloseExpiredRoundAsync(MatchId, 1).Returns(Task.FromResult<DateTime?>(_start.AddSeconds(61)), Task.FromResult<DateTime?>(null));
+
+        _deadlines.RoundEndsAt(MatchId, 1, _start.AddSeconds(60));
+        Advance(seconds: 62);
+        await WaitForCloseAsync(roundNumber: 1);
+
+        Advance(seconds: 0.9);
+        await WaitForCloseAsync(roundNumber: 1);
+        Advance(seconds: 0.1);
+        await WaitForCloseAsync(roundNumber: 1, times: 2);
+    }
+
+    // A failed close (the database briefly down) is tried again after a short delay instead of leaving the round open.
+    [Fact]
+    public async Task RoundEndsAt_ClosingFails_TriesAgainAfterTheRetryDelay()
+    {
+        _rounds.CloseExpiredRoundAsync(MatchId, 1).Returns(
+            Task.FromException<DateTime?>(new InvalidOperationException("The database is down")),
+            Task.FromResult<DateTime?>(null));
+
+        _deadlines.RoundEndsAt(MatchId, 1, _start);
+        Advance(seconds: 2);
+        await WaitForCloseAsync(roundNumber: 1);
+
+        Advance(seconds: 3);
+        await WaitForCloseAsync(roundNumber: 1, times: 2);
+    }
+
     private void Advance(double seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
 
     // The close runs on another thread, a moment after the clock has moved.
-    private async Task WaitForCloseAsync(int roundNumber)
+    private async Task WaitForCloseAsync(int roundNumber, int times = 1)
     {
         var deadline = DateTime.UtcNow + _timeout;
-        while (!WasClosed(roundNumber) && DateTime.UtcNow < deadline)
+        while (CloseCalls(roundNumber) < times && DateTime.UtcNow < deadline)
             await Task.Delay(10, Cancellation);
 
-        await _rounds.Received(1).CloseExpiredRoundAsync(MatchId, roundNumber);
+        await _rounds.Received(times).CloseExpiredRoundAsync(MatchId, roundNumber);
     }
 
-    private bool WasClosed(int roundNumber) =>
-        _rounds.ReceivedCalls().Any(call => call.GetArguments() is [MatchId, int number] && number == roundNumber);
+    private int CloseCalls(int roundNumber) =>
+        _rounds.ReceivedCalls().Count(call => call.GetArguments() is [MatchId, int number] && number == roundNumber);
 
     public void Dispose()
     {

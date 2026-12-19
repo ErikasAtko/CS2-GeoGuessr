@@ -51,21 +51,20 @@ public class MatchService(
         if (draw.Locations.Count == 0)
             return new StartMatchResult(null, StartMatchError.NoLocationsFound);
 
-        var match = await matches.CreateAsync(lobby, draw.Locations, CancellationToken.None);
-
-        // Nothing has been played yet, so the current round is the first one. Its clock starts now.
-        var firstRound = match.CurrentRound()!;
+        // The first round's clock starts now.
         var now = time.GetUtcNow().UtcDateTime;
-        firstRound.Deadline = now + options.Value.RoundDuration;
-        await matches.SaveChangesAsync(CancellationToken.None);
-        deadlines.RoundEndsAt(match.Id, firstRound.RoundNumber, firstRound.Deadline.Value);
+        var match = await matches.CreateAsync(lobby, draw.Locations, now + options.Value.RoundDuration, CancellationToken.None);
+
+        // Nothing has been played yet, so the current round is the first one.
+        var firstRound = match.CurrentRound()!;
+        deadlines.RoundEndsAt(match.Id, firstRound.RoundNumber, firstRound.Deadline!.Value);
 
         metrics.GameStarted(GameMode.Multiplayer);
         logger.LogInformation(
             "Match {MatchId} started in lobby {LobbyId}: {PlayerCount} players, {RoundCount} rounds",
             match.Id, lobby.Id, match.Participants.Count, match.Rounds.Count);
 
-        var dto = match.ToStartMatchResultDto(firstRound, now);
+        var dto = match.ToStartMatchResultDto(firstRound, now, options.Value.RoundDuration);
         await notifier.MatchStartedAsync(lobby.Id, dto);
 
         return new StartMatchResult(dto, null);
@@ -77,6 +76,6 @@ public class MatchService(
     {
         var match = await matches.GetInProgressByLobbyIdAsync(lobbyId, cancellationToken);
         var currentRound = match?.CurrentRound();
-        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime);
+        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime, options.Value.RoundDuration);
     }
 }

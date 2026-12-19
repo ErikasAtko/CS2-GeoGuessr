@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatNumber, formatOrdinal } from '../../src/format'
+import { formatClock, formatMatchTime, formatNumber, formatOrdinal } from '../../src/format'
 import { placedStandings, yourRounds } from '../../src/multiplayer/matchSummary'
 import { placesMoved, sharedRanks } from '../../src/ranks'
 import { tierVariant } from '../../src/tier'
@@ -12,6 +12,17 @@ describe('formatNumber', () => {
   it('rounds to a whole number', () => {
     expect(formatNumber(120.6)).toBe('121')
     expect(formatNumber(0.4)).toBe('0')
+  })
+})
+
+describe('formatMatchTime', () => {
+  it('names today and yesterday, and shows the date for older matches', () => {
+    const now = new Date(2026, 11, 19, 12, 0)
+
+    expect(formatMatchTime(new Date(2026, 11, 19, 21, 40), now)).toBe('Today, 21:40')
+    expect(formatMatchTime(new Date(2026, 11, 18, 9, 5), now)).toBe('Yesterday, 09:05')
+    expect(formatMatchTime(new Date(2026, 11, 16, 18, 12), now)).toBe('16 Dec, 18:12')
+    expect(formatMatchTime(new Date(2025, 0, 2, 23, 59), now)).toBe('2 Jan 2025, 23:59')
   })
 })
 

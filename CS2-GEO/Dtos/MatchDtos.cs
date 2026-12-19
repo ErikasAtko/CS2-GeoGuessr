@@ -8,6 +8,7 @@ public record MatchRoundDto(int RoundNumber, int LocationId, string MapCode, str
 /// How long the round has left, counted from when this was sent rather than as a clock time, so a client whose
 /// clock is off still counts down to the same moment. <c>null</c> for a round started before rounds had a deadline.
 /// </param>
+/// <param name="RoundDurationMs">The full length of a round (<see cref="Services.MatchOptions.RoundDuration"/>), for the timer's bar.</param>
 public record StartMatchResultDto(
     int MatchId,
     int LobbyId,
@@ -15,7 +16,8 @@ public record StartMatchResultDto(
     MatchRoundDto Round,
     List<PlayerStandingDto> Standings,
     List<int> GuessedPlayerIds,
-    long? RoundTimeLeftMs);
+    long? RoundTimeLeftMs,
+    long RoundDurationMs);
 
 /// <summary>A guess for one round. <paramref name="RoundNumber"/> is the round the client is showing, so a guess for a round that already closed is rejected instead of being scored against the next one.</summary>
 public record SubmitGuessRequestDto(int RoundNumber, double X, double Y);

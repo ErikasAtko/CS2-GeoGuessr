@@ -16,8 +16,3 @@ export function saveGuest(guest: GuestSessionDto) {
 export function forgetGuest() {
   sessionStorage.removeItem(STORAGE_KEY)
 }
-
-// For the home screen's header: the nickname this tab plays multiplayer under, if it has one yet.
-export function getStoredNickname(): string | null {
-  return loadGuest()?.nickname ?? null
-}

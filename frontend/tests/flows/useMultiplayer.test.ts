@@ -52,6 +52,7 @@ const match: StartMatchResultDto = {
   standings: [],
   guessedPlayerIds: [],
   roundTimeLeftMs: null,
+  roundDurationMs: 60_000,
 }
 const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundCompletedDto => ({
   roundNumber: 1,

@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import Button from '../components/Button'
+import PlayerStatsDialog from '../components/PlayerStatsDialog'
 import ReadyButton from '../components/ReadyButton'
 import { formatJoinCode } from '../format'
 import { useClipboardCopy } from '../hooks/useClipboardCopy'
 import { liveMapCodes } from '../mapCatalog'
+import { playerColor } from '../playerColors'
 import type { MapDto } from '../types'
 import LobbyJoinCode from './LobbyJoinCode'
 import LobbyMapsDialog from './LobbyMapsDialog'
 import LobbyMapStrip from './LobbyMapStrip'
 import PlayerDock from './PlayerDock'
-import type { LobbyDto } from './types'
+import type { LobbyDto, LobbyMemberDto } from './types'
 
 interface Props {
   lobby: LobbyDto
@@ -42,6 +44,7 @@ export default function LobbyRoom({
   onChangeMaps,
 }: Props) {
   const [pickingMaps, setPickingMaps] = useState(false)
+  const [statsOf, setStatsOf] = useState<LobbyMemberDto | null>(null)
   const { status: copyStatus, copy } = useClipboardCopy()
   const copyCode = () => copy(formatJoinCode(lobby.joinCode))
   const host = lobby.members.find((m) => m.isHost)
@@ -79,6 +82,7 @@ export default function LobbyRoom({
         maxPlayers={lobby.maxPlayers}
         inviteCopied={copyStatus === 'copied'}
         onInvite={copyCode}
+        onShowStats={setStatsOf}
       />
 
       <div className="lobby-action">
@@ -99,6 +103,15 @@ export default function LobbyRoom({
           rounds={lobby.roundCount}
           onSave={saveMaps}
           onClose={() => setPickingMaps(false)}
+        />
+      )}
+
+      {statsOf && (
+        <PlayerStatsDialog
+          nickname={statsOf.nickname}
+          playerId={statsOf.playerId}
+          color={playerColor(statsOf.playerId, lobby.members)}
+          onClose={() => setStatsOf(null)}
         />
       )}
     </main>

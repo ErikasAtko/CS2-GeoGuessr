@@ -267,7 +267,7 @@ button:disabled {
   font-size: clamp(26px, 1.8vw, 34px);
 }
 
-.lobby-maps-dialog-close {
+.modal-close {
   flex: none;
   width: 36px;
   height: 36px;
@@ -283,7 +283,7 @@ button:disabled {
   cursor: pointer;
 }
 
-.lobby-maps-dialog-close:hover {
+.modal-close:hover {
   color: var(--text);
   border-color: var(--accent-border);
 }
@@ -438,13 +438,48 @@ button:disabled {
   font-size: clamp(15px, 1vw, 20px);
 }
 
+.player-seat-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.player-seat-button:focus-visible {
+  outline: none;
+}
+
+.player-seat-button .player-avatar {
+  transition: box-shadow 150ms ease;
+}
+
+.player-seat-button:hover .player-avatar,
+.player-seat-button:focus-visible .player-avatar {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--player-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-seat-button .player-avatar {
+    transition: none;
+  }
+}
+
 .player-seat-name {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-weight: 600;
   font-size: clamp(14px, 0.95vw, 18px);
-  color: var(--text);
   white-space: nowrap;
 }
 
@@ -899,15 +934,21 @@ button:disabled {
 }
 
 .header-pill:hover:not(:disabled),
-.header-round:hover {
+.header-round:hover,
+.profile-chip:hover:not(:disabled) {
   border-color: var(--accent-border);
 }
 
 .profile-chip {
   gap: 10px;
   padding: 0 18px 0 6px;
+  font-family: var(--font-body);
   font-weight: 500;
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: normal;
   border-radius: 999px;
+  cursor: pointer;
 }
 
 .profile-chip-initials {
@@ -2661,4 +2702,258 @@ button:disabled {
 
 .error-banner p {
   color: var(--text);
+}
+
+.player-stats {
+  width: min(clamp(560px, 36vw, 680px), calc(100vw - 32px));
+}
+
+.player-stats .modal-content {
+  padding: clamp(22px, 1.6vw, 30px) clamp(24px, 1.8vw, 34px) clamp(24px, 1.8vw, 34px);
+}
+
+.player-stats-content {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.1vw, 20px);
+}
+
+.player-stats-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.player-stats-head .player-avatar {
+  width: clamp(48px, 3vw, 56px);
+  height: clamp(48px, 3vw, 56px);
+  font-size: clamp(19px, 1.2vw, 22px);
+}
+
+.player-stats-identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.player-stats-identity h2 {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(28px, 1.8vw, 32px);
+  line-height: 1;
+  text-transform: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-stats-identity .tag {
+  padding: 3px 10px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.player-stats-head .modal-close {
+  width: 44px;
+  height: 44px;
+}
+
+.player-stats-loading {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.player-stats-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 0;
+  text-align: center;
+}
+
+.player-stats-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.player-stats-record {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.player-stats-record .stat-tile,
+.player-stats-tiles .stat-tile {
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+}
+
+.player-stats-record .stat-tile-value {
+  font-size: clamp(40px, 2.7vw, 52px);
+}
+
+.player-stats-record .stat-tile-accent {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.player-stats-record .stat-tile-accent .stat-tile-label {
+  color: var(--accent);
+}
+
+.player-stats-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.player-stats-tab {
+  height: 44px;
+  padding: 0;
+  font-size: 18px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.player-stats-tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.player-stats-tab[aria-selected='true'] {
+  color: var(--text);
+  background: var(--track);
+}
+
+.player-stats-panel {
+  height: clamp(168px, 17vh, 184px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.player-stats-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.player-stats-tiles .stat-tile {
+  padding: 12px 16px;
+}
+
+.player-stats-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-border) var(--surface-subtle);
+}
+
+.player-stats-list-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.player-stats-map,
+.player-stats-match {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.player-stats-map {
+  height: 52px;
+}
+
+.player-stats-map + .player-stats-map {
+  margin-top: 12px;
+}
+
+.player-stats-map-art {
+  flex: none;
+  width: 80px;
+  height: 46px;
+  border-radius: 6px;
+  background: var(--surface-subtle) center / cover no-repeat;
+}
+
+.player-stats-map-name,
+.player-stats-map-score,
+.player-stats-place,
+.player-stats-score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.player-stats-map-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+}
+
+.player-stats-map-score {
+  font-size: 26px;
+  color: var(--accent);
+}
+
+.player-stats-map-unit {
+  width: 104px;
+  text-align: right;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.player-stats-match {
+  height: 40px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.player-stats-place {
+  width: 48px;
+  font-size: 19px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.player-stats-place-first {
+  color: var(--accent);
+}
+
+.player-stats-when {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.player-stats-score {
+  font-size: 21px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-stats-tab {
+    transition: none;
+  }
 }

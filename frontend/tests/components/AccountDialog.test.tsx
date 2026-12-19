@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../src/api'
 import AccountDialog from '../../src/components/AccountDialog'
 
-function open() {
+function open(startRegistering = false) {
   const props = {
+    startRegistering,
     onLogIn: vi.fn().mockResolvedValue(undefined),
     onRegister: vi.fn().mockResolvedValue(undefined),
     onClose: vi.fn(),
@@ -49,6 +50,13 @@ describe('AccountDialog', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(onRegister).toHaveBeenCalledWith('ace@example.com', 'ace', 'hunter2-hunter2')
+  })
+
+  it('opens straight on the register form when asked to', () => {
+    open(true)
+
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeTruthy()
+    expect(screen.getByLabelText('Username')).toBeTruthy()
   })
 
   it('does not register when the two passwords differ', () => {
