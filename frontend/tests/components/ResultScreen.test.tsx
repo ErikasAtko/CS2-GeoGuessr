@@ -9,7 +9,7 @@ describe('ResultScreen', () => {
   function renderResult(overrides: Partial<Parameters<typeof ResultScreen>[0]> = {}) {
     const props = {
       round,
-      guess: { x: 0.4, y: 0.4 },
+      guess: { x: 0.4, y: 0.4, floor: 0 },
       result: guessResult(3456, { distanceUnits: 210.7, tier: 'Good' }),
       roundNumber: 2,
       totalRounds: 5,
@@ -44,6 +44,17 @@ describe('ResultScreen', () => {
 
     expect(screen.getByText('Real spot')).toBeTruthy()
     expect(screen.getByText('Your guess')).toBeTruthy()
+  })
+
+  it("opens a map with floors on the real spot's floor and points to a pin on the other one", () => {
+    renderResult({
+      round: { ...round, mapCode: 'de_nuke', minimapUrl: '/images/maps/de_nuke.png' },
+      result: guessResult(1500, { actualFloor: 1, guessFloor: 0 }),
+      guess: { x: 0.4, y: 0.4, floor: 0 },
+    })
+
+    expect(screen.getByRole('tab', { name: /Lower/ }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('Your pin is on the Upper floor')).toBeTruthy()
   })
 
   it('shows a round where the time ran out as a miss with only the real spot', () => {

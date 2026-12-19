@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { getSummary, startGame, submitGuess } from '../api'
 import { failureMessage, type Failure } from '../failure'
 import { saveLastMatch, type FinishedMatch } from '../lastMatch'
-import type { GameDto, GuessPoint, GuessResultDto, RoundGuessDto } from '../types'
+import type { FloorPin, GameDto, GuessResultDto, RoundGuessDto } from '../types'
 import { useMaps } from './useMaps'
 
 export type Screen = 'start' | 'playing' | 'result' | 'summary'
@@ -15,7 +15,7 @@ export function useGame() {
   const [roundIndex, setRoundIndex] = useState(0)
   const [guesses, setGuesses] = useState<RoundGuessDto[]>([])
   const [totalScore, setTotalScore] = useState(0)
-  const [guess, setGuess] = useState<GuessPoint | null>(null)
+  const [guess, setGuess] = useState<FloorPin | null>(null)
   const [result, setResult] = useState<GuessResultDto | null>(null)
   const [finishedMatch, setFinishedMatch] = useState<FinishedMatch | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
@@ -67,22 +67,22 @@ export function useGame() {
     )
   }
 
-  const makeGuess = (point: GuessPoint | null) => {
+  const makeGuess = (pin: FloorPin | null) => {
     if (!round) return
     request(
       'send your guess',
-      () => submitGuess(round.locationId, point),
+      () => submitGuess(round.locationId, pin),
       (nextResult) => {
-        setGuess(point)
+        setGuess(pin)
         setResult(nextResult)
         setTotalScore((total) => total + nextResult.score)
         setGuesses((previous) => [
           ...previous,
-          { locationId: round.locationId, x: point?.x ?? null, y: point?.y ?? null },
+          { locationId: round.locationId, x: pin?.x ?? null, y: pin?.y ?? null, floor: pin?.floor ?? 0 },
         ])
         setScreen('result')
       },
-      () => makeGuess(point),
+      () => makeGuess(pin),
     )
   }
 

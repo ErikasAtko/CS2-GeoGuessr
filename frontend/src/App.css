@@ -2011,6 +2011,11 @@ button:disabled {
   box-shadow: 0 0 0 4px var(--pin-glow);
 }
 
+.round-result-radar .pin-elsewhere-note {
+  top: 12px;
+  bottom: auto;
+}
+
 .radar-legend {
   position: absolute;
   left: 14px;

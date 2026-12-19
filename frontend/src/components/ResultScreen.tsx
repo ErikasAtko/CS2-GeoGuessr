@@ -2,20 +2,21 @@ import type { CSSProperties, ReactNode } from 'react'
 import { assetUrl } from '../api'
 import { formatNumber } from '../format'
 import { tierVariant } from '../tier'
-import type { GuessPoint, GuessResultDto, RoundDto } from '../types'
+import { floorsOf } from '../mapCatalog'
+import type { FloorPin, GuessResultDto, RoundDto } from '../types'
 import Button from './Button'
-import MinimapGuesser, { type ExtraGuess } from './MinimapGuesser'
+import FloorRadar, { type FloorGuess } from './FloorRadar'
 import Panel from './Panel'
 import RoundDots from './RoundDots'
 import StatTile from './StatTile'
 import Tag from './Tag'
 
 interface Props {
-  round: Pick<RoundDto, 'imageUrl' | 'minimapUrl'>
-  guess: GuessPoint | null
+  round: Pick<RoundDto, 'mapCode' | 'imageUrl' | 'minimapUrl'>
+  guess: FloorPin | null
   /** Your guess's pin, line and legend colour; the accent when left out. */
   guessColor?: string
-  otherGuesses?: ExtraGuess[]
+  otherGuesses?: FloorGuess[]
   result: GuessResultDto
   roundNumber: number
   totalRounds: number
@@ -48,18 +49,19 @@ export default function ResultScreen({
     <main className="round-result" style={style}>
       <img className="round-result-backdrop" src={assetUrl(round.imageUrl)} alt="" />
 
-      <Panel className="radar-panel round-result-radar">
-        <MinimapGuesser
-          minimapUrl={assetUrl(round.minimapUrl)}
-          guess={guess ?? undefined}
-          extraGuesses={otherGuesses}
-          actual={{ x: result.actualX, y: result.actualY }}
-        />
+      <FloorRadar
+        className="round-result-radar"
+        floors={floorsOf(round.mapCode, round.minimapUrl)}
+        pin={guess}
+        initialFloor={result.actualFloor}
+        actual={{ x: result.actualX, y: result.actualY, floor: result.actualFloor }}
+        otherGuesses={otherGuesses}
+      >
         <div className="radar-legend">
           <span className="radar-legend-chip radar-legend-actual">Real spot</span>
           {guess && <span className="radar-legend-chip radar-legend-guess">Your guess</span>}
         </div>
-      </Panel>
+      </FloorRadar>
 
       <div className="round-result-details">
         <Tag variant={tierVariant(result.tier)}>{result.tier}</Tag>

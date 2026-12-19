@@ -16,6 +16,8 @@ export interface RoundDto {
 export interface GuessResultDto {
   actualX: number
   actualY: number
+  actualFloor: number
+  guessFloor: number | null
   distanceUnits: number | null
   score: number
   maxScore: number
@@ -31,6 +33,7 @@ export interface RoundGuessDto {
   locationId: number
   x: number | null
   y: number | null
+  floor: number
 }
 
 export interface RoundSummaryDto {
@@ -43,6 +46,8 @@ export interface RoundSummaryDto {
   guessY: number | null
   actualX: number
   actualY: number
+  guessFloor: number | null
+  actualFloor: number
   mapCode: string
   minimapUrl: string
 }

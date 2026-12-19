@@ -26,13 +26,19 @@ function summaryWith(standings: FinalStandingDto[]): MatchSummaryDto {
         round: round(1, 'de_dust2'),
         actualX: 0.5,
         actualY: 0.5,
-        results: [{ playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, distanceUnits: 100, score: 3000, tier: 'Good' }],
+        actualFloor: 0,
+        results: [
+          { playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, floor: 0, distanceUnits: 100, score: 3000, tier: 'Good' },
+        ],
       },
       {
         round: round(2, 'de_inferno'),
         actualX: 0.5,
         actualY: 0.5,
-        results: [{ playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, distanceUnits: 50, score: 4500, tier: 'Great' }],
+        actualFloor: 0,
+        results: [
+          { playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, floor: 0, distanceUnits: 50, score: 4500, tier: 'Great' },
+        ],
       },
     ],
   }

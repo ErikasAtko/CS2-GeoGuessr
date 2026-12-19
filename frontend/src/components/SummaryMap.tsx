@@ -1,6 +1,9 @@
-import { assetUrl } from '../api'
+import { useState } from 'react'
+import { floorsOf } from '../mapCatalog'
 import type { RoundSummaryDto } from '../types'
+import FloorTabs from './FloorTabs'
 import Panel from './Panel'
+import PinElsewhereNote from './PinElsewhereNote'
 import RoundPin from './RoundPin'
 
 interface Props {
@@ -26,12 +29,21 @@ function roundsLabel(shownRounds: RoundSummaryDto[], totalRounds: number, highli
 }
 
 export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Props) {
-  const focusedRound = rounds.find((round) => round.roundNumber === highlightedRound) ?? rounds[0]
+  const [chosenFloor, setChosenFloor] = useState<{ round: RoundSummaryDto; floor: number } | null>(null)
+  const highlighted = rounds.find((round) => round.roundNumber === highlightedRound)
+  const focusedRound = highlighted ?? rounds[0]
   const mapName = mapNameOf(focusedRound.mapCode)
-  const radars = [...new Map(rounds.map((round) => [round.mapCode, round.minimapUrl])).entries()]
+  const floors = floorsOf(focusedRound.mapCode, focusedRound.minimapUrl)
+  const activeFloor =
+    chosenFloor?.round === focusedRound ? chosenFloor.floor : Math.min(focusedRound.actualFloor, floors.length - 1)
+  const radars = [...new Map(rounds.map((round) => [round.mapCode, round.minimapUrl])).entries()].flatMap(
+    ([mapCode, minimapUrl]) => floorsOf(mapCode, minimapUrl).map((floor, index) => ({ mapCode, index, ...floor })),
+  )
   const shownRounds = rounds
     .filter((round) => round.mapCode === focusedRound.mapCode)
     .sort((a, b) => a.roundNumber - b.roundNumber)
+  const elsewhereFloor = highlighted?.guessFloor ?? activeFloor
+  const hasTabs = floors.length > 1
 
   return (
     <div className="summary-map">
@@ -42,34 +54,46 @@ export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Prop
         </div>
         <p className="summary-map-rounds">{roundsLabel(shownRounds, rounds.length, highlightedRound)}</p>
       </div>
-      <Panel className="radar-panel">
+      {hasTabs && (
+        <FloorTabs
+          floors={floors}
+          activeFloor={activeFloor}
+          pinFloor={highlighted?.guessFloor ?? null}
+          onSelect={(floor) => setChosenFloor({ round: focusedRound, floor })}
+        />
+      )}
+      <Panel className={hasTabs ? 'radar-panel radar-panel-tabbed' : 'radar-panel'}>
         <div className="minimap">
-          {radars.map(([mapCode, minimapUrl]) => {
-            const shown = mapCode === focusedRound.mapCode
+          {radars.map(({ mapCode, index, minimapUrl }) => {
+            const shown = mapCode === focusedRound.mapCode && index === activeFloor
             return (
               <img
-                key={mapCode}
+                key={`${mapCode}-${index}`}
                 className={shown ? 'summary-map-radar summary-map-radar-shown' : 'summary-map-radar'}
-                src={assetUrl(minimapUrl)}
+                src={minimapUrl}
                 alt={shown ? `${mapName} radar` : ''}
               />
             )
           })}
-          {shownRounds.map(({ roundNumber, guessX, guessY, actualX, actualY }) => {
-            const hasGuess = guessX !== null && guessY !== null
+          {shownRounds.map(({ roundNumber, guessX, guessY, guessFloor, actualX, actualY, actualFloor }) => {
+            const hasGuess = guessX !== null && guessY !== null && guessFloor === activeFloor
+            const actualShown = actualFloor === activeFloor
             return (
               <div key={roundNumber} className={pairClass(roundNumber, highlightedRound)}>
-                {hasGuess && (
+                {hasGuess && actualShown && (
                   <svg className="guess-line" viewBox="0 0 100 100" aria-hidden="true">
                     <line x1={guessX * 100} y1={guessY * 100} x2={actualX * 100} y2={actualY * 100} />
                   </svg>
                 )}
-                <span className="pin pin-actual" style={positionOf(actualX, actualY)} />
+                {actualShown && <span className="pin pin-actual" style={positionOf(actualX, actualY)} />}
                 {hasGuess && <RoundPin roundNumber={roundNumber} style={positionOf(guessX, guessY)} />}
               </div>
             )
           })}
         </div>
+        {elsewhereFloor !== activeFloor && floors[elsewhereFloor] && (
+          <PinElsewhereNote floorName={floors[elsewhereFloor].name} />
+        )}
       </Panel>
       <div className="summary-map-footer">
         <span className="summary-legend summary-legend-guess">Your guess</span>

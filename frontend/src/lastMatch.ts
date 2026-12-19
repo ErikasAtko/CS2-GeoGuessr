@@ -33,7 +33,9 @@ function isFinishedMatch(saved: Partial<FinishedMatch> | null): saved is Finishe
   return (
     Array.isArray(rounds) &&
     rounds.length > 0 &&
-    rounds.every((round) => typeof round.mapCode === 'string' && round.mapCode !== '') &&
+    rounds.every(
+      (round) => typeof round.mapCode === 'string' && round.mapCode !== '' && typeof round.actualFloor === 'number',
+    ) &&
     isMapCodeList(saved?.mapCodes)
   )
 }

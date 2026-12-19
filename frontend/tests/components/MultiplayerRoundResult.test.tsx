@@ -13,9 +13,10 @@ const result: RoundCompletedDto = {
   roundNumber: 2,
   actualX: 0.5,
   actualY: 0.5,
+  actualFloor: 0,
   results: [
-    { playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, distanceUnits: 161, score: 4210, tier: 'Great' },
-    { playerId: 2, nickname: 'bo', x: 0.6, y: 0.6, distanceUnits: 900, score: 1000, tier: 'Poor' },
+    { playerId: 1, nickname: 'ace', x: 0.4, y: 0.4, floor: 0, distanceUnits: 161, score: 4210, tier: 'Great' },
+    { playerId: 2, nickname: 'bo', x: 0.6, y: 0.6, floor: 0, distanceUnits: 900, score: 1000, tier: 'Poor' },
   ],
   nextRound: null,
   nextRoundTimeLeftMs: null,

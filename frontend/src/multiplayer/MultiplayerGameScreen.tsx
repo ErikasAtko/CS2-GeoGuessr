@@ -5,7 +5,7 @@ import RoundLayout from '../components/RoundLayout'
 import ScoreboardTable, { type ScoreboardColumn } from '../components/ScoreboardTable'
 import TickIcon from '../components/TickIcon'
 import { playerColor } from '../playerColors'
-import type { FloorPin, GuessPoint } from '../types'
+import type { FloorPin } from '../types'
 import type { LobbyMemberDto, MatchRoundDto, PlayerStandingDto } from './types'
 
 const WARN_SECONDS = 10
@@ -21,7 +21,7 @@ interface Props {
   roundDurationMs: number
   submitted: boolean
   error: string | null
-  onSubmit: (point: GuessPoint) => void
+  onSubmit: (pin: FloorPin) => void
 }
 
 export default function MultiplayerGameScreen({

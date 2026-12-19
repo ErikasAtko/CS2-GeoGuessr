@@ -58,6 +58,7 @@ const roundCompleted = (nextRound: ReturnType<typeof round> | null): RoundComple
   roundNumber: 1,
   actualX: 0.5,
   actualY: 0.5,
+  actualFloor: 0,
   results: [],
   nextRound,
   standings: [],
@@ -373,19 +374,19 @@ describe('useMultiplayer: the match', () => {
   it('sends a guess once and then waits for the others', async () => {
     const { result, fetchMock } = await playing()
 
-    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
-    act(() => result.current.submitGuess({ x: 0.9, y: 0.9 }))
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3, floor: 1 }))
+    act(() => result.current.submitGuess({ x: 0.9, y: 0.9, floor: 0 }))
 
     expect(result.current.submitted).toBe(true)
     const guesses = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))
     expect(guesses).toHaveLength(1)
-    expect(JSON.parse(String(guesses[0][1]?.body))).toEqual({ roundNumber: 1, x: 0.2, y: 0.3 })
+    expect(JSON.parse(String(guesses[0][1]?.body))).toEqual({ roundNumber: 1, x: 0.2, y: 0.3, floor: 1 })
   })
 
   it('does not send a second guess after a reload when the player already guessed this round', async () => {
     const { result, fetchMock } = await inLobby({}, { lobby, match: { ...match, guessedPlayerIds: [1] } })
 
-    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3, floor: 0 }))
 
     expect(result.current.submitted).toBe(true)
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))).toHaveLength(0)
@@ -395,7 +396,7 @@ describe('useMultiplayer: the match', () => {
     const { result } = await inLobby({ 'POST /api/matches/3/guess': () => json(500, {}) })
     broadcast('MatchStarted', match)
 
-    act(() => result.current.submitGuess({ x: 0.2, y: 0.3 }))
+    act(() => result.current.submitGuess({ x: 0.2, y: 0.3, floor: 0 }))
 
     await waitFor(() => expect(result.current.error).not.toBeNull())
     expect(result.current.submitted).toBe(false)
