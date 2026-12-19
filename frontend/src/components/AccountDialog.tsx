@@ -6,6 +6,7 @@ import Modal from './Modal'
 import TextField from './TextField'
 
 interface Props {
+  startRegistering?: boolean
   onLogIn: (email: string, password: string) => Promise<void>
   onRegister: (email: string, username: string, password: string) => Promise<void>
   onClose: () => void
@@ -18,8 +19,8 @@ function failureMessage(error: unknown) {
   return error.message
 }
 
-export default function AccountDialog({ onLogIn, onRegister, onClose }: Props) {
-  const [registering, setRegistering] = useState(false)
+export default function AccountDialog({ startRegistering = false, onLogIn, onRegister, onClose }: Props) {
+  const [registering, setRegistering] = useState(startRegistering)
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')

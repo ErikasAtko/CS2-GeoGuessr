@@ -1,25 +1,29 @@
 import { useState } from 'react'
 import { initialsOf } from '../format'
 import HowToPlayDialog from './HowToPlayDialog'
+import PlayerStatsDialog from './PlayerStatsDialog'
 
 interface Props {
   hasLastMatch: boolean
-  nickname: string | null
+  player: { nickname: string; token: string } | null
   loggedIn: boolean
   onOpenLastMatch: () => void
   onLogIn: () => void
+  onCreateAccount: () => void
   onLogOut: () => void
 }
 
 export default function HomeHeaderActions({
   hasLastMatch,
-  nickname,
+  player,
   loggedIn,
   onOpenLastMatch,
   onLogIn,
+  onCreateAccount,
   onLogOut,
 }: Props) {
   const [showHelp, setShowHelp] = useState(false)
+  const [showStats, setShowStats] = useState(false)
 
   return (
     <>
@@ -34,11 +38,11 @@ export default function HomeHeaderActions({
       <button className="header-round" aria-label="How to play" onClick={() => setShowHelp(true)}>
         ?
       </button>
-      {nickname && (
-        <span className="profile-chip">
-          <span className="profile-chip-initials">{initialsOf(nickname)}</span>
-          {nickname}
-        </span>
+      {player && (
+        <button type="button" className="profile-chip" onClick={() => setShowStats(true)}>
+          <span className="profile-chip-initials">{initialsOf(player.nickname)}</span>
+          {player.nickname}
+        </button>
       )}
       {loggedIn ? (
         <button className="header-pill" onClick={onLogOut}>
@@ -59,6 +63,21 @@ export default function HomeHeaderActions({
         </button>
       )}
       {showHelp && <HowToPlayDialog onClose={() => setShowHelp(false)} />}
+      {showStats && player && (
+        <PlayerStatsDialog
+          nickname={player.nickname}
+          token={player.token}
+          onLogIn={() => {
+            setShowStats(false)
+            onLogIn()
+          }}
+          onCreateAccount={() => {
+            setShowStats(false)
+            onCreateAccount()
+          }}
+          onClose={() => setShowStats(false)}
+        />
+      )}
     </>
   )
 }

@@ -6,6 +6,7 @@ import type {
   GuessPoint,
   GuessResultDto,
   MapDto,
+  PlayerStatsDto,
   RoundGuessDto,
 } from './types'
 
@@ -107,4 +108,12 @@ export function logOut(token: string) {
 
 export function getAccount(token: string) {
   return request<AccountDto>('/api/accounts/me', undefined, token)
+}
+
+export function getMyStats(token: string) {
+  return request<PlayerStatsDto>('/api/players/me/stats', undefined, token)
+}
+
+export function getPlayerStats(playerId: number) {
+  return request<PlayerStatsDto>(`/api/players/${playerId}/stats`)
 }

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import LobbyRoom from '../../src/multiplayer/LobbyRoom'
 import type { LobbyDto } from '../../src/multiplayer/types'
-import { dust2, mirage } from '../helpers'
+import { dust2, fakeBackend, mirage } from '../helpers'
 
 function lobbyWith(playerCount: number, readyIds: number[] = []): LobbyDto {
   return {
@@ -109,6 +109,16 @@ describe('LobbyRoom', () => {
     rerender(<Room lobby={lobbyWith(2, [2])} playerId={2} onSetReady={onSetReady} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ready' }))
     expect(onSetReady).toHaveBeenLastCalledWith(false)
+  })
+
+  it("opens a player's stats when their name is clicked", async () => {
+    const fetchMock = fakeBackend({ 'GET /api/players/2/stats': () => new Promise<Response>(() => {}) })
+    render(<Room lobby={lobbyWith(2)} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Player 2' }))
+
+    expect(screen.getByRole('dialog', { name: 'Player 2' })).toBeTruthy()
+    expect(new URL(String(fetchMock.mock.calls[0][0])).pathname).toBe('/api/players/2/stats')
   })
 
   it('lets only the host change the maps', () => {

@@ -13,10 +13,14 @@ export function formatOrdinal(place: number) {
   return `${place}${(!teen && ORDINAL_SUFFIXES.get(place % 10)) || 'th'}`
 }
 
+function twoDigits(value: number) {
+  return String(value).padStart(2, '0')
+}
+
 export function formatClock(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
+  return `${minutes}:${twoDigits(seconds)}`
 }
 
 export function normalizeJoinCode(input: string) {
@@ -34,4 +38,14 @@ export function initialsOf(name: string) {
   const words = name.trim().split(/\s+/)
   const initials = words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
   return initials.toUpperCase()
+}
+
+export function formatMatchTime(finishedAt: Date, now = new Date()) {
+  const time = `${twoDigits(finishedAt.getHours())}:${twoDigits(finishedAt.getMinutes())}`
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  if (finishedAt.toDateString() === now.toDateString()) return `Today, ${time}`
+  if (finishedAt.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`
+  const month = finishedAt.toLocaleString('en-US', { month: 'short' })
+  const year = finishedAt.getFullYear() === now.getFullYear() ? '' : ` ${finishedAt.getFullYear()}`
+  return `${finishedAt.getDate()} ${month}${year}, ${time}`
 }

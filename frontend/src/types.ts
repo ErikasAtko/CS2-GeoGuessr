@@ -79,3 +79,39 @@ export interface AccountDto {
   email: string
   createdAt: string
 }
+
+export interface MapStatsDto {
+  mapCode: string
+  mapName: string
+  roundsPlayed: number
+  averageScore: number
+  bestScore: number
+  averageDistanceUnits: number
+}
+
+export interface RecentMatchDto {
+  matchId: number
+  finishedAt: string
+  score: number
+  placement: number
+  playerCount: number
+}
+
+export interface PlayerStatsDto {
+  playerId: number
+  nickname: string
+  isRegistered: boolean
+  matchesPlayed: number
+  matchesWon: number
+  winRate: number
+  totalScore: number
+  averageMatchScore: number
+  bestMatchScore: number
+  roundsPlayed: number
+  averageRoundScore: number
+  bestRoundScore: number
+  perfectRounds: number
+  averageDistanceUnits: number
+  maps: MapStatsDto[]
+  recentMatches: RecentMatchDto[]
+}
