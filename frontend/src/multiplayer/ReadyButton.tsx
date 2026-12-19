@@ -1,22 +1,15 @@
-import Button from './Button'
-import TickIcon from './TickIcon'
-
-interface Player {
-  playerId: number
-  nickname: string
-  isReady: boolean
-  isHost: boolean
-}
+import Button from '../components/Button'
+import TickIcon from '../components/TickIcon'
+import { MIN_PLAYERS } from './lobbyRules'
+import type { LobbyMemberDto } from './types'
 
 interface Props {
-  players: Player[]
+  players: LobbyMemberDto[]
   playerId: number | null
   busy: boolean
   onStart: () => void
   onSetReady: (ready: boolean) => void
 }
-
-const MIN_PLAYERS = 2
 
 export default function ReadyButton({ players, playerId, busy, onStart, onSetReady }: Props) {
   const me = players.find((p) => p.playerId === playerId)
@@ -27,7 +20,7 @@ export default function ReadyButton({ players, playerId, busy, onStart, onSetRea
       return (
         <>
           <Button variant="secondary" className="lobby-action-button ready-button-waiting" disabled>
-            Need 2+ players
+            Need {MIN_PLAYERS}+ players
           </Button>
           <p className="lobby-action-line">Invite someone to start</p>
         </>

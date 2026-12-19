@@ -1,10 +1,8 @@
 import { useState } from 'react'
+import { ROUND_SECONDS, WARN_SECONDS } from '../roundTime'
 import type { FloorPin, RoundDto } from '../types'
 import RoundCountdown from './RoundCountdown'
 import RoundLayout from './RoundLayout'
-
-const ROUND_SECONDS = 60
-const WARN_SECONDS = 10
 
 interface Props {
   round: RoundDto

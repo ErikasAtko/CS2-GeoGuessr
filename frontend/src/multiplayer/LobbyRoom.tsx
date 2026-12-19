@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import Button from '../components/Button'
 import PlayerStatsDialog from '../components/PlayerStatsDialog'
-import ReadyButton from '../components/ReadyButton'
 import { formatJoinCode } from '../format'
 import { useClipboardCopy } from '../hooks/useClipboardCopy'
 import { liveMapCodes } from '../mapCatalog'
@@ -11,6 +10,7 @@ import LobbyJoinCode from './LobbyJoinCode'
 import LobbyMapsDialog from './LobbyMapsDialog'
 import LobbyMapStrip from './LobbyMapStrip'
 import PlayerDock from './PlayerDock'
+import ReadyButton from './ReadyButton'
 import type { LobbyDto, LobbyMemberDto } from './types'
 
 interface Props {

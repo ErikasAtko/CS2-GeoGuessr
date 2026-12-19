@@ -4,11 +4,10 @@ import RoundCountdown from '../components/RoundCountdown'
 import RoundLayout from '../components/RoundLayout'
 import ScoreboardTable, { type ScoreboardColumn } from '../components/ScoreboardTable'
 import TickIcon from '../components/TickIcon'
-import { playerColor } from '../playerColors'
+import { WARN_SECONDS } from '../roundTime'
 import type { FloorPin } from '../types'
+import { standingRow } from './standingRow'
 import type { LobbyMemberDto, MatchRoundDto, PlayerStandingDto } from './types'
-
-const WARN_SECONDS = 10
 
 interface Props {
   round: MatchRoundDto
@@ -46,12 +45,7 @@ export default function MultiplayerGameScreen({
     if (pending && !submitted) onSubmit(pending)
   }
 
-  const rows = standings.map((s) => ({
-    playerId: s.playerId,
-    name: s.nickname,
-    color: playerColor(s.playerId, members),
-    score: s.totalScore,
-  }))
+  const rows = standings.map((s) => standingRow(s, members))
   const first = rows.find((row) => row.playerId === guessedPlayerIds[0])
 
   const status: ScoreboardColumn = {

@@ -7,6 +7,7 @@ import { cssTimeMs } from '../motion'
 import { playerColor } from '../playerColors'
 import { placesMoved, rowsMoved } from '../ranks'
 import { NO_GUESS_TIER } from './matchSummary'
+import { standingRow } from './standingRow'
 import type { LobbyMemberDto, MatchRoundDto, RoundCompletedDto } from './types'
 
 interface Props {
@@ -77,13 +78,7 @@ export default function MultiplayerRoundResult({
   }))
   const moved = placesMoved(totals)
   const slid = rowsMoved(totals)
-  const rows: ScoreboardRow[] = bestFirst.map((s) => ({
-    playerId: s.playerId,
-    name: s.nickname,
-    color: colorOf(s.playerId),
-    score: s.totalScore,
-    rowsMoved: slid.get(s.playerId),
-  }))
+  const rows: ScoreboardRow[] = bestFirst.map((s) => ({ ...standingRow(s, members), rowsMoved: slid.get(s.playerId) }))
 
   const roundColumn: ScoreboardColumn = {
     header: '+Round',
