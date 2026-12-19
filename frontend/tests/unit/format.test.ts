@@ -106,6 +106,7 @@ describe('yourRounds', () => {
     nickname: 'p',
     x: 0.1,
     y: 0.2,
+    floor: 1,
     distanceUnits: 50,
     score,
     tier: 'Good',
@@ -117,9 +118,9 @@ describe('yourRounds', () => {
         standings: [],
         maxPossibleScore: 15000,
         rounds: [
-          { round: round(1), actualX: 0.5, actualY: 0.5, results: [result(1, 2000), result(2, 4000)] },
-          { round: round(2), actualX: 0.3, actualY: 0.3, results: [result(2, 1000)] },
-          { round: round(3), actualX: 0.7, actualY: 0.7, results: [result(1, 4500)] },
+          { round: round(1), actualX: 0.5, actualY: 0.5, actualFloor: 0, results: [result(1, 2000), result(2, 4000)] },
+          { round: round(2), actualX: 0.3, actualY: 0.3, actualFloor: 1, results: [result(2, 1000)] },
+          { round: round(3), actualX: 0.7, actualY: 0.7, actualFloor: 0, results: [result(1, 4500)] },
         ],
       },
       1,
@@ -130,7 +131,16 @@ describe('yourRounds', () => {
       [1, 2000],
       [2, 0],
     ])
-    expect(rounds[2]).toMatchObject({ tier: 'Miss', guessX: null, guessY: null, distanceUnits: null, actualX: 0.3 })
+    expect(rounds[0]).toMatchObject({ guessFloor: 1, actualFloor: 0 })
+    expect(rounds[2]).toMatchObject({
+      tier: 'Miss',
+      guessX: null,
+      guessY: null,
+      guessFloor: null,
+      distanceUnits: null,
+      actualX: 0.3,
+      actualFloor: 1,
+    })
   })
 })
 

@@ -52,8 +52,8 @@ describe('singleplayer, from the home screen to the summary', () => {
     const summaryCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/games/summary'))!
     expect(JSON.parse(String(summaryCall[1]?.body))).toEqual({
       guesses: [
-        { locationId: 100, x: 0.2, y: 0.4 },
-        { locationId: 101, x: 0.7, y: 0.1 },
+        { locationId: 100, x: 0.2, y: 0.4, floor: 0 },
+        { locationId: 101, x: 0.7, y: 0.1, floor: 0 },
       ],
     })
     expect(loadLastMatch()).toEqual({ summary, mapCodes: ['de_dust2'] })
@@ -154,8 +154,8 @@ describe('singleplayer when the backend fails', () => {
     expect(screen.queryByRole('alert')).toBeNull()
     const guesses = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/guess'))
     expect(guesses.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
-      { x: 0.2, y: 0.4 },
-      { x: 0.2, y: 0.4 },
+      { x: 0.2, y: 0.4, floor: 0 },
+      { x: 0.2, y: 0.4, floor: 0 },
     ])
   })
 

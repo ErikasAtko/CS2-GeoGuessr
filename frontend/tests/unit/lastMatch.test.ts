@@ -31,6 +31,10 @@ describe('last match storage', () => {
       { summary: summaryOf([summaryRound(1, { mapCode: '' })]), mapCodes: ['de_dust2'] },
     ],
     ['a summary with no rounds', { summary: summaryOf([]), mapCodes: ['de_dust2'] }],
+    [
+      'a summary from before rounds had a floor',
+      { summary: summaryOf([summaryRound(1, { actualFloor: undefined })]), mapCodes: ['de_dust2'] },
+    ],
     ['null', null],
   ])('treats %s as no last match', (_, saved) => {
     localStorage.setItem('cs2geo.lastMatch', JSON.stringify(saved))

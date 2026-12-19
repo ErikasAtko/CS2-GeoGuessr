@@ -256,6 +256,7 @@ describe('entering multiplayer from the home screen', () => {
       roundNumber: 1,
       actualX: 0.5,
       actualY: 0.5,
+      actualFloor: 0,
       results: [],
       nextRound: null,
       nextRoundTimeLeftMs: null,
@@ -282,7 +283,7 @@ describe('entering multiplayer from the home screen', () => {
     await screen.findByAltText('Minimap')
     const summary: MatchSummaryDto = {
       standings: [{ playerId: 1, nickname: 'ace', totalScore: 4000, roundsWon: 1 }],
-      rounds: [{ round: match.round, actualX: 0.5, actualY: 0.5, results: [] }],
+      rounds: [{ round: match.round, actualX: 0.5, actualY: 0.5, actualFloor: 0, results: [] }],
       maxPossibleScore: 5000,
     }
     act(() => hub.handlers.get('MatchFinished')!(summary))

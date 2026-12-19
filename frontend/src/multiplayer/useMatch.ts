@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { errorText } from '../failure'
-import type { GuessPoint } from '../types'
+import type { FloorPin } from '../types'
 import { submitMatchGuess } from './api'
 import type { PlayerIdentity } from './useGuestIdentity'
 import { useAutoAdvance } from './useAutoAdvance'
@@ -69,11 +69,11 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   // Takes the point directly rather than reading it back from state, since the caller just
   // picked it in the same click and a separate "set pending, then submit" pair would read a
   // stale value until React re-renders.
-  const submitGuess = (point: GuessPoint) => {
+  const submitGuess = (pin: FloorPin) => {
     if (!identity || !match || submitted) return
     setSubmitted(true)
     setError(null)
-    submitMatchGuess(identity.token, match.matchId, match.round.roundNumber, point.x, point.y).catch((e) => {
+    submitMatchGuess(identity.token, match.matchId, match.round.roundNumber, pin).catch((e) => {
       setError(errorText('send your guess', e))
       setSubmitted(false)
     })

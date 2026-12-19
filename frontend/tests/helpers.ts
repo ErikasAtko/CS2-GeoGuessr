@@ -67,7 +67,17 @@ export function gameOn(map: MapDto, rounds: number): GameDto {
 }
 
 export function guessResult(score: number, overrides: Partial<GuessResultDto> = {}): GuessResultDto {
-  return { actualX: 0.5, actualY: 0.5, distanceUnits: 120.4, score, maxScore: 5000, tier: 'Great', ...overrides }
+  return {
+    actualX: 0.5,
+    actualY: 0.5,
+    actualFloor: 0,
+    guessFloor: 0,
+    distanceUnits: 120.4,
+    score,
+    maxScore: 5000,
+    tier: 'Great',
+    ...overrides,
+  }
 }
 
 export function summaryRound(roundNumber: number, overrides: Partial<RoundSummaryDto> = {}): RoundSummaryDto {
@@ -81,6 +91,8 @@ export function summaryRound(roundNumber: number, overrides: Partial<RoundSummar
     guessY: 0.1 * roundNumber,
     actualX: 0.5,
     actualY: 0.5,
+    guessFloor: 0,
+    actualFloor: 0,
     mapCode: dust2.code,
     minimapUrl: dust2.minimapUrl,
     ...overrides,

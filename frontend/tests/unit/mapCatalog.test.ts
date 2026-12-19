@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { assetUrl } from '../../src/api'
 import { catalogMapName, floorsOf, MAP_CATALOG } from '../../src/mapCatalog'
 
 describe('catalogMapName', () => {
@@ -13,12 +14,14 @@ describe('floorsOf', () => {
     const twoFloorMap = MAP_CATALOG.find((map) => map.floors.length > 1)!
 
     expect(floorsOf(twoFloorMap.code, '/from-backend.png')).toEqual([
-      { name: twoFloorMap.floors[0].name, minimapUrl: '/from-backend.png' },
-      twoFloorMap.floors[1],
+      { name: twoFloorMap.floors[0].name, minimapUrl: assetUrl('/from-backend.png') },
+      { ...twoFloorMap.floors[1], minimapUrl: assetUrl(twoFloorMap.floors[1].minimapUrl) },
     ])
   })
 
   it('gives a map the catalog does not know one floor', () => {
-    expect(floorsOf('de_unknown', '/from-backend.png')).toEqual([{ name: 'Upper', minimapUrl: '/from-backend.png' }])
+    expect(floorsOf('de_unknown', '/from-backend.png')).toEqual([
+      { name: 'Upper', minimapUrl: assetUrl('/from-backend.png') },
+    ])
   })
 })

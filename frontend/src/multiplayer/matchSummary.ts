@@ -16,7 +16,7 @@ export function placedStandings(standings: readonly FinalStandingDto[]): PlacedS
 
 export function yourRounds(summary: MatchSummaryDto, playerId: number | null): RoundSummaryDto[] {
   return summary.rounds
-    .map(({ round, actualX, actualY, results }) => {
+    .map(({ round, actualX, actualY, actualFloor, results }) => {
       const yours = results.find((r) => r.playerId === playerId)
       return {
         roundNumber: round.roundNumber,
@@ -28,6 +28,8 @@ export function yourRounds(summary: MatchSummaryDto, playerId: number | null): R
         guessY: yours?.y ?? null,
         actualX,
         actualY,
+        guessFloor: yours?.floor ?? null,
+        actualFloor,
         mapCode: round.mapCode,
         minimapUrl: round.minimapUrl,
       }

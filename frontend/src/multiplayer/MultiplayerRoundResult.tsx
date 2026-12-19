@@ -94,14 +94,16 @@ export default function MultiplayerRoundResult({
   return (
     <ResultScreen
       round={round}
-      guess={yours && { x: yours.x, y: yours.y }}
+      guess={yours && { x: yours.x, y: yours.y, floor: yours.floor }}
       guessColor={playerId === null ? undefined : colorOf(playerId)}
       otherGuesses={result.results
         .filter((r) => r.playerId !== playerId)
-        .map((r) => ({ x: r.x, y: r.y, color: colorOf(r.playerId), label: r.nickname }))}
+        .map((r) => ({ x: r.x, y: r.y, floor: r.floor, color: colorOf(r.playerId), label: r.nickname }))}
       result={{
         actualX: result.actualX,
         actualY: result.actualY,
+        actualFloor: result.actualFloor,
+        guessFloor: yours?.floor ?? null,
         distanceUnits: yours?.distanceUnits ?? null,
         score: yours?.score ?? 0,
         maxScore: result.maxScore,

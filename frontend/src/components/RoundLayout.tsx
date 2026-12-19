@@ -35,10 +35,7 @@ export default function RoundLayout({
   photoOverlay,
   belowPhoto,
 }: Props) {
-  const floors = floorsOf(round.mapCode, round.minimapUrl).map((floor) => ({
-    ...floor,
-    minimapUrl: assetUrl(floor.minimapUrl),
-  }))
+  const floors = floorsOf(round.mapCode, round.minimapUrl)
 
   return (
     <main className="round-screen">

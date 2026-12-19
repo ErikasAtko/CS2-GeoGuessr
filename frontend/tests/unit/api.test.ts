@@ -26,10 +26,10 @@ describe('singleplayer API client', () => {
   it('posts the guess to its location', async () => {
     const fetchMock = fakeBackend({ 'POST /api/rounds/42/guess': guessResult(4200) })
 
-    const result = await submitGuess(42, { x: 0.25, y: 0.75 })
+    const result = await submitGuess(42, { x: 0.25, y: 0.75, floor: 1 })
 
     expect(result.score).toBe(4200)
-    expect(bodyOf(fetchMock, 0)).toEqual({ x: 0.25, y: 0.75 })
+    expect(bodyOf(fetchMock, 0)).toEqual({ x: 0.25, y: 0.75, floor: 1 })
   })
 
   it('posts a round where the time ran out without coordinates', async () => {
@@ -43,15 +43,15 @@ describe('singleplayer API client', () => {
   it('posts every guess for the summary', async () => {
     const fetchMock = fakeBackend({ 'POST /api/games/summary': {} })
 
-    await getSummary([{ locationId: 1, x: 0.1, y: 0.2 }])
+    await getSummary([{ locationId: 1, x: 0.1, y: 0.2, floor: 1 }])
 
-    expect(bodyOf(fetchMock, 0)).toEqual({ guesses: [{ locationId: 1, x: 0.1, y: 0.2 }] })
+    expect(bodyOf(fetchMock, 0)).toEqual({ guesses: [{ locationId: 1, x: 0.1, y: 0.2, floor: 1 }] })
   })
 
   it('turns an error status into a rejected promise', async () => {
     fakeBackend({ 'POST /api/rounds/42/guess': () => json(404, { title: 'Not Found' }) })
 
-    await expect(submitGuess(42, { x: 0.5, y: 0.5 })).rejects.toThrow('404')
+    await expect(submitGuess(42, { x: 0.5, y: 0.5, floor: 0 })).rejects.toThrow('404')
   })
 
   it('points asset paths at the backend', () => {

@@ -1,4 +1,5 @@
 import { ApiError, request } from '../api'
+import type { FloorPin } from '../types'
 import type { CurrentSessionDto, GuestSessionDto, LobbyDto, StartMatchResultDto, SubmitGuessAckDto } from './types'
 
 export function createGuestSession(nickname: string) {
@@ -55,10 +56,10 @@ export function startMatch(token: string, joinCode: string) {
   )
 }
 
-export function submitMatchGuess(token: string, matchId: number, roundNumber: number, x: number, y: number) {
+export function submitMatchGuess(token: string, matchId: number, roundNumber: number, pin: FloorPin) {
   return request<SubmitGuessAckDto>(
     `/api/matches/${matchId}/guess`,
-    { method: 'POST', body: JSON.stringify({ roundNumber, x, y }) },
+    { method: 'POST', body: JSON.stringify({ roundNumber, x: pin.x, y: pin.y, floor: pin.floor }) },
     token,
   )
 }

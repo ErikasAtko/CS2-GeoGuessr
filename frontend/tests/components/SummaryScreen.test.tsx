@@ -103,6 +103,25 @@ describe('SummaryScreen', () => {
     expect(screen.getByAltText('Mirage radar')).toBeTruthy()
   })
 
+  it('shows a map with floors on the real floor of the hovered round, or of the best one', () => {
+    const nuke = { mapCode: 'de_nuke', minimapUrl: '/images/maps/de_nuke.png' }
+    renderSummary(
+      summaryOf([
+        summaryRound(1, { ...nuke, actualFloor: 1, guessFloor: 1 }),
+        summaryRound(2, { ...nuke, actualFloor: 0, guessFloor: 1 }),
+      ]),
+      ['de_nuke'],
+    )
+    const selected = () => screen.getByRole('tab', { selected: true }).textContent
+
+    expect(selected()).toContain('Lower')
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Round 2/ }))
+
+    expect(selected()).toContain('Upper')
+    expect(screen.getByText('Your pin is on the Lower floor')).toBeTruthy()
+  })
+
   it('plays again or goes back to the map choice', () => {
     const props = renderSummary(summaryOf(rounds))
 

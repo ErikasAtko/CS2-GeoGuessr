@@ -58,6 +58,7 @@ export interface PlayerRoundResultDto {
   nickname: string
   x: number
   y: number
+  floor: number
   distanceUnits: number
   score: number
   tier: string
@@ -67,6 +68,7 @@ export interface RoundCompletedDto {
   roundNumber: number
   actualX: number
   actualY: number
+  actualFloor: number
   results: PlayerRoundResultDto[]
   nextRound: MatchRoundDto | null
   standings: PlayerStandingDto[]
@@ -89,6 +91,7 @@ export interface MatchRoundSummaryDto {
   round: MatchRoundDto
   actualX: number
   actualY: number
+  actualFloor: number
   results: PlayerRoundResultDto[]
 }
 
