@@ -5,8 +5,7 @@ public interface IRoundDeadlines
 {
     /// <summary>
     /// Called whenever a round's <see cref="Data.Entities.MatchRound.Deadline"/> is set or moved. Returns right
-    /// away; the round is closed once the deadline and <see cref="MatchOptions.LateGuessGrace"/> have passed,
-    /// unless everyone has guessed before that.
+    /// away; the round is closed at <see cref="IRoundClock.ClosesAt"/>, unless everyone has guessed before that.
     /// </summary>
     void RoundEndsAt(int matchId, int roundNumber, DateTime deadline);
 }

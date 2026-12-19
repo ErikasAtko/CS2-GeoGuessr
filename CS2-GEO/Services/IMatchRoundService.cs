@@ -21,7 +21,8 @@ public interface IMatchRoundService
 {
     /// <summary>
     /// Scores a player's guess. Throws <see cref="Exceptions.RoundClosedException"/> if that round has already ended
-    /// or its time is up; a round whose time is up is closed first, as <see cref="CloseExpiredRoundAsync"/> would. The first guess of a round shortens its deadline (see <see cref="MatchOptions"/>).
+    /// or its time is up; a round whose time is up is closed first, as <see cref="CloseExpiredRoundAsync"/> would.
+    /// The first guess of a round shortens its deadline (see <see cref="IRoundClock"/>).
     /// The <paramref name="cancellationToken"/> works as in <see cref="IMatchService"/>.
     /// </summary>
     Task<SubmitGuessResult> SubmitGuessAsync(int matchId, int playerId, int roundNumber, Point point, CancellationToken cancellationToken);
@@ -36,7 +37,7 @@ public interface IMatchRoundService
 
     /// <summary>
     /// Called by <see cref="IRoundDeadlines"/> when a round's time may be up. Closes it if it is still open and its
-    /// deadline (plus <see cref="MatchOptions.LateGuessGrace"/>) has passed; whoever hasn't guessed scores nothing.
+    /// deadline has passed (<see cref="IRoundClock.IsOver"/>); whoever hasn't guessed scores nothing.
     /// Does nothing otherwise, so a wait for a deadline that has since moved, or for a round that already closed,
     /// is harmless. Takes no cancellation token, for the same reason as <see cref="HandlePlayerLeftAsync"/>.
     /// </summary>

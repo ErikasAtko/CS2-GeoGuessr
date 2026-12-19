@@ -2,24 +2,21 @@ using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Observability;
-using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Services;
 
 public class MatchService(
     IMatchRepository matches,
     ILobbyRepository lobbies,
-    ILocationRepository locations,
+    IRoundLocationPicker locationPicker,
     ILobbyGate gate,
     IMatchNotifier notifier,
     IGameActivityMetrics metrics,
     IRoundDeadlines deadlines,
-    IOptions<MatchOptions> options,
+    IRoundClock clock,
     TimeProvider time,
     ILogger<MatchService> logger) : IMatchService
 {
-    private const int MinPlayers = 2;
-
     // Every method here and in MatchRoundService that reads lobby/match state and then acts on it takes
     // the lobby's lock first and only then loads that state, so the read is fresh and no other request
     // can change it mid-way. Broadcasts go out while still holding the lock, so clients receive them in
@@ -42,18 +39,18 @@ public class MatchService(
             return new StartMatchResult(null, StartMatchError.NotHost);
         if (lobby.Status != LobbyStatus.Waiting)
             return new StartMatchResult(null, StartMatchError.AlreadyStarted);
-        if (lobby.Members.Count < MinPlayers)
+        if (!lobby.HasEnoughPlayers())
             return new StartMatchResult(null, StartMatchError.NotEnoughPlayers);
         if (!lobby.EveryoneReady())
             return new StartMatchResult(null, StartMatchError.NotEveryoneReady);
 
-        var draw = await locations.DrawAcrossMapsAsync(lobby.MapCodes, lobby.RoundCount, cancellationToken);
+        var draw = await locationPicker.PickAsync(lobby.MapCodes, lobby.RoundCount, cancellationToken);
         if (draw.Locations.Count == 0)
             return new StartMatchResult(null, StartMatchError.NoLocationsFound);
 
         // The first round's clock starts now.
         var now = time.GetUtcNow().UtcDateTime;
-        var match = await matches.CreateAsync(lobby, draw.Locations, now + options.Value.RoundDuration, CancellationToken.None);
+        var match = await matches.CreateAsync(lobby, draw.Locations, clock.FirstRoundEndsAt(now), CancellationToken.None);
 
         // Nothing has been played yet, so the current round is the first one.
         var firstRound = match.CurrentRound()!;
@@ -64,7 +61,7 @@ public class MatchService(
             "Match {MatchId} started in lobby {LobbyId}: {PlayerCount} players, {RoundCount} rounds",
             match.Id, lobby.Id, match.Participants.Count, match.Rounds.Count);
 
-        var dto = match.ToStartMatchResultDto(firstRound, now, options.Value.RoundDuration);
+        var dto = match.ToStartMatchResultDto(firstRound, now, clock.RoundDuration);
         await notifier.MatchStartedAsync(lobby.Id, dto);
 
         return new StartMatchResult(dto, null);
@@ -76,6 +73,6 @@ public class MatchService(
     {
         var match = await matches.GetInProgressByLobbyIdAsync(lobbyId, cancellationToken);
         var currentRound = match?.CurrentRound();
-        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime, options.Value.RoundDuration);
+        return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime, clock.RoundDuration);
     }
 }

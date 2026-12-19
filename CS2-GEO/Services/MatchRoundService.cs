@@ -4,7 +4,6 @@ using CS2_GEO.Dtos;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
 using CS2_GEO.Observability;
-using Microsoft.Extensions.Options;
 
 namespace CS2_GEO.Services;
 
@@ -18,7 +17,7 @@ public class MatchRoundService(
     IMatchNotifier notifier,
     IGameActivityMetrics metrics,
     IRoundDeadlines deadlines,
-    IOptions<MatchOptions> options,
+    IRoundClock clock,
     TimeProvider time,
     ILogger<MatchRoundService> logger) : IMatchRoundService
 {
@@ -47,7 +46,7 @@ public class MatchRoundService(
             return new SubmitGuessResult(null, SubmitGuessError.AlreadyGuessed);
 
         var now = time.GetUtcNow().UtcDateTime;
-        if (IsOver(currentRound, now))
+        if (clock.IsOver(currentRound, now))
         {
             await CloseOutOfTimeAsync(match, currentRound);
             throw new RoundClosedException(roundNumber);
@@ -68,12 +67,8 @@ public class MatchRoundService(
 
         participant.TotalScore += result.Score;
 
-        // The first guess leaves everyone else a short while. A later one would only move the deadline back,
-        // which never happens: it can only come earlier.
-        var shortened = now + options.Value.TimeAfterFirstGuess;
-        var deadlineMoved = currentRound.Deadline is { } deadline && shortened < deadline;
-        if (deadlineMoved)
-            currentRound.Deadline = shortened;
+        // The first guess leaves everyone else a short while.
+        var deadlineMoved = clock.ShortenForGuess(currentRound, now);
 
         // Saves the round's new deadline too, in the same transaction as the guess.
         await matches.AddGuessAsync(guess, CancellationToken.None);
@@ -113,7 +108,7 @@ public class MatchRoundService(
         // Everyone guessed in time.
         if (currentRound is null || currentRound.RoundNumber != roundNumber)
             return null;
-        if (!IsOver(currentRound, time.GetUtcNow().UtcDateTime))
+        if (!clock.IsOver(currentRound, time.GetUtcNow().UtcDateTime))
             return currentRound.Deadline;
 
         await CloseOutOfTimeAsync(match, currentRound);
@@ -129,10 +124,6 @@ public class MatchRoundService(
             round.RoundNumber, match.Id, guesses.Count, match.Participants.Count);
         await CompleteRoundAsync(match, round, guesses);
     }
-
-    // A guess that left the browser right as time ran out still counts if it arrives within the grace period.
-    private bool IsOver(MatchRound round, DateTime now) =>
-        round.Deadline is { } deadline && now >= deadline + options.Value.LateGuessGrace;
 
     /// <summary>
     /// Closes the round once nobody still connected is left to guess. Players who disconnected don't
@@ -166,9 +157,8 @@ public class MatchRoundService(
             .OrderBy(r => r.RoundNumber)
             .FirstOrDefault(r => r.RoundNumber > round.RoundNumber);
 
-        // The next round's clock starts once the players have seen these results and moved on to it.
         if (nextRound is not null)
-            nextRound.Deadline = now + options.Value.ResultsShownFor + options.Value.RoundDuration;
+            clock.StartAfterResults(nextRound, now);
 
         await matches.SaveChangesAsync(CancellationToken.None);
         if (nextRound is not null)

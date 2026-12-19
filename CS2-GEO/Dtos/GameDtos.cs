@@ -2,7 +2,7 @@ namespace CS2_GEO.Dtos;
 
 public record GameDto(List<string> MapCodes, List<RoundDto> Rounds);
 
-public record RoundGuessDto(int LocationId, double? X, double? Y, int Floor = 0);
+public record RoundGuessDto(int LocationId, double? X, double? Y, int Floor = 0) : IGuessPointDto;
 
 public record GameSummaryRequestDto(List<RoundGuessDto> Guesses);
 

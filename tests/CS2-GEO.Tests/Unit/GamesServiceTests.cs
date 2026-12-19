@@ -26,7 +26,7 @@ public class GamesServiceTests
 
     public GamesServiceTests()
     {
-        _service = new GamesService(_locations, new GameScorer(_calculator), _calculator, _metrics);
+        _service = new GamesService(_locations, new RoundLocationPicker(_locations), new GameScorer(_calculator), _calculator, _metrics);
     }
 
     // The request's token has to reach the repository: if the service dropped it, a closed tab
@@ -37,7 +37,7 @@ public class GamesServiceTests
         var locations = Substitute.For<ILocationRepository>();
         locations.GetRandomAsync(Arg.Any<string?>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<Location>()));
-        var service = new GamesService(locations, new GameScorer(_calculator), _calculator, _metrics);
+        var service = new GamesService(locations, new RoundLocationPicker(locations), new GameScorer(_calculator), _calculator, _metrics);
         using var request = new CancellationTokenSource();
 
         await service.CreateNewGameAsync(["de_dust2"], 5, request.Token);

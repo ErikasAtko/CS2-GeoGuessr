@@ -21,6 +21,11 @@ public class Lobby
 
     public List<LobbyMembership> Members { get; set; } = new();
 
+    /// <summary>The fewest players a match can start with.</summary>
+    public const int MinPlayers = 2;
+
+    public bool HasEnoughPlayers() => Members.Count >= MinPlayers;
+
     public bool CountsAsReady(LobbyMembership member) => member.PlayerId == HostPlayerId || member.IsReady;
 
     public bool EveryoneReady() => Members.All(CountsAsReady);

@@ -63,6 +63,7 @@ builder.Services.AddScoped<IPlayerStatsRepository, PlayerStatsRepository>();
 builder.Services.AddScoped<ILiveGamesRepository, LiveGamesRepository>();
 
 builder.Services.AddScoped<IMapsService, MapsService>();
+builder.Services.AddScoped<IRoundLocationPicker, RoundLocationPicker>();
 builder.Services.AddScoped<IGamesService, GamesService>();
 builder.Services.AddScoped<IRoundsService, RoundsService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
@@ -96,6 +97,7 @@ builder.Services.AddSingleton<ILobbyDepartures>(services => services.GetRequired
 builder.Services.AddHostedService(services => services.GetRequiredService<LobbyDepartures>());
 
 builder.Services.Configure<MatchOptions>(builder.Configuration.GetSection(MatchOptions.SectionName));
+builder.Services.AddSingleton<IRoundClock, RoundClock>();
 builder.Services.AddSingleton<RoundDeadlines>();
 builder.Services.AddSingleton<IRoundDeadlines>(services => services.GetRequiredService<RoundDeadlines>());
 builder.Services.AddHostedService(services => services.GetRequiredService<RoundDeadlines>());

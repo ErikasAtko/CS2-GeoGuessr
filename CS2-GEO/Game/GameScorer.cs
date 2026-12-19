@@ -9,9 +9,7 @@ public class GameScorer(IScoreCalculator calculator) : IGameScorer
         for (var i = 0; i < guesses.Count; i++)
         {
             var guess = guesses[i];
-            var result = guess.Guess is { } point
-                ? calculator.Calculate(point, guess.Actual)
-                : GuessResult.NoGuess(guess.Actual);
+            var result = calculator.CalculateOrMiss(guess.Guess, guess.Actual);
             rounds.Add(new Round(i + 1, guess.LocationId, result));
         }
 
