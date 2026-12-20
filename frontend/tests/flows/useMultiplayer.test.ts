@@ -494,6 +494,119 @@ describe('useMultiplayer: the match', () => {
   })
 })
 
+// Broadcasts sent while the connection was gone never arrive, so the tab has to ask what it missed.
+describe('useMultiplayer: reconnecting during a match', () => {
+  const finalSummary = {
+    standings: [{ playerId: 1, nickname: 'ace', totalScore: 4000, roundsWon: 1 }],
+    rounds: [],
+    maxPossibleScore: 10_000,
+  }
+  const standings = [{ playerId: 1, nickname: 'ace', totalScore: 4000 }]
+
+  /** Playing round 1 of a match; the server answers `after` once the connection is back. */
+  async function playingThen(after: () => Response | Promise<Response>, routes: Record<string, unknown> = {}) {
+    let calls = 0
+    return inLobby({
+      'GET /api/lobbies/current': () => (calls++ === 0 ? json(200, { lobby, match }) : after()),
+      'GET /api/matches/3/summary': finalSummary,
+      ...routes,
+    })
+  }
+  const reconnect = () => act(async () => hub.joinLobbyGroup.mock.calls[0][3]())
+
+  it('shows the standings when the match ended in the meantime', async () => {
+    const { result } = await playingThen(() => json(404, {}))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.screen).toBe('finished'))
+    expect(result.current.summary).toEqual(finalSummary)
+    expect(result.current.exit).toBeNull()
+  })
+
+  it("stays on the last round's results when only the standings were missed, and lets the player move on", async () => {
+    const { result } = await playingThen(() => json(404, {}))
+    broadcast('RoundCompleted', roundCompleted(null))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.summary).toEqual(finalSummary))
+    expect(result.current.screen).toBe('roundResult')
+    act(() => result.current.showStandings())
+    expect(result.current.screen).toBe('finished')
+  })
+
+  it("does not count down from an earlier round's results into a match that is over", async () => {
+    const { result } = await playingThen(() => json(404, {}))
+    broadcast('RoundCompleted', roundCompleted(round(2)))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.screen).toBe('finished'))
+    expect(result.current.autoAdvanceSeconds).toBeNull()
+  })
+
+  it('moves on to the round the others are playing', async () => {
+    const { result } = await playingThen(() => json(200, { lobby, match: { ...match, round: round(2), standings } }))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.match?.round.roundNumber).toBe(2))
+    expect(result.current.screen).toBe('playing')
+    expect(result.current.submitted).toBe(false)
+    expect(result.current.match?.standings).toEqual(standings)
+  })
+
+  it('learns who guessed in the same round and how long is left', async () => {
+    const { result } = await playingThen(() =>
+      json(200, { lobby, match: { ...match, guessedPlayerIds: [2], roundTimeLeftMs: 9000 } }),
+    )
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.guessedThisRound).toEqual([2]))
+    expect(result.current.roundDeadline!.getTime() - Date.now()).toBeLessThanOrEqual(9000)
+    expect(result.current.submitted).toBe(false)
+  })
+
+  it('keeps a guess locked that did reach the server', async () => {
+    const { result } = await playingThen(() => json(200, { lobby, match: { ...match, guessedPlayerIds: [1] } }))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.submitted).toBe(true))
+  })
+
+  it('ignores an answer that is older than a broadcast that came in first', async () => {
+    let answer: ((response: Response) => void) | undefined
+    const { result } = await playingThen(() => new Promise<Response>((resolve) => (answer = resolve)))
+    await reconnect()
+    await waitFor(() => expect(answer).toBeDefined())
+
+    broadcast('RoundCompleted', roundCompleted(round(2)))
+    await act(async () => answer!(json(200, { lobby, match })))
+
+    expect(result.current.screen).toBe('roundResult')
+  })
+
+  it('goes to the lobby when the host already opened it again', async () => {
+    const { result } = await playingThen(() => json(200, { lobby, match: null }))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.screen).toBe('lobby'))
+    expect(result.current.match).toBeNull()
+  })
+
+  it('says so when catching up fails', async () => {
+    const { result } = await playingThen(() => Promise.reject(new TypeError('Failed to fetch')))
+
+    await reconnect()
+
+    await waitFor(() => expect(result.current.error).toContain('catch up with the match'))
+  })
+})
+
 describe('useMultiplayer: after the match', () => {
   const bob = { playerId: 2, nickname: 'bob', isReady: true, isHost: false }
   const finishedLobby: LobbyDto = { ...lobby, status: 'Finished', members: [...lobby.members, bob] }

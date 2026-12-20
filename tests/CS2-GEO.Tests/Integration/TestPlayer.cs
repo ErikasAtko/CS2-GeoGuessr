@@ -81,6 +81,8 @@ public sealed class TestPlayer : IAsyncDisposable
     public Task<HttpResponseMessage> GuessAsync(int matchId, int roundNumber, double x = 0.5, double y = 0.5) =>
         Http.PostAsJsonAsync($"/api/matches/{matchId}/guess", new { roundNumber, x, y }, Cancellation);
 
+    public Task<HttpResponseMessage> GetSummaryAsync(int matchId) => Http.GetAsync($"/api/matches/{matchId}/summary", Cancellation);
+
     /// <summary>
     /// Creates a lobby, lets the other players join and ready up, connects everyone to the hub (which is what
     /// makes them count as online), starts the match and waits until everyone has been told it started.

@@ -5,6 +5,7 @@ import { useLobbyActions } from './useLobbyActions'
 import { useLobbyConnection } from './useLobbyConnection'
 import { useLobbySession, type MultiplayerExit, type MultiplayerIntent } from './useLobbySession'
 import { useMatch } from './useMatch'
+import { useMatchCatchUp } from './useMatchCatchUp'
 import { useMatchMembers } from './useMatchMembers'
 import type { LobbyDto, StartMatchResultDto } from './types'
 
@@ -21,6 +22,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const game = useMatch(identity, setError)
   const session = useLobbySession(identity, intent, enterMatch)
   const actions = useLobbyActions(identity, session.lobby, lobbyChanged, setError)
+  const catchUpWithMatch = useMatchCatchUp(identity, session.lobby, game, lobbyReopened, setError)
   const connection = useLobbyConnection(session.lobby?.id ?? null, identity?.token ?? null, {
     onLobbyUpdated: lobbyChanged,
     onMatchStarted: enterMatch,
@@ -30,6 +32,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
     onReconnected: () => {
       if (game.phase === 'lobby') session.checkAfterReconnect()
       else if (game.summary) session.checkForRematch(lobbyChanged)
+      else void catchUpWithMatch()
     },
     onError: setError,
   })
@@ -44,6 +47,12 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   function lobbyChanged(dto: LobbyDto) {
     session.lobbyUpdated(dto)
     if (dto.status === WAITING && game.summary) game.backToLobby()
+  }
+
+  // The host opened the lobby again before this tab heard that the match was over.
+  function lobbyReopened(dto: LobbyDto) {
+    session.lobbyUpdated(dto)
+    game.backToLobby()
   }
 
   function enterMatch(started: StartMatchResultDto) {
