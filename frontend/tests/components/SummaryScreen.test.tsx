@@ -122,6 +122,19 @@ describe('SummaryScreen', () => {
     expect(screen.getByText('Your pin is on the Lower floor')).toBeTruthy()
   })
 
+  // The multiplayer standings build fresh round objects on every render, which must not undo the chosen floor.
+  it('keeps the floor tab the player picked when the same rounds come in again', () => {
+    const nuke = { mapCode: 'de_nuke', minimapUrl: '/images/maps/de_nuke.png' }
+    const roundsOnNuke = () => summaryOf([summaryRound(1, { ...nuke, actualFloor: 0, guessFloor: 0 })])
+    const props = { mapCodes: ['de_nuke'], mapNameOf, onPlayAgain: vi.fn(), onChangeMap: vi.fn() }
+    const { rerender } = render(<SummaryScreen summary={roundsOnNuke()} {...props} />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /Lower/ }))
+    rerender(<SummaryScreen summary={roundsOnNuke()} {...props} />)
+
+    expect(screen.getByRole('tab', { selected: true }).textContent).toContain('Lower')
+  })
+
   it('plays again or goes back to the map choice', () => {
     const props = renderSummary(summaryOf(rounds))
 

@@ -29,13 +29,16 @@ function roundsLabel(shownRounds: RoundSummaryDto[], totalRounds: number, highli
 }
 
 export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Props) {
-  const [chosenFloor, setChosenFloor] = useState<{ round: RoundSummaryDto; floor: number } | null>(null)
+  // By round number, not the round object: the parent may hand over fresh copies of the same rounds on any render.
+  const [chosenFloor, setChosenFloor] = useState<{ roundNumber: number; floor: number } | null>(null)
   const highlighted = rounds.find((round) => round.roundNumber === highlightedRound)
   const focusedRound = highlighted ?? rounds[0]
   const mapName = mapNameOf(focusedRound.mapCode)
   const floors = radarFloorsOf(focusedRound.mapCode, focusedRound.minimapUrl)
   const activeFloor =
-    chosenFloor?.round === focusedRound ? chosenFloor.floor : Math.min(focusedRound.actualFloor, floors.length - 1)
+    chosenFloor?.roundNumber === focusedRound.roundNumber
+      ? chosenFloor.floor
+      : Math.min(focusedRound.actualFloor, floors.length - 1)
   const radars = [...new Map(rounds.map((round) => [round.mapCode, round.minimapUrl])).entries()].flatMap(
     ([mapCode, minimapUrl]) => radarFloorsOf(mapCode, minimapUrl).map((floor, index) => ({ mapCode, index, ...floor })),
   )
@@ -59,7 +62,7 @@ export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Prop
           floors={floors}
           activeFloor={activeFloor}
           pinFloor={highlighted?.guessFloor ?? null}
-          onSelect={(floor) => setChosenFloor({ round: focusedRound, floor })}
+          onSelect={(floor) => setChosenFloor({ roundNumber: focusedRound.roundNumber, floor })}
         />
       )}
       <Panel className={hasTabs ? 'radar-panel radar-panel-tabbed' : 'radar-panel'}>

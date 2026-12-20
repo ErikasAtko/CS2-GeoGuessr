@@ -31,14 +31,25 @@ describe('last match storage', () => {
       { summary: summaryOf([summaryRound(1, { mapCode: '' })]), mapCodes: ['de_dust2'] },
     ],
     ['a summary with no rounds', { summary: summaryOf([]), mapCodes: ['de_dust2'] }],
-    [
-      'a summary from before rounds had a floor',
-      { summary: summaryOf([summaryRound(1, { actualFloor: undefined })]), mapCodes: ['de_dust2'] },
-    ],
     ['null', null],
   ])('treats %s as no last match', (_, saved) => {
     localStorage.setItem('cs2geo.lastMatch', JSON.stringify(saved))
 
     expect(loadLastMatch()).toBeNull()
+  })
+
+  // Every map had one floor before floors were stored, so a match saved then is still worth showing.
+  it('keeps a match saved before rounds had a floor, with its rounds on the upper floor', () => {
+    const before = summaryOf([
+      summaryRound(1, { actualFloor: undefined, guessFloor: undefined }),
+      summaryRound(2, { actualFloor: undefined, guessFloor: undefined, guessX: null, guessY: null }),
+    ])
+    localStorage.setItem('cs2geo.lastMatch', JSON.stringify({ summary: before, mapCodes: ['de_dust2'] }))
+
+    const rounds = loadLastMatch()!.summary.rounds
+    expect(rounds.map((r) => [r.actualFloor, r.guessFloor])).toEqual([
+      [0, 0],
+      [0, null],
+    ])
   })
 })
