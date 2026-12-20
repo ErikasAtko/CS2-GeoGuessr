@@ -30,10 +30,10 @@ const MODES: GameMode[] = [
   {
     id: 'single',
     title: 'Singleplayer',
-    description: `${ROUNDS_PER_GAME} rounds on one map. Beat your own best score.`,
+    description: `${ROUNDS_PER_GAME} rounds on the maps you pick. Beat your own best score.`,
     image: singleplayerImage,
     tag: 'Solo',
-    chips: [`${ROUNDS_PER_GAME} rounds`, 'Pick a map'],
+    chips: [`${ROUNDS_PER_GAME} rounds`, 'Pick your maps'],
     action: 'Play',
   },
   {
