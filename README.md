@@ -132,8 +132,9 @@ dotnet restore
 dotnet run
 ```
 
-Startup automatically applies EF migrations and fills an empty database
-with maps and locations from `Data/Seed/seed.json`.
+Startup automatically applies EF migrations and brings the maps and
+locations up to `Data/Seed/seed.json`: an empty database gets all of them,
+and an older one gets the maps and locations added since, without a reset.
 
 No access to the team's server? Use the throwaway database from [Observability](#start-it) instead.
 
