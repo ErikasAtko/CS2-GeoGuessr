@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { initialsOf } from '../format'
 import HowToPlayDialog from './HowToPlayDialog'
-import PlayerStatsDialog from './PlayerStatsDialog'
+import MyStatsDialog from './MyStatsDialog'
 
 interface Props {
   hasLastMatch: boolean
@@ -64,7 +64,7 @@ export default function HomeHeaderActions({
       )}
       {showHelp && <HowToPlayDialog onClose={() => setShowHelp(false)} />}
       {showStats && player && (
-        <PlayerStatsDialog
+        <MyStatsDialog
           nickname={player.nickname}
           token={player.token}
           onLogIn={() => {

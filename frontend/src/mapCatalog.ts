@@ -21,7 +21,6 @@ import nukeArt from './assets/design/maps/keyart/de_nuke.jpg'
 import overpassArt from './assets/design/maps/keyart/de_overpass.jpg'
 import trainArt from './assets/design/maps/keyart/de_train.jpg'
 import vertigoArt from './assets/design/maps/keyart/de_vertigo.jpg'
-import { assetUrl } from './api'
 import type { MapDto } from './types'
 
 export interface MapFloor {
@@ -113,13 +112,10 @@ export function backgroundOf(mapCodes: readonly string[]): string {
   return map?.background ?? map?.keyArt ?? homeBackground
 }
 
-/** The radar of every floor of a round's map, ready to load from the backend. */
+/** Every floor of a round's map, as paths on the backend; see radarFloorsOf for addresses to load them from. */
 export function floorsOf(mapCode: string, minimapUrl: string): MapFloor[] {
   const [first, ...lower] = catalogMapOf(mapCode)?.floors ?? []
-  return [{ name: first?.name ?? 'Upper', minimapUrl }, ...lower].map((floor) => ({
-    ...floor,
-    minimapUrl: assetUrl(floor.minimapUrl),
-  }))
+  return [{ name: first?.name ?? 'Upper', minimapUrl }, ...lower]
 }
 
 export function liveMapCodes(maps: MapDto[]): string[] {

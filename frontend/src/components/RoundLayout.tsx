@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { assetUrl } from '../api'
-import { floorsOf } from '../mapCatalog'
+import { radarFloorsOf } from '../radarFloors'
 import type { FloorPin } from '../types'
 import Button from './Button'
 import FloorRadar from './FloorRadar'
@@ -35,7 +35,7 @@ export default function RoundLayout({
   photoOverlay,
   belowPhoto,
 }: Props) {
-  const floors = floorsOf(round.mapCode, round.minimapUrl)
+  const floors = radarFloorsOf(round.mapCode, round.minimapUrl)
 
   return (
     <main className="round-screen">

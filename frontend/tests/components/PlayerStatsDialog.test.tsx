@@ -1,5 +1,6 @@
 import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import MyStatsDialog from '../../src/components/MyStatsDialog'
 import PlayerStatsDialog from '../../src/components/PlayerStatsDialog'
 import { usePlayerStats } from '../../src/hooks/usePlayerStats'
 import type { PlayerStatsDto } from '../../src/types'
@@ -64,7 +65,7 @@ describe('PlayerStatsDialog', () => {
     const onLogIn = vi.fn()
     const onCreateAccount = vi.fn()
     const { unmount } = render(
-      <PlayerStatsDialog
+      <MyStatsDialog
         nickname="ace"
         token="guest-token"
         onLogIn={onLogIn}

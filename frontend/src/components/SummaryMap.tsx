@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { floorsOf } from '../mapCatalog'
+import { radarFloorsOf } from '../radarFloors'
 import type { RoundSummaryDto } from '../types'
 import FloorTabs from './FloorTabs'
 import Panel from './Panel'
@@ -33,11 +33,11 @@ export default function SummaryMap({ rounds, mapNameOf, highlightedRound }: Prop
   const highlighted = rounds.find((round) => round.roundNumber === highlightedRound)
   const focusedRound = highlighted ?? rounds[0]
   const mapName = mapNameOf(focusedRound.mapCode)
-  const floors = floorsOf(focusedRound.mapCode, focusedRound.minimapUrl)
+  const floors = radarFloorsOf(focusedRound.mapCode, focusedRound.minimapUrl)
   const activeFloor =
     chosenFloor?.round === focusedRound ? chosenFloor.floor : Math.min(focusedRound.actualFloor, floors.length - 1)
   const radars = [...new Map(rounds.map((round) => [round.mapCode, round.minimapUrl])).entries()].flatMap(
-    ([mapCode, minimapUrl]) => floorsOf(mapCode, minimapUrl).map((floor, index) => ({ mapCode, index, ...floor })),
+    ([mapCode, minimapUrl]) => radarFloorsOf(mapCode, minimapUrl).map((floor, index) => ({ mapCode, index, ...floor })),
   )
   const shownRounds = rounds
     .filter((round) => round.mapCode === focusedRound.mapCode)
