@@ -5,7 +5,8 @@ import { useLobbyActions } from './useLobbyActions'
 import { useLobbyConnection } from './useLobbyConnection'
 import { useLobbySession, type MultiplayerExit, type MultiplayerIntent } from './useLobbySession'
 import { useMatch } from './useMatch'
-import type { LobbyDto, LobbyMemberDto, StartMatchResultDto } from './types'
+import { useMatchMembers } from './useMatchMembers'
+import type { LobbyDto, StartMatchResultDto } from './types'
 
 export type { MultiplayerExit, MultiplayerIntent } from './useLobbySession'
 
@@ -52,11 +53,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
 
   const { lobby, exit } = session
 
-  // Colours go by place in the member list as it was when the match started. Once the match is over players may
-  // leave the lobby, and the others keep the colours they had in the match.
-  const [matchMembers, setMatchMembers] = useState<LobbyMemberDto[]>([])
-  const followsLobby = game.phase === 'lobby' || matchMembers.length === 0
-  if (followsLobby && lobby && lobby.members !== matchMembers) setMatchMembers(lobby.members)
+  const matchMembers = useMatchMembers(game.phase, lobby)
   const isHost = lobby?.members.find((m) => m.playerId === identity?.playerId)?.isHost ?? false
   // Finding the player's lobby, leaving an old one, or creating or joining: going home now would leave them in it.
   const enteringLobby = !!identity && !lobby && !exit

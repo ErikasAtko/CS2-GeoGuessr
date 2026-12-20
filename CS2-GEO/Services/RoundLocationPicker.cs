@@ -1,16 +1,11 @@
 using CS2_GEO.Data.Entities;
+using CS2_GEO.Data.Repositories;
 
-namespace CS2_GEO.Data.Repositories;
+namespace CS2_GEO.Services;
 
-public record MapDraw(List<Location> Locations, List<string> UnplayableMaps);
-
-public static class LocationRepositoryExtensions
+public class RoundLocationPicker(ILocationRepository locations) : IRoundLocationPicker
 {
-    public static async Task<MapDraw> DrawAcrossMapsAsync(
-        this ILocationRepository locations,
-        IReadOnlyCollection<string> mapCodes,
-        int rounds,
-        CancellationToken cancellationToken)
+    public async Task<MapDraw> PickAsync(IReadOnlyCollection<string> mapCodes, int rounds, CancellationToken cancellationToken)
     {
         var codes = mapCodes.Distinct().ToList();
         if (codes.Count == 0)

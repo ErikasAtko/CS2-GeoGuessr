@@ -6,7 +6,12 @@ using CS2_GEO.Observability;
 
 namespace CS2_GEO.Services;
 
-public class GamesService(ILocationRepository locations, IGameScorer scorer, IScoreCalculator calculator, IGameActivityMetrics metrics) : IGamesService
+public class GamesService(
+    ILocationRepository locations,
+    IRoundLocationPicker locationPicker,
+    IGameScorer scorer,
+    IScoreCalculator calculator,
+    IGameActivityMetrics metrics) : IGamesService
 {
     public async Task<NewGameResult> CreateNewGameAsync(IReadOnlyCollection<string> mapCodes, int rounds, CancellationToken cancellationToken)
     {
@@ -14,7 +19,7 @@ public class GamesService(ILocationRepository locations, IGameScorer scorer, ISc
             return new NewGameResult(null, NewGameError.TooFewRounds);
 
         var codes = mapCodes.Distinct().ToList();
-        var draw = await locations.DrawAcrossMapsAsync(codes, rounds, cancellationToken);
+        var draw = await locationPicker.PickAsync(codes, rounds, cancellationToken);
         if (draw.UnplayableMaps.Count > 0)
             return new NewGameResult(null, NewGameError.UnplayableMaps, draw.UnplayableMaps);
 

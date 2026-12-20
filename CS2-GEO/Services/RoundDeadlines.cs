@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace CS2_GEO.Services;
 
 /// <summary>
-/// Closes a round when its time is up (see <see cref="MatchOptions"/>). At startup it does the same for the rounds
+/// Closes a round when its time is up (see <see cref="IRoundClock"/>). At startup it does the same for the rounds
 /// that were running before a restart, using the deadlines stored with them.
 /// A singleton and hosted service, so the waits outlive the request that started them.
 /// <para>
@@ -16,6 +16,7 @@ namespace CS2_GEO.Services;
 /// </summary>
 public class RoundDeadlines(
     IServiceScopeFactory scopes,
+    IRoundClock clock,
     IOptions<MatchOptions> options,
     IHostApplicationLifetime lifetime,
     TimeProvider time,
@@ -46,7 +47,7 @@ public class RoundDeadlines(
     // Logs a failure and tries again instead of throwing it: nobody awaits these.
     private async Task CloseLaterAsync(int matchId, int roundNumber, DateTime deadline, CancellationToken stopping)
     {
-        var due = deadline + options.Value.LateGuessGrace;
+        var due = clock.ClosesAt(deadline);
         var retryAt = due;
         while (!stopping.IsCancellationRequested)
         {
@@ -61,7 +62,7 @@ public class RoundDeadlines(
                 var stillOpenUntil = await scope.ServiceProvider.GetRequiredService<IMatchRoundService>().CloseExpiredRoundAsync(matchId, roundNumber);
                 if (stillOpenUntil is null)
                     return;
-                due = stillOpenUntil.Value + options.Value.LateGuessGrace;
+                due = clock.ClosesAt(stillOpenUntil.Value);
             }
             catch (OperationCanceledException) when (stopping.IsCancellationRequested)
             {

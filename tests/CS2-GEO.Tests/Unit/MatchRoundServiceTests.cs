@@ -81,13 +81,13 @@ public class MatchRoundServiceTests
             _notifier,
             Substitute.For<IGameActivityMetrics>(),
             _deadlines,
-            Options.Create(new MatchOptions
+            new RoundClock(Options.Create(new MatchOptions
             {
                 RoundDuration = TimeSpan.FromSeconds(60),
                 TimeAfterFirstGuess = TimeSpan.FromSeconds(15),
                 ResultsShownFor = TimeSpan.FromSeconds(5),
                 LateGuessGrace = TimeSpan.FromSeconds(2),
-            }),
+            })),
             _time,
             NullLogger<MatchRoundService>.Instance);
 

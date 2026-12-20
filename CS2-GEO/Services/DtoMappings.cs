@@ -17,16 +17,12 @@ public static class DtoMappings
     public static double? DistanceUnitsOf(this Location location, GuessResult result) =>
         result.HasGuess ? location.ToMapUnits(result.Distance) : null;
 
-    public static Point? ToPoint(this GuessRequestDto guess) => PointOf(guess.X, guess.Y, guess.Floor);
+    /// <summary>The guessed point, or <c>null</c> for a round that ran out of time without one.</summary>
+    public static Point? ToPoint(this IGuessPointDto guess) =>
+        guess.X is { } x && guess.Y is { } y ? new Point(x, y, guess.Floor) : null;
 
-    public static Point? ToPoint(this RoundGuessDto guess) => PointOf(guess.X, guess.Y, guess.Floor);
-
-    public static bool HasHalfAPoint(this GuessRequestDto guess) => guess.X.HasValue != guess.Y.HasValue;
-
-    public static bool HasHalfAPoint(this RoundGuessDto guess) => guess.X.HasValue != guess.Y.HasValue;
-
-    private static Point? PointOf(double? x, double? y, int floor) =>
-        x is { } knownX && y is { } knownY ? new Point(knownX, knownY, floor) : null;
+    /// <summary>Only one coordinate was sent, which is neither a guess nor a round without one.</summary>
+    public static bool HasHalfAPoint(this IGuessPointDto guess) => guess.X.HasValue != guess.Y.HasValue;
 
     public static RoundDto ToRoundDto(this Location location) =>
         new(location.Id, location.Map.Code, location.Map.MinimapUrl, location.ImageUrl);

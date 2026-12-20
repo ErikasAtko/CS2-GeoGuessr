@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { assetUrl } from '../api'
 import { formatNumber } from '../format'
 import { tierVariant } from '../tier'
-import { floorsOf } from '../mapCatalog'
+import { radarFloorsOf } from '../radarFloors'
 import type { FloorPin, GuessResultDto, RoundDto } from '../types'
 import Button from './Button'
 import FloorRadar, { type FloorGuess } from './FloorRadar'
@@ -51,7 +51,7 @@ export default function ResultScreen({
 
       <FloorRadar
         className="round-result-radar"
-        floors={floorsOf(round.mapCode, round.minimapUrl)}
+        floors={radarFloorsOf(round.mapCode, round.minimapUrl)}
         pin={guess}
         initialFloor={result.actualFloor}
         actual={{ x: result.actualX, y: result.actualY, floor: result.actualFloor }}

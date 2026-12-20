@@ -35,7 +35,8 @@ public sealed class RoundDeadlinesTests : IDisposable
             .BuildServiceProvider();
         _deadlines = new RoundDeadlines(
             _services.GetRequiredService<IServiceScopeFactory>(),
-            Options.Create(new MatchOptions { LateGuessGrace = TimeSpan.FromSeconds(2), RoundCloseRetryDelay = TimeSpan.FromSeconds(3) }),
+            new RoundClock(Options.Create(new MatchOptions { LateGuessGrace = TimeSpan.FromSeconds(2) })),
+            Options.Create(new MatchOptions { RoundCloseRetryDelay = TimeSpan.FromSeconds(3) }),
             Substitute.For<IHostApplicationLifetime>(),
             _time,
             NullLogger<RoundDeadlines>.Instance);
