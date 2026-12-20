@@ -19,10 +19,10 @@ public class GameScorerTests
     // Each location's actual point is (locationId, 0), so the stub can tell the rounds apart.
     private RoundGuess Guess(int locationId, int score, double distance)
     {
-        var actual = new Point(locationId, 0);
+        var actual = new Point(locationId, 0, 0);
         _calculator.Calculate(Arg.Any<Point>(), actual)
             .Returns(new GuessResult(actual, distance, score, ScoreTier.Good));
-        return new RoundGuess(locationId, new Point(0, 0), actual);
+        return new RoundGuess(locationId, new Point(0, 0, 0), actual);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class GameScorerTests
     {
         var guesses = new[]
         {
-            new RoundGuess(1, null, new Point(1, 0)),
+            new RoundGuess(1, null, new Point(1, 0, 0)),
             Guess(locationId: 2, score: 0, distance: 0.9),
         };
 

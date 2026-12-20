@@ -115,6 +115,31 @@ public class SingleplayerApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(0, result!.GuessFloor);
     }
 
+    // Dust II's radar has one floor, Nuke's two: the seeded floor counts decide which pins are taken.
+    [Theory]
+    [InlineData("de_dust2", 1, HttpStatusCode.BadRequest)]
+    [InlineData("de_nuke", 1, HttpStatusCode.OK)]
+    [InlineData("de_nuke", 2, HttpStatusCode.BadRequest)]
+    public async Task Guess_OnAFloor_IsOnlyTakenIfTheMapHasIt(string mapCode, int floor, HttpStatusCode expected)
+    {
+        var round = await _client.GetFromJsonAsync<RoundDto>($"/api/rounds/random?map={mapCode}", Cancellation);
+
+        var response = await _client.PostAsJsonAsync($"/api/rounds/{round!.LocationId}/guess", new { x = 0.5, y = 0.5, floor }, Cancellation);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Summary_GuessOnAFloorTheMapDoesNotHave_Returns400()
+    {
+        var round = await _client.GetFromJsonAsync<RoundDto>("/api/rounds/random?map=de_dust2", Cancellation);
+
+        var response = await _client.PostAsJsonAsync("/api/games/summary",
+            new { guesses = new[] { new { locationId = round!.LocationId, x = 0.5, y = 0.5, floor = 1 } } }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task Guess_OnlyX_Returns400()
     {

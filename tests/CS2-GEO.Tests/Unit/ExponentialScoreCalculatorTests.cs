@@ -9,9 +9,9 @@ public class ExponentialScoreCalculatorTests
     private static readonly ScoringOptions _options = new();
     private readonly ExponentialScoreCalculator _calculator = new(_options, new ThresholdScoreTierClassifier(_options));
 
-    private static readonly Point _actual = new(0.5, 0.5);
+    private static readonly Point _actual = new(0.5, 0.5, 0);
 
-    private static Point Away(double distance) => new(_actual.X + distance, _actual.Y);
+    private static Point Away(double distance) => new(_actual.X + distance, _actual.Y, 0);
 
     [Fact]
     public void Calculate_GuessInsidePerfectRadius_ScoresMaxAndPerfect()
@@ -69,9 +69,9 @@ public class ExponentialScoreCalculatorTests
     [Fact]
     public void Calculate_ReportsTheDistanceAndTheActualLocation()
     {
-        var result = _calculator.Calculate(new Point(0.2, 0.1), new Point(0.5, 0.5));
+        var result = _calculator.Calculate(new Point(0.2, 0.1, 0), new Point(0.5, 0.5, 0));
 
         Assert.Equal(0.5, result.Distance, precision: 10); // a 3-4-5 triangle
-        Assert.Equal(new Point(0.5, 0.5), result.ActualLocation);
+        Assert.Equal(new Point(0.5, 0.5, 0), result.ActualLocation);
     }
 }

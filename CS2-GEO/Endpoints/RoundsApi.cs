@@ -19,7 +19,12 @@ public static class RoundsApi
                 return Results.BadRequest("Send both x and y for a guess, or neither when the round ran out of time");
 
             var result = await service.SubmitGuessAsync(locationId, guess, cancellationToken);
-            return result is null ? Results.NotFound("Round not found") : Results.Ok(result);
+            return result.Error switch
+            {
+                RoundGuessError.LocationNotFound => Results.NotFound("Round not found"),
+                RoundGuessError.NoSuchFloor => Results.BadRequest("This map's radar has no such floor"),
+                _ => Results.Ok(result.Result),
+            };
         });
     }
 }

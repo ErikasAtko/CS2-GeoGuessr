@@ -35,7 +35,8 @@ public class MatchRoundServiceTests
 
     public MatchRoundServiceTests()
     {
-        var map = new Map { Code = "de_dust2", SizeUnits = 4500 };
+        // Two floors, so a guess can be on the wrong one.
+        var map = new Map { Code = "de_nuke", SizeUnits = 7168, FloorCount = 2 };
         _match = new Match
         {
             Id = MatchId,
@@ -63,7 +64,7 @@ public class MatchRoundServiceTests
 
         var calculator = Substitute.For<IScoreCalculator>();
         calculator.MaxScore.Returns(5000);
-        calculator.Calculate(Arg.Any<Point>(), Arg.Any<Point>()).Returns(new GuessResult(new Point(0.5, 0.5), 0.1, 3000, ScoreTier.Great));
+        calculator.Calculate(Arg.Any<Point>(), Arg.Any<Point>()).Returns(new GuessResult(new Point(0.5, 0.5, 0), 0.1, 3000, ScoreTier.Great));
 
         _service = CreateService(calculator);
 
@@ -226,8 +227,20 @@ public class MatchRoundServiceTests
         Assert.Equal((guessFloor, score), (FirstRound.Guesses.Single().Floor, FirstRound.Guesses.Single().Score));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(-1)]
+    public async Task Guess_OnAFloorTheMapDoesNotHave_IsRefusedAndNotStored(int floor)
+    {
+        var result = await _service.SubmitGuessAsync(MatchId, Alice, roundNumber: 1, new Point(0.5, 0.5, floor), Cancellation);
+
+        Assert.Equal(new SubmitGuessResult(null, SubmitGuessError.NoSuchFloor), result);
+        Assert.Empty(FirstRound.Guesses);
+        await _matches.DidNotReceiveWithAnyArgs().AddGuessAsync(default!, TestContext.Current.CancellationToken);
+    }
+
     private Task<SubmitGuessResult> GuessAsync(int playerId) =>
-        _service.SubmitGuessAsync(MatchId, playerId, roundNumber: 1, new Point(0.5, 0.5), Cancellation);
+        _service.SubmitGuessAsync(MatchId, playerId, roundNumber: 1, new Point(0.5, 0.5, 0), Cancellation);
 
     private void Advance(double seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
 

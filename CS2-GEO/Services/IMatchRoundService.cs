@@ -9,6 +9,7 @@ public enum SubmitGuessError
     NotAParticipant,
     MatchFinished,
     AlreadyGuessed,
+    NoSuchFloor,
 }
 
 public record SubmitGuessResult(SubmitGuessAckDto? Ack, SubmitGuessError? Error);

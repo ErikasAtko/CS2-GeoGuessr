@@ -40,6 +40,7 @@ public static class MatchesApi
                 SubmitGuessError.NotAParticipant => EndpointResults.Forbidden("You are not playing in this match"),
                 SubmitGuessError.MatchFinished => Results.BadRequest("Match already finished"),
                 SubmitGuessError.AlreadyGuessed => Results.BadRequest("Already guessed this round"),
+                SubmitGuessError.NoSuchFloor => Results.BadRequest("This map's radar has no such floor"),
                 _ => Results.Ok(result.Ack),
             };
         });

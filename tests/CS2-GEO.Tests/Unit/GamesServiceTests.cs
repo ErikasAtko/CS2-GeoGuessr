@@ -282,4 +282,15 @@ public class GamesServiceTests
         Assert.Equal([(1, 5000), (2, 2500)], rounds.Select(r => (r.RoundNumber, r.Score)));
         Assert.Equal([(0, 0), (0, 1)], rounds.Select(r => (r.GuessFloor!.Value, r.ActualFloor)));
     }
+
+    [Fact]
+    public async Task BuildSummary_GuessOnAFloorTheMapDoesNotHave_IsRefused()
+    {
+        var location = _locations.Add(_dust2, 0.5, 0.5);
+
+        var result = await _service.BuildSummaryAsync(new GameSummaryRequestDto(
+            [new RoundGuessDto(location.Id, 0.5, 0.5, Floor: 1)]), Cancellation);
+
+        Assert.Equal(SummaryError.NoSuchFloor, result.Error);
+    }
 }

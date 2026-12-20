@@ -16,6 +16,7 @@ public enum SummaryError
     NoGuesses,
     DuplicateGuess,
     IncompleteGuess,
+    NoSuchFloor,
     LocationNotFound,
 }
 

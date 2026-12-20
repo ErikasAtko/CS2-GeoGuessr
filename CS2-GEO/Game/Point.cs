@@ -7,7 +7,7 @@ public readonly struct Point
     public double Y { get; }
     public int Floor { get; }
 
-    public Point(double x, double y, int floor = 0)
+    public Point(double x, double y, int floor)
     {
         X = x;
         Y = y;

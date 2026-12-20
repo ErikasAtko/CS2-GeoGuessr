@@ -13,16 +13,20 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
         return picked.FirstOrDefault()?.ToRoundDto();
     }
 
-    public async Task<GuessResultDto?> SubmitGuessAsync(int locationId, GuessRequestDto guess, CancellationToken cancellationToken)
+    public async Task<RoundGuessResult> SubmitGuessAsync(int locationId, GuessRequestDto guess, CancellationToken cancellationToken)
     {
         var location = await locations.GetByIdAsync(locationId, cancellationToken);
         if (location is null)
-            return null;
+            return new RoundGuessResult(null, RoundGuessError.LocationNotFound);
 
-        var result = calculator.CalculateOrMiss(guess.ToPoint(), location.ToPoint());
+        var point = guess.ToPoint();
+        if (point is { } pin && !location.Map.HasFloor(pin.Floor))
+            return new RoundGuessResult(null, RoundGuessError.NoSuchFloor);
+
+        var result = calculator.CalculateOrMiss(point, location.ToPoint());
         metrics.GuessScored(GameMode.Singleplayer, result.Score);
 
-        return new GuessResultDto(
+        return new RoundGuessResult(new GuessResultDto(
             ActualX: result.ActualLocation.X,
             ActualY: result.ActualLocation.Y,
             ActualFloor: result.ActualLocation.Floor,
@@ -30,6 +34,6 @@ public class RoundsService(ILocationRepository locations, IScoreCalculator calcu
             DistanceUnits: location.DistanceUnitsOf(result),
             Score: result.Score,
             MaxScore: calculator.MaxScore,
-            Tier: result.Tier.ToString());
+            Tier: result.Tier.ToString()), null);
     }
 }

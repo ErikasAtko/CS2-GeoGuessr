@@ -237,6 +237,10 @@ namespace CS2_GEO.Migrations
                         .HasColumnType("text")
                         .HasColumnName("display_name");
 
+                    b.Property<int>("FloorCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("floor_count");
+
                     b.Property<string>("MinimapUrl")
                         .IsRequired()
                         .HasColumnType("text")

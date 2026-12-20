@@ -52,6 +52,9 @@ public class MatchRoundService(
             throw new RoundClosedException(roundNumber);
         }
 
+        if (!currentRound.Location.Map.HasFloor(point.Floor))
+            return new SubmitGuessResult(null, SubmitGuessError.NoSuchFloor);
+
         var result = calculator.Calculate(point, currentRound.Location.ToPoint());
         var guess = new PlayerGuess
         {

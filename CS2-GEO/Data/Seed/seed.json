@@ -169,6 +169,7 @@
       "displayName": "Nuke",
       "minimapUrl": "/images/maps/de_nuke.png",
       "sizeUnits": 7168,
+      "floorCount": 2,
       "locations": [
         { "imageUrl": "/images/de_nuke/0001.jpg", "x": 0.5365, "y": 0.6229 },
         { "imageUrl": "/images/de_nuke/0002.jpg", "x": 0.6927, "y": 0.6684, "floor": 1 },
@@ -197,6 +198,7 @@
       "displayName": "Vertigo",
       "minimapUrl": "/images/maps/de_vertigo.png",
       "sizeUnits": 4096,
+      "floorCount": 2,
       "locations": [
         { "imageUrl": "/images/de_vertigo/0001.jpg", "x": 0.1691, "y": 0.2018 },
         { "imageUrl": "/images/de_vertigo/0002.jpg", "x": 0.2133, "y": 0.3775 },
@@ -253,6 +255,7 @@
       "displayName": "Train",
       "minimapUrl": "/images/maps/de_train.png",
       "sizeUnits": 4179.968,
+      "floorCount": 2,
       "locations": [
         { "imageUrl": "/images/de_train/0001.jpg", "x": 0.9699, "y": 0.8049 },
         { "imageUrl": "/images/de_train/0002.jpg", "x": 0.3224, "y": 0.6138 },

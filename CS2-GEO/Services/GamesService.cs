@@ -52,6 +52,9 @@ public class GamesService(
         if (missingLocationId is not null)
             return new SummaryResult(null, SummaryError.LocationNotFound, missingLocationId);
 
+        if (request.Guesses.Any(g => g.ToPoint() is { } pin && !found[g.LocationId].Map.HasFloor(pin.Floor)))
+            return new SummaryResult(null, SummaryError.NoSuchFloor);
+
         var guesses = request.Guesses
             .Select(g => new RoundGuess(g.LocationId, g.ToPoint(), found[g.LocationId].ToPoint()))
             .ToList();
