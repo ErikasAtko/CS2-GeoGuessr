@@ -11,8 +11,7 @@ export default function AppHeader({ children }: Props) {
       <div className="app-header-brand">
         <img className="app-header-logo" src={logoPin} alt="" />
         <div className="app-header-wordmark">
-          <span className="app-header-cs2">CS2</span>
-          <span className="app-header-title">GeoGuessr</span>
+          <span className="app-header-cs2">CS2</span>Guessr
         </div>
       </div>
       {children && <div className="app-header-slot">{children}</div>}

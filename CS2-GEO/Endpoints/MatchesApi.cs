@@ -43,5 +43,18 @@ public static class MatchesApi
                 _ => Results.Ok(result.Ack),
             };
         });
+
+        // GET /api/matches/{matchId}/summary - the final standings, for a player who was disconnected when they went out over the hub
+        group.MapGet("/{matchId:int}/summary", async (int matchId, ClaimsPrincipal user, IMatchService matchService, CancellationToken cancellationToken) =>
+        {
+            var result = await matchService.GetSummaryAsync(matchId, user.GetPlayerId(), cancellationToken);
+            return result.Error switch
+            {
+                MatchSummaryError.MatchNotFound => Results.NotFound("Match not found"),
+                MatchSummaryError.NotAParticipant => EndpointResults.Forbidden("You are not playing in this match"),
+                MatchSummaryError.NotFinished => Results.Conflict("The match is still running"),
+                _ => Results.Ok(result.Summary),
+            };
+        });
     }
 }

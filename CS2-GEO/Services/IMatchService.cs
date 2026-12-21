@@ -12,6 +12,15 @@ public enum StartMatchError
     NoLocationsFound,
 }
 
+public enum MatchSummaryError
+{
+    MatchNotFound,
+    NotAParticipant,
+    NotFinished,
+}
+
+public record MatchSummaryResult(MatchSummaryDto? Summary, MatchSummaryError? Error);
+
 public record StartMatchResult(StartMatchResultDto? Match, StartMatchError? Error);
 
 /// <summary>
@@ -28,4 +37,7 @@ public interface IMatchService
 
     /// <summary>The lobby's in-progress match and its current (not yet completed) round, or <c>null</c> if no match is running there. Used to resume a client that only has a guest token.</summary>
     Task<StartMatchResultDto?> GetCurrentStateAsync(int lobbyId, CancellationToken cancellationToken);
+
+    /// <summary>The final standings of a finished match, as sent to everyone when it ended. For one of its players whose connection was gone at that moment.</summary>
+    Task<MatchSummaryResult> GetSummaryAsync(int matchId, int playerId, CancellationToken cancellationToken);
 }

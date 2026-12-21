@@ -1,8 +1,8 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   label: string
-  hint?: string
+  hint?: ReactNode
 }
 
 export default function TextField({ label, hint, ...rest }: Props) {

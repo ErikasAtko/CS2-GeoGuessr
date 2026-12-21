@@ -100,6 +100,42 @@ public class MatchesApiTests(Cs2GeoApiFactory factory)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // The summary shows where every round was, so nobody may read it while the match is still being played.
+    [Fact]
+    public async Task Summary_WhileTheMatchIsRunning_Returns409()
+    {
+        await using var host = await TestPlayer.CreateAsync(factory);
+        await using var guest = await TestPlayer.CreateAsync(factory);
+        var match = await host.HostMatchAsync(rounds: 2, guest);
+
+        var response = await host.GetSummaryAsync(match.MatchId);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Summary_ByAPlayerNotInTheMatch_Returns403()
+    {
+        await using var host = await TestPlayer.CreateAsync(factory);
+        await using var guest = await TestPlayer.CreateAsync(factory);
+        await using var outsider = await TestPlayer.CreateAsync(factory);
+        var match = await host.HostMatchAsync(rounds: 2, guest);
+
+        var response = await outsider.GetSummaryAsync(match.MatchId);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Summary_UnknownMatch_Returns404()
+    {
+        await using var player = await TestPlayer.CreateAsync(factory);
+
+        var response = await player.GetSummaryAsync(matchId: 999999);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private static async Task<LobbyDto> LobbyWithReadyGuestAsync(TestPlayer host, TestPlayer guest)
     {
         var lobby = await host.CreateLobbyAsync(rounds: 2);

@@ -1,6 +1,7 @@
 using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
+using CS2_GEO.Game;
 using CS2_GEO.Observability;
 
 namespace CS2_GEO.Services;
@@ -9,6 +10,8 @@ public class MatchService(
     IMatchRepository matches,
     ILobbyRepository lobbies,
     IRoundLocationPicker locationPicker,
+    IScoreCalculator calculator,
+    IScoreTierClassifier tierClassifier,
     ILobbyGate gate,
     IMatchNotifier notifier,
     IGameActivityMetrics metrics,
@@ -74,5 +77,19 @@ public class MatchService(
         var match = await matches.GetInProgressByLobbyIdAsync(lobbyId, cancellationToken);
         var currentRound = match?.CurrentRound();
         return match is null || currentRound is null ? null : match.ToStartMatchResultDto(currentRound, time.GetUtcNow().UtcDateTime, clock.RoundDuration);
+    }
+
+    public async Task<MatchSummaryResult> GetSummaryAsync(int matchId, int playerId, CancellationToken cancellationToken)
+    {
+        var match = await matches.GetByIdAsync(matchId, cancellationToken);
+        if (match is null)
+            return new MatchSummaryResult(null, MatchSummaryError.MatchNotFound);
+        if (match.Participants.All(p => p.PlayerId != playerId))
+            return new MatchSummaryResult(null, MatchSummaryError.NotAParticipant);
+        // Its rounds' locations are still a secret until then.
+        if (match.Status != MatchStatus.Finished)
+            return new MatchSummaryResult(null, MatchSummaryError.NotFinished);
+
+        return new MatchSummaryResult(match.ToMatchSummaryDto(tierClassifier, calculator.MaxScore), null);
     }
 }

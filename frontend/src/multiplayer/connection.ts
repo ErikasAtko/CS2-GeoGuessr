@@ -1,9 +1,21 @@
 import * as signalR from '@microsoft/signalr'
 import { BASE_URL } from '../api'
 
+const FIRST_RETRY_DELAYS_MS = [0, 2000, 5000]
+const RETRY_DELAY_MS = 10_000
+
+// SignalR's own schedule gives up after 42 seconds, and the player would be left on a screen that never updates
+// again. This one keeps trying until the connection is stopped.
+const keepRetrying: signalR.IRetryPolicy = {
+  nextRetryDelayInMilliseconds: ({ previousRetryCount }) => FIRST_RETRY_DELAYS_MS[previousRetryCount] ?? RETRY_DELAY_MS,
+}
+
 /** One hub connection per browser tab, subscribed to a single lobby's broadcast group. */
 export function createConnection(): signalR.HubConnection {
-  return new signalR.HubConnectionBuilder().withUrl(`${BASE_URL}/hubs/multiplayer`).withAutomaticReconnect().build()
+  return new signalR.HubConnectionBuilder()
+    .withUrl(`${BASE_URL}/hubs/multiplayer`)
+    .withAutomaticReconnect(keepRetrying)
+    .build()
 }
 
 /**

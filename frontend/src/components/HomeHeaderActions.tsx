@@ -33,7 +33,7 @@ export default function HomeHeaderActions({
           <path d="M3 4v5h5" />
           <path d="M12 7v5l3 2" />
         </svg>
-        Last match
+        <span className="header-label">Last match</span>
       </button>
       <button className="header-round" aria-label="How to play" onClick={() => setShowHelp(true)}>
         ?
@@ -41,7 +41,7 @@ export default function HomeHeaderActions({
       {player && (
         <button type="button" className="profile-chip" onClick={() => setShowStats(true)}>
           <span className="profile-chip-initials">{initialsOf(player.nickname)}</span>
-          {player.nickname}
+          <span className="header-label">{player.nickname}</span>
         </button>
       )}
       {loggedIn ? (
@@ -51,7 +51,7 @@ export default function HomeHeaderActions({
             <path d="M15 8l4 4-4 4" />
             <path d="M19 12H10" />
           </svg>
-          Log out
+          <span className="header-label">Log out</span>
         </button>
       ) : (
         <button className="header-pill" onClick={onLogIn}>
@@ -59,7 +59,7 @@ export default function HomeHeaderActions({
             <circle cx="12" cy="8" r="4" />
             <path d="M4 20c1-4 4-6 8-6s7 2 8 6" />
           </svg>
-          Log in
+          <span className="header-label">Log in</span>
         </button>
       )}
       {showHelp && <HowToPlayDialog onClose={() => setShowHelp(false)} />}

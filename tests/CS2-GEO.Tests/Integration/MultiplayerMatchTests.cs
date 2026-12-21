@@ -249,6 +249,25 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Equal(scope.ServiceProvider.GetRequiredService<IScoreCalculator>().MaxScore, summary.MaxPossibleScore);
     }
 
+    // Bob's connection drops in the last round, so he never hears that the match ended. Asking for it must give
+    // him exactly what Alice was told.
+    [Fact]
+    public async Task Summary_ForAPlayerWhoMissedTheEnd_IsWhatTheOthersWereSent()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 1, bob);
+        await bob.LeaveAsync();
+        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        var sent = await alice.WaitForAsync<MatchSummaryDto>("MatchFinished");
+
+        var response = await bob.GetSummaryAsync(match.MatchId);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(bob.Received<MatchSummaryDto>("MatchFinished"));
+        Assert.Equivalent(sent, await response.Content.ReadFromJsonAsync<MatchSummaryDto>(Cancellation), strict: true);
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var player in _players)

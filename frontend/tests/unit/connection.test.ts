@@ -1,4 +1,4 @@
-import { HubConnectionState, type HubConnection } from '@microsoft/signalr'
+import { HubConnectionBuilder, HubConnectionState, type HubConnection, type IRetryPolicy } from '@microsoft/signalr'
 import { describe, expect, it, vi } from 'vitest'
 import { createConnection, joinLobbyGroup } from '../../src/multiplayer/connection'
 
@@ -21,6 +21,19 @@ describe('multiplayer hub connection', () => {
 
     expect(connection.baseUrl).toBe('http://localhost:5080/hubs/multiplayer')
     expect(connection.state).toBe(HubConnectionState.Disconnected)
+  })
+
+  // SignalR's default gives up after 42 seconds, which leaves the player on a screen that never updates again.
+  it('keeps trying to reconnect however long the connection is gone', () => {
+    const withReconnect = vi.spyOn(HubConnectionBuilder.prototype, 'withAutomaticReconnect')
+    createConnection()
+    const policy = withReconnect.mock.calls[0][0] as unknown as IRetryPolicy
+    const delayAfter = (previousRetryCount: number) =>
+      policy.nextRetryDelayInMilliseconds({ previousRetryCount, elapsedMilliseconds: 0, retryReason: new Error() })
+
+    expect(delayAfter(0)).toBe(0)
+    expect(delayAfter(4)).toBe(10_000)
+    expect(delayAfter(500)).toBe(10_000)
   })
 
   it('starts a disconnected connection, then subscribes it to the lobby', async () => {

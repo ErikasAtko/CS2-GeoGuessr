@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { errorText } from '../failure'
 import type { FloorPin } from '../types'
 import { submitMatchGuess } from './api'
@@ -30,6 +30,12 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
   // Can be for the round after the one shown: the next round's time is known as soon as its results are.
   const [deadline, setDeadline] = useState<RoundDeadline | null>(null)
 
+  // What is on screen right now, for answers that arrive long after the render that asked for them.
+  const latest = useRef({ match, roundResult, summary })
+  useEffect(() => {
+    latest.current = { match, roundResult, summary }
+  })
+
   const enterMatch = (started: StartMatchResultDto) => {
     setMatch(started)
     setGuesses(started.guessedPlayerIds.map((playerId) => ({ roundNumber: started.round.roundNumber, playerId })))
@@ -49,6 +55,43 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     )
     const shortened = deadlineOf(dto.roundNumber, dto.roundTimeLeftMs)
     if (shortened) setDeadline(shortened)
+  }
+
+  /**
+   * Catches up with the running match after a reconnect. Live updates are already coming in again by the time the
+   * server's answer arrives, so it can be older than what is on screen; then it changes nothing.
+   */
+  const resumeMatch = (current: StartMatchResultDto) => {
+    const shown = latest.current
+    if (shown.match?.matchId !== current.matchId) return enterMatch(current)
+    if (shown.summary) return
+
+    const { roundNumber } = current.round
+    const shownRound = shown.roundResult
+      ? (shown.roundResult.nextRound?.roundNumber ?? Infinity)
+      : shown.match.round.roundNumber
+    if (roundNumber < shownRound) return
+    if (roundNumber > shownRound) return enterMatch(current)
+
+    // The same round, or the results right before it: only the guesses made in the meantime are new. An error about
+    // a guess that didn't get through stays, since the player has to send it again.
+    current.guessedPlayerIds.forEach((playerId) =>
+      playerGuessed({ roundNumber, playerId, roundTimeLeftMs: current.roundTimeLeftMs }),
+    )
+    if (!shown.roundResult && identity && current.guessedPlayerIds.includes(identity.playerId)) setSubmitted(true)
+  }
+
+  /** The standings of a match that ended while the connection was gone, unless the player has moved on since. */
+  const matchEnded = (matchId: number, dto: MatchSummaryDto) => {
+    const shown = latest.current
+    if (shown.match?.matchId !== matchId || shown.summary) return
+    setSummary(dto)
+    // The last round's results stay until the player moves on, as in matchFinished. Anything else on screen is out
+    // of date, and an earlier round's results would count down to a round that is already over.
+    if (shown.roundResult && !shown.roundResult.nextRound) return
+    setRoundResult(null)
+    setError(null)
+    setPhase('finished')
   }
 
   const roundCompleted = (dto: RoundCompletedDto) => {
@@ -117,6 +160,8 @@ export function useMatch(identity: PlayerIdentity | null, setError: (message: st
     summary,
     autoAdvanceSeconds,
     enterMatch,
+    resumeMatch,
+    matchEnded,
     playerGuessed,
     roundCompleted,
     matchFinished,

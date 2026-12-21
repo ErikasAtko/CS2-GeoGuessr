@@ -5,6 +5,9 @@ import Button from './Button'
 import Modal from './Modal'
 import TextField from './TextField'
 
+// Where a player can reach the team; nothing in the game sends email.
+const CONTACT_URL = 'https://github.com/ErikasAtko/CS2-GeoGuessr/issues'
+
 interface Props {
   startRegistering?: boolean
   onLogIn: (email: string, password: string) => Promise<void>
@@ -79,7 +82,19 @@ export default function AccountDialog({ startRegistering = false, onLogIn, onReg
         )}
         <TextField
           label="Password"
-          hint={registering ? 'At least 8 characters.' : 'Forgot it? Contact us and we will reset it for you.'}
+          hint={
+            registering ? (
+              'At least 8 characters.'
+            ) : (
+              <>
+                Forgot it?{' '}
+                <a href={CONTACT_URL} target="_blank" rel="noreferrer">
+                  Contact us on GitHub
+                </a>{' '}
+                and we will reset it for you.
+              </>
+            )
+          }
           type="password"
           autoComplete={registering ? 'new-password' : 'current-password'}
           value={password}
