@@ -5,6 +5,7 @@ using CS2_GEO.Data.Repositories;
 using CS2_GEO.Endpoints;
 using CS2_GEO.Exceptions;
 using CS2_GEO.Game;
+using CS2_GEO.Hosting;
 using CS2_GEO.Hubs;
 using CS2_GEO.Observability;
 using CS2_GEO.Services;
@@ -24,14 +25,8 @@ builder.Services.AddDbContext<GameDbContext>(options => options
     .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
     .UseSnakeCaseNamingConvention());
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy => policy
-        .WithOrigins("http://localhost:5173")
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials()); // SignalR's negotiate handshake needs this alongside a specific (non-wildcard) origin
-});
+builder.Services.AddFrontendCors(builder.Configuration);
+builder.Services.AddTrustedProxy(builder.Configuration);
 
 builder.Services.AddSignalR();
 
@@ -114,9 +109,11 @@ if (isResetPassword)
 
 await app.InitializeDatabaseAsync();
 
+// First, so everything after it (the rate limiter above all) sees the player's address, not the proxy's.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
-app.UseCors("Frontend");
-app.UseStaticFiles();
+app.UseCors(HostingExtensions.FrontendCorsPolicy);
+app.UseFrontend();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
