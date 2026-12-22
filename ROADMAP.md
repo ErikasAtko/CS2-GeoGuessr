@@ -47,21 +47,21 @@ Requirement coverage still needed:
 
 Features:
 
-- [ ] Variety of different maps to guess on
-- [ ] Player statistics and profiles
-- [ ] Account system
+- [x] Variety of different maps to guess on
+- [x] Player statistics and profiles
+- [x] Account system
 - [ ] Ranking system (maybe)
 - [ ] Difficulty levels (maybe)
 
 Requirement coverage still needed:
 
 - [ ] A 4-6 minute demo video showing the app and its features, uploaded publicly (e.g. YouTube) or provided as a file
-- [ ] Application in a stable state, able to demonstrate additional user flows on request
+- [x] Application in a stable state, able to demonstrate additional user flows on request
 - [ ] Value proposition clearly articulated
 - [ ] Application shown to solve the problem the team defined
-- [ ] Unit and integration test coverage of at least 80%
-- [ ] Entity Framework migrations used and run automatically
+- [x] Unit and integration test coverage of at least 80%
+- [x] Entity Framework migrations used and run automatically
 - [ ] A CI pipeline gating every pull request: automated tests plus at least one extra gate
 - [x] Live metrics or health/performance monitoring (OpenTelemetry or similar)
-- [ ] Same PR review requirements as Alpha
-- [ ] Uniform coding style across the project
+- [x] Same PR review requirements as Alpha
+- [x] Uniform coding style across the project
