@@ -11,6 +11,9 @@ fi
 
 git -C .. pull --ff-only
 docker compose up --detach --build
+# It reads its config and the alert rules only when it starts, and the pull may have changed them. Grafana notices a
+# changed dashboard on its own.
+docker compose restart prometheus
 
 address=$(docker compose port app 8080)
 echo "Waiting for the game on $address ..."

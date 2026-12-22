@@ -1,5 +1,6 @@
-# The game in production: the app and its own PostgreSQL. The app listens on 127.0.0.1 only; the host's nginx puts it
-# on the internet with https (see nginx/). Run from this folder; README.md here has the steps.
+# The game in production: the app, its own PostgreSQL, and Prometheus and Grafana to watch it. The app and Grafana listen
+# on 127.0.0.1 only; the host's nginx puts them on the internet with https (see nginx/). Run from this folder; README.md
+# here has the steps.
 name: cs2guessr
 
 # Docker keeps every log line forever otherwise.
@@ -53,7 +54,58 @@ services:
       - no-new-privileges:true
     logging: *logging
 
+  # Collects the app's metrics and checks the alert rules. No ports: only Grafana can reach it.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.production.yml
+      - --storage.tsdb.path=/prometheus
+      # Whichever comes first, so the metrics can't fill the server's disk.
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ../monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    networks:
+      - private
+      - monitoring
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  # Draws the dashboard on PUBLIC_URL/grafana/. Not on the private network, so whoever gets into it can't reach the
+  # database. It has no volume: the dashboard is a file, and the password comes from .env on every new container.
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-5091}:3000"
+    environment:
+      GF_SERVER_ROOT_URL: ${PUBLIC_URL}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in deploy/.env}
+      GF_SECURITY_COOKIE_SECURE: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/cs2-geoguessr.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # The dashboard uses only built-in panels, so don't download the extra apps.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - monitoring
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
 networks:
+  monitoring:
   private:
     ipam:
       config:
@@ -62,3 +114,4 @@ networks:
 
 volumes:
   postgres_data:
+  prometheus_data:

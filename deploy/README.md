@@ -4,12 +4,16 @@ The game runs on the team server (`ssh 54uy`) at <https://cs2guessr.54uy.futbol>
 
 ```
 browser --https--> nginx on the host (certbot) --> 127.0.0.1:5090 --> app container --> db container (PostgreSQL 16)
+                     |                                                  ^
+                     |                                                  | /metrics, every 5 seconds
+                     +-- /grafana/ --> 127.0.0.1:5091 --> grafana --> prometheus
 ```
 
 - **app**: one image built by the [Dockerfile](../Dockerfile). The API serves the built frontend, the location images and the
   SignalR hub from one address, so the browser needs no CORS.
 - **db**: the game's own PostgreSQL, separate from the team's development databases. Its data lives in the Docker volume
   `cs2guessr_postgres_data`.
+- **prometheus** and **grafana**: the dashboard and alerts from `monitoring/`, see [Monitoring](#monitoring).
 - Every start applies new migrations and adds what `seed.json` has that the database doesn't (new maps, new locations,
   changed coordinates). Players, accounts and matches are never touched.
 
@@ -27,6 +31,7 @@ Everything lives in `~/stacks/cs2guessr`, a clone of the repository. Steps marke
    cd ~/stacks/cs2guessr/deploy
    cp .env.example .env
    sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
+   sed -i "s/^GRAFANA_PASSWORD=.*/GRAFANA_PASSWORD=$(openssl rand -hex 24)/" .env
    chmod 600 .env
    ```
 
@@ -111,7 +116,25 @@ Run these from `~/stacks/cs2guessr/deploy`:
 
 Never run `docker compose down -v`: `-v` deletes the database volume, and with it every player.
 
-### Restoring a backup
+## Monitoring
+
+The dashboard is on <https://cs2guessr.54uy.futbol/grafana/>. The user is `admin`; the password is in `.env`:
+
+```bash
+grep GRAFANA_PASSWORD ~/stacks/cs2guessr/deploy/.env
+```
+
+What the panels and alerts mean is in the [main README](../README.md#observability).
+
+- Prometheus has no public address. To ask it directly which alerts are pending or firing, run
+  `docker compose exec prometheus promtool query instant http://localhost:9090 ALERTS`.
+- Alerts only show on the dashboard; nothing sends a message.
+- Metrics are kept for 30 days or 1 GB, whichever comes first, in the volume `cs2guessr_prometheus_data`. They aren't
+  in the backups.
+- To change the password, edit `.env` and run `docker compose up -d grafana`.
+- Changes made in Grafana are lost with its container: export the dashboard and replace the file in `monitoring/`.
+
+## Restoring a backup
 
 ```bash
 cd ~/stacks/cs2guessr/deploy

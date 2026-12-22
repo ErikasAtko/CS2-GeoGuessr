@@ -79,7 +79,7 @@ Dockerfile                      the production image: built frontend + API in on
 deploy/                         running it on the server: compose stack, nginx site, deploy and backup scripts
 docker-compose.monitoring.yml   Prometheus, Grafana and a throwaway database
 monitoring/
-├── prometheus/          what to scrape, and the alert rules
+├── prometheus/          what to scrape (locally and in production), and the alert rules
 └── grafana/             the data source and the dashboard, loaded from files
 
 tests/CS2-GEO.Tests/
@@ -231,6 +231,8 @@ dotnet run
 - Alerts: <http://localhost:9090/alerts>, or the last panel of the dashboard.
 
 Stop it with `docker compose -f docker-compose.monitoring.yml down` (add `-v` to delete the collected metrics too).
+
+The server runs the same dashboard and alerts, behind a login: see [deploy/README.md](./deploy/README.md#monitoring). There `/metrics` is hidden from the internet.
 
 ### The dashboard
 
