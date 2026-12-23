@@ -76,6 +76,14 @@ public interface ILobbyService
     /// <param name="cancellationToken">Cancels the wait for the lobby's lock and the reads, not the removal.</param>
     Task RemoveDisconnectedAsync(int lobbyId, DateTime joinedBefore, Func<int, bool> graceIsOver, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Closes a lobby whose match is running if nobody is connected to it now. The match never finished, so it is
+    /// deleted instead of counting in anyone's statistics; matches the lobby finished earlier stay. Does nothing if
+    /// someone is connected or no match is running.
+    /// </summary>
+    /// <returns>Whether the lobby was closed.</returns>
+    Task<bool> CloseIfAbandonedAsync(int lobbyId, CancellationToken cancellationToken);
+
     /// <summary>The caller's active (not yet finished) lobby, or <c>null</c> if they're not in one.</summary>
     Task<LobbyDto?> GetCurrentAsync(int playerId, CancellationToken cancellationToken);
 }

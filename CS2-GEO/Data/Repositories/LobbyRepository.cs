@@ -18,8 +18,14 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies, T
             cancellationToken);
 
     public Task<List<int>> GetWaitingIdsAsync(DateTime createdBefore, CancellationToken cancellationToken) =>
+        GetIdsAsync(LobbyStatus.Waiting, createdBefore, cancellationToken);
+
+    public Task<List<int>> GetInProgressIdsAsync(DateTime createdBefore, CancellationToken cancellationToken) =>
+        GetIdsAsync(LobbyStatus.InProgress, createdBefore, cancellationToken);
+
+    private Task<List<int>> GetIdsAsync(LobbyStatus status, DateTime createdBefore, CancellationToken cancellationToken) =>
         db.Lobbies
-            .Where(l => l.Status == LobbyStatus.Waiting && l.CreatedAt < createdBefore)
+            .Where(l => l.Status == status && l.CreatedAt < createdBefore)
             .Select(l => l.Id)
             .ToListAsync(cancellationToken);
 
@@ -73,5 +79,16 @@ public class LobbyRepository(GameDbContext db, QueryRepository<Lobby> lobbies, T
         lobby.Members.RemoveAll(memberships.Contains);
         db.LobbyMemberships.RemoveRange(memberships);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task CloseWithoutResultsAsync(Lobby lobby, CancellationToken cancellationToken)
+    {
+        // The database deletes a match's rounds, guesses and participants together with it.
+        db.Matches.RemoveRange(await db.Matches
+            .Where(m => m.LobbyId == lobby.Id && m.Status == MatchStatus.InProgress)
+            .ToListAsync(cancellationToken));
+
+        lobby.Status = LobbyStatus.Finished;
+        await RemoveMembersAsync(lobby, lobby.Members.ToList(), cancellationToken);
     }
 }

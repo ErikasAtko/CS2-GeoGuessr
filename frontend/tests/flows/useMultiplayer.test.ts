@@ -598,6 +598,18 @@ describe('useMultiplayer: reconnecting during a match', () => {
     expect(result.current.match).toBeNull()
   })
 
+  it('leaves with a message when everyone was gone so long that the match was deleted', async () => {
+    const { result } = await playingThen(() => json(404, {}), {
+      'GET /api/matches/3/summary': () => json(404, 'Match not found'),
+    })
+
+    await reconnect()
+
+    await waitFor(() =>
+      expect(result.current.exit).toEqual({ message: 'Everyone left the match, so it ended without results.' }),
+    )
+  })
+
   it('says so when catching up fails', async () => {
     const { result } = await playingThen(() => Promise.reject(new TypeError('Failed to fetch')))
 

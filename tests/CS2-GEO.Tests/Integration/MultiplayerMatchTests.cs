@@ -1,10 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
+using CS2_GEO.Data;
+using CS2_GEO.Data.Entities;
 using CS2_GEO.Data.Repositories;
 using CS2_GEO.Dtos;
 using CS2_GEO.Game;
+using CS2_GEO.Services;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CS2_GEO.Tests.Integration;
@@ -267,6 +271,90 @@ public class MultiplayerMatchTests(Cs2GeoApiFactory factory) : IAsyncDisposable
         Assert.Empty(bob.Received<MatchSummaryDto>("MatchFinished"));
         Assert.Equivalent(sent, await response.Content.ReadFromJsonAsync<MatchSummaryDto>(Cancellation), strict: true);
     }
+
+    // Alice has guessed the only round when both leave, so finishing it without Bob would have ended the match and
+    // given her a win.
+    [Fact]
+    public async Task EveryoneLeaves_LobbyClosesAndTheMatchIsNotSaved()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 1, bob);
+        (await alice.GuessAsync(match.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+
+        await EveryoneLeavesAsync(match.LobbyId, alice, bob);
+
+        Assert.True(await CloseIfAbandonedAsync(match.LobbyId));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        var lobby = await db.Lobbies.Include(l => l.Members).SingleAsync(l => l.Id == match.LobbyId, Cancellation);
+        Assert.Equal(LobbyStatus.Finished, lobby.Status);
+        Assert.Empty(lobby.Members);
+        Assert.False(await db.Matches.AnyAsync(m => m.LobbyId == match.LobbyId, Cancellation));
+        Assert.False(await db.PlayerGuesses.AnyAsync(g => g.PlayerId == alice.Id, Cancellation));
+        Assert.Equal(0, await MatchesPlayedAsync(alice));
+        Assert.Equal(HttpStatusCode.NotFound, (await alice.GetCurrentAsync()).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alice.GetSummaryAsync(match.MatchId)).StatusCode);
+    }
+
+    [Fact]
+    public async Task OnePlayerLeaves_LobbyStaysOpenForTheOther()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var match = await alice.HostMatchAsync(rounds: 2, bob);
+
+        await bob.LeaveAsync();
+
+        Assert.False(await CloseIfAbandonedAsync(match.LobbyId));
+        Assert.Equal(HttpStatusCode.OK, (await alice.GuessAsync(match.MatchId, roundNumber: 1)).StatusCode);
+    }
+
+    [Fact]
+    public async Task EveryoneLeavesTheRematch_TheFinishedMatchBeforeItStillCounts()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var first = await alice.HostMatchAsync(rounds: 1, bob);
+        var joinCode = (await (await alice.GetCurrentAsync()).Content.ReadFromJsonAsync<CurrentSessionDto>(Cancellation))!.Lobby.JoinCode;
+        (await alice.GuessAsync(first.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        (await bob.GuessAsync(first.MatchId, roundNumber: 1)).EnsureSuccessStatusCode();
+        await alice.WaitForAsync<MatchSummaryDto>("MatchFinished");
+        (await alice.ReopenAsync(joinCode)).EnsureSuccessStatusCode();
+        (await bob.SetReadyAsync(joinCode)).EnsureSuccessStatusCode();
+        (await alice.StartAsync(joinCode)).EnsureSuccessStatusCode();
+
+        await EveryoneLeavesAsync(first.LobbyId, alice, bob);
+
+        Assert.True(await CloseIfAbandonedAsync(first.LobbyId));
+        Assert.Equal(1, await MatchesPlayedAsync(alice));
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetSummaryAsync(first.MatchId)).StatusCode);
+    }
+
+    // One after the other, in the order given. The server notices a closed connection a moment later, and if it saw
+    // Bob go while Alice was still there with her guess in, the last round and the match would rightly finish.
+    private async Task EveryoneLeavesAsync(int lobbyId, params TestPlayer[] players)
+    {
+        var presence = factory.Services.GetRequiredService<ILobbyPresence>();
+        foreach (var player in players)
+        {
+            await player.LeaveAsync();
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (presence.OnlinePlayers(lobbyId).Contains(player.Id) && DateTime.UtcNow < deadline)
+                await Task.Delay(20, Cancellation);
+            Assert.DoesNotContain(player.Id, presence.OnlinePlayers(lobbyId));
+        }
+    }
+
+    // What LobbyDepartures does once the grace period is over; when that is, is tested in LobbyDeparturesTests.
+    private async Task<bool> CloseIfAbandonedAsync(int lobbyId)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ILobbyService>().CloseIfAbandonedAsync(lobbyId, Cancellation);
+    }
+
+    private static async Task<int> MatchesPlayedAsync(TestPlayer player) =>
+        (await player.Http.GetFromJsonAsync<PlayerStatsDto>($"/api/players/{player.Id}/stats", Cancellation))!.MatchesPlayed;
 
     public async ValueTask DisposeAsync()
     {
