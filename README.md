@@ -2,6 +2,10 @@
 
 CS2-GeoGuessr is a GeoGuessr-style guessing game for Counter-Strike 2: you're shown a screenshot taken from somewhere on a CS2 map and have to click the spot on the map where you think it was taken - the closer the guess, the more points scored.
 
+## Demo Video
+
+[Watch the demo on YouTube](https://youtu.be/XoWAwz4ABSI) to see the app and its features.
+
 ## Team
 
 Product: CS2-GeoGuessr
