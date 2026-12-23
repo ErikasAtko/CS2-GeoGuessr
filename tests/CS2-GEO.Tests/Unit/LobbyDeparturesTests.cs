@@ -32,6 +32,7 @@ public sealed class LobbyDeparturesTests : IDisposable
         ReconnectGrace = TimeSpan.FromSeconds(5),
         RestartGrace = TimeSpan.FromSeconds(45),
         FirstConnectGrace = TimeSpan.FromSeconds(15),
+        AbandonedMatchGrace = TimeSpan.FromSeconds(30),
     };
     private readonly ILobbyRepository _lobbies = Substitute.For<ILobbyRepository>();
     private readonly Lobby _lobby;
@@ -51,6 +52,15 @@ public sealed class LobbyDeparturesTests : IDisposable
                 return Task.CompletedTask;
             });
         _lobbies.GetWaitingIdsAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns([LobbyId]);
+        _lobbies.GetInProgressIdsAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(_ => _lobby.Status == LobbyStatus.InProgress ? [LobbyId] : []);
+        _lobbies.CloseWithoutResultsAsync(_lobby, Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                _lobby.Status = LobbyStatus.Finished;
+                _lobby.Members.Clear();
+                return Task.CompletedTask;
+            });
         _lobbies.RemoveMembersAsync(_lobby, Arg.Any<IReadOnlyCollection<LobbyMembership>>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -169,6 +179,60 @@ public sealed class LobbyDeparturesTests : IDisposable
         Connect(Bob);
         Advance(seconds: 60);
         Assert.Equal([Bob, Carl], MemberIds);
+    }
+
+    // The time counts from the last player to go, not the first.
+    [Fact]
+    public async Task MatchRunning_EveryoneLeaves_ClosesOnceTheLastOneHasBeenGoneForTheGrace()
+    {
+        _lobby.Status = LobbyStatus.InProgress;
+        ConnectEveryone();
+
+        Disconnect(Alice);
+        Disconnect(Bob);
+        Advance(seconds: 20);
+        Disconnect(Carl);
+        Advance(seconds: 29.9);
+        await WaitForRemovalCheckAsync();
+        Assert.Equal(LobbyStatus.InProgress, _lobby.Status);
+        Assert.Equal([Alice, Bob, Carl], MemberIds);
+
+        Advance(seconds: 0.1);
+        await WaitForMembersAsync();
+        Assert.Equal(LobbyStatus.Finished, _lobby.Status);
+    }
+
+    [Fact]
+    public async Task MatchRunning_SomeoneComesBackInTime_KeepsGoing()
+    {
+        _lobby.Status = LobbyStatus.InProgress;
+        ConnectEveryone();
+
+        Disconnect(Alice);
+        Disconnect(Bob);
+        Disconnect(Carl);
+        Advance(seconds: 29);
+        await WaitForRemovalCheckAsync();
+        Connect(Bob);
+        _lobbies.ClearReceivedCalls();
+        Advance(seconds: 1);
+
+        await WaitForRemovalCheckAsync();
+        Assert.Equal(LobbyStatus.InProgress, _lobby.Status);
+        Assert.Equal([Alice, Bob, Carl], MemberIds);
+    }
+
+    [Fact]
+    public async Task Restart_MatchNobodyCameBackTo_Closes()
+    {
+        _lobby.Status = LobbyStatus.InProgress;
+        await _departures.StartAsync(Cancellation);
+        await _time.TimerCreated.WaitAsync(_timeout, Cancellation);
+
+        Advance(seconds: 45);
+
+        await WaitForMembersAsync();
+        Assert.Equal(LobbyStatus.Finished, _lobby.Status);
     }
 
     // Nobody awaits the wait, so a database error in it has to end there, and the next disconnect still works.

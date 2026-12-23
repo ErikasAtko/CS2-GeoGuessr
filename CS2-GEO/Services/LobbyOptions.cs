@@ -22,4 +22,11 @@ public class LobbyOptions
     /// never does is taken out, so they can't keep the lobby waiting on a player who isn't there.
     /// </summary>
     public TimeSpan FirstConnectGrace { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// How long a lobby whose match is running may have nobody connected before it closes and the match is thrown
+    /// away. Longer than <see cref="ReconnectGrace"/>, because that can't be undone and a network drop can hit
+    /// everyone at once.
+    /// </summary>
+    public TimeSpan AbandonedMatchGrace { get; set; } = TimeSpan.FromSeconds(30);
 }

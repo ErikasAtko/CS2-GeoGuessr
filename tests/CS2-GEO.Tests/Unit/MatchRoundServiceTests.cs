@@ -213,6 +213,52 @@ public class MatchRoundServiceTests
         await _notifier.ReceivedWithAnyArgs(1).MatchFinishedAsync(default, default!);
     }
 
+    // Otherwise a match everyone left would play itself to the end and count as finished.
+    [Fact]
+    public async Task CloseExpired_NobodyOnline_KeepsTheRoundOpenAndIsTriedAgain()
+    {
+        EveryoneLeaves();
+        Advance(seconds: 62);
+
+        var tryAgainFrom = await _service.CloseExpiredRoundAsync(MatchId, roundNumber: 1);
+
+        Assert.Equal(_start.AddSeconds(62), tryAgainFrom);
+        Assert.Null(FirstRound.CompletedAt);
+
+        _connections.Add("connection-bob", LobbyId, Bob);
+        Assert.Null(await _service.CloseExpiredRoundAsync(MatchId, roundNumber: 1));
+        Assert.NotNull(FirstRound.CompletedAt);
+    }
+
+    // Bob goes while Alice's leaving is still being handled, as when both close their tabs together.
+    [Fact]
+    public async Task PlayerLeft_TheLastOtherOneLeavesMeanwhile_DoesNotFinishTheMatch()
+    {
+        _match.Rounds.RemoveAt(1);
+        await GuessAsync(Alice);
+        _connections.Remove("connection-alice");
+        _matches.GetInProgressByLobbyIdAsync(LobbyId, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _connections.Remove("connection-bob");
+            return _match;
+        });
+
+        await _service.HandlePlayerLeftAsync(LobbyId);
+
+        Assert.Null(FirstRound.CompletedAt);
+        Assert.Equal(MatchStatus.InProgress, _match.Status);
+    }
+
+    // The match can be deleted while a guess or a round's end waits for the lobby's lock.
+    [Fact]
+    public async Task MatchDeletedInTheMeantime_GuessIsRefusedAndNothingIsLeftToClose()
+    {
+        _matches.GetByIdAsync(MatchId, Arg.Any<CancellationToken>()).Returns((Match?)null);
+
+        Assert.Equal(SubmitGuessError.MatchNotFound, (await GuessAsync(Alice)).Error);
+        Assert.Null(await _service.CloseExpiredRoundAsync(MatchId, roundNumber: 1));
+    }
+
     [Theory]
     [InlineData(0, 5000)]
     [InlineData(1, 2500)]
@@ -228,6 +274,12 @@ public class MatchRoundServiceTests
 
     private Task<SubmitGuessResult> GuessAsync(int playerId) =>
         _service.SubmitGuessAsync(MatchId, playerId, roundNumber: 1, new Point(0.5, 0.5), Cancellation);
+
+    private void EveryoneLeaves()
+    {
+        _connections.Remove("connection-alice");
+        _connections.Remove("connection-bob");
+    }
 
     private void Advance(double seconds) => _time.Advance(TimeSpan.FromSeconds(seconds));
 

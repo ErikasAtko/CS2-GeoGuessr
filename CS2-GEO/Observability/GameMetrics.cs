@@ -9,9 +9,9 @@ namespace CS2_GEO.Observability;
 /// The app's own metrics (besides the HTTP ones OpenTelemetry's ASP.NET Core instrumentation already
 /// emits): how many lobbies and matches are live right now, worked out fresh on every metrics scrape.
 /// <para>
-/// "Live" means someone is connected to it. The database alone can't answer that: a lobby only becomes
-/// <see cref="LobbyStatus.Finished"/> when its match finishes, so a lobby everyone closed the tab on, or a
-/// match abandoned halfway, would stay "active" forever and the gauges would only ever go up. So the
+/// "Live" means someone is connected to it. The database alone can't answer that: a lobby or
+/// match that everyone just left stays unfinished until its grace period is over (see
+/// <see cref="LobbyOptions"/>), and would still be counted as "active" until then. So the
 /// lobbies come from <see cref="ILobbyPresence"/> (who is connected to which lobby), and the database
 /// says which of those are still unfinished. Nothing is counted up and down by hand, so a restart or a
 /// player resuming into an existing match can't make the numbers drift: after a restart every client

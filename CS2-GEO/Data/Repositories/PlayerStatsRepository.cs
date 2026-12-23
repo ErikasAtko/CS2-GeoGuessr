@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CS2_GEO.Data.Repositories;
 
-// Reads only, so nothing is tracked. An abandoned match stays InProgress forever and is never counted.
+// Reads only, so nothing is tracked. Only finished matches count; one that everyone left is deleted.
 public class PlayerStatsRepository(GameDbContext db) : IPlayerStatsRepository
 {
     public Task<List<PlayerMatchResult>> GetFinishedMatchResultsAsync(int playerId, CancellationToken cancellationToken) =>

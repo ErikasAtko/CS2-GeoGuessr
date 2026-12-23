@@ -29,7 +29,10 @@ public class MatchRoundService(
 
         using var _ = await gate.AcquireAsync(lobbyId.Value, cancellationToken);
 
-        var match = (await matches.GetByIdAsync(matchId, cancellationToken))!;
+        // Deleted if everyone left while this waited for the lock (see ILobbyService.CloseIfAbandonedAsync).
+        var match = await matches.GetByIdAsync(matchId, cancellationToken);
+        if (match is null)
+            return new SubmitGuessResult(null, SubmitGuessError.MatchNotFound);
         if (match.Status != MatchStatus.InProgress)
             return new SubmitGuessResult(null, SubmitGuessError.MatchFinished);
 
@@ -102,14 +105,20 @@ public class MatchRoundService(
 
         using var _ = await gate.AcquireAsync(lobbyId.Value, CancellationToken.None);
 
-        var match = (await matches.GetByIdAsync(matchId, CancellationToken.None))!;
-        var currentRound = match.Status == MatchStatus.InProgress ? match.CurrentRound() : null;
+        var match = await matches.GetByIdAsync(matchId, CancellationToken.None);
+        var currentRound = match?.Status == MatchStatus.InProgress ? match.CurrentRound() : null;
 
-        // Everyone guessed in time.
-        if (currentRound is null || currentRound.RoundNumber != roundNumber)
+        // Everyone guessed in time, or everyone left and the match was deleted.
+        if (match is null || currentRound is null || currentRound.RoundNumber != roundNumber)
             return null;
-        if (!clock.IsOver(currentRound, time.GetUtcNow().UtcDateTime))
+
+        var now = time.GetUtcNow().UtcDateTime;
+        if (!clock.IsOver(currentRound, now))
             return currentRound.Deadline;
+
+        // Nobody is here to see it end. Look again shortly: either someone comes back, or the lobby closes.
+        if (presence.OnlinePlayers(match.LobbyId).Count == 0)
+            return now;
 
         await CloseOutOfTimeAsync(match, currentRound);
         return null;
@@ -128,7 +137,8 @@ public class MatchRoundService(
     /// <summary>
     /// Closes the round once nobody still connected is left to guess. Players who disconnected don't
     /// hold it open (they just score nothing for it), but a round with no guesses at all stays open,
-    /// so a lobby where everyone dropped doesn't skip through its remaining rounds.
+    /// so a lobby where everyone dropped doesn't skip through its remaining rounds. Once nobody is connected at all,
+    /// it waits for everyone again: finishing it could save a match nobody played to the end.
     /// </summary>
     private async Task CompleteRoundIfDoneAsync(Match match, MatchRound round)
     {
@@ -141,7 +151,8 @@ public class MatchRoundService(
 
         var guessed = guesses.Select(g => g.PlayerId).ToHashSet();
         var online = presence.OnlinePlayers(match.LobbyId);
-        var stillWaitingOnSomeone = match.Participants.Any(p => !guessed.Contains(p.PlayerId) && online.Contains(p.PlayerId));
+        var stillWaitingOnSomeone = match.Participants.Any(p =>
+            !guessed.Contains(p.PlayerId) && (online.Count == 0 || online.Contains(p.PlayerId)));
         if (stillWaitingOnSomeone)
             return;
 

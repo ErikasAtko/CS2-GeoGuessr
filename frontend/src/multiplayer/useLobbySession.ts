@@ -17,6 +17,7 @@ const DEFAULT_ROUND_COUNT = 5
 const DISCONNECTED_MESSAGE = 'You were disconnected, so you are no longer in the lobby.'
 // The server only says that the player is out, not why: two tabs logged in to one account are one player.
 const REMOVED_MESSAGE = 'You are no longer in the lobby. You may have left it in another tab.'
+const MATCH_GONE_MESSAGE = 'Everyone left the match, so it ended without results.'
 const STILL_IN_MATCH_MESSAGE = "You are still in a match, so you can't join another lobby until it ends."
 
 /** Getting into a lobby, finding out the player is no longer in it, and leaving multiplayer. */
@@ -91,6 +92,8 @@ export function useLobbySession(
   const lobbyUpdated = (dto: LobbyDto) =>
     dto.members.some((m) => m.playerId === identity?.playerId) ? setLobby(dto) : leaveWith(REMOVED_MESSAGE)
 
+  const matchGone = () => leaveWith(MATCH_GONE_MESSAGE)
+
   // Broadcasts sent while the connection was gone never reach this tab, so after a reconnect it asks what it
   // missed: a player away for more than a few seconds has left the lobby, the same as closing the tab; the
   // match may have started, and then everyone else is waiting for this player's guess; or the members or the
@@ -115,5 +118,5 @@ export function useLobbySession(
       .catch(() => {})
   }
 
-  return { lobby, exit, lobbyUpdated, checkAfterReconnect, checkForRematch }
+  return { lobby, exit, lobbyUpdated, matchGone, checkAfterReconnect, checkForRematch }
 }

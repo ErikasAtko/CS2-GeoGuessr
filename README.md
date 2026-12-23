@@ -106,13 +106,13 @@ It asks for the new password twice, hidden (or reads one line from standard inpu
 
 ## Leaving a lobby
 
-Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), counted for each player from their own last disconnect, so a page reload doesn't leave, even while someone else is leaving. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. Two tabs logged in to one account are one player: leaving in one leaves in both. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, leaving isn't possible.
+Before its match starts, a player leaves a lobby by going back to the home screen (`POST /api/lobbies/{joinCode}/leave`) or by closing the tab. A closed tab counts after 5 seconds without a connection (`Lobbies:ReconnectGrace`), counted for each player from their own last disconnect, so a page reload doesn't leave, even while someone else is leaving. When the host leaves, the player who joined next becomes host, and a lobby nobody is left in closes. Two tabs logged in to one account are one player: leaving in one leaves in both. After a restart, players already in a lobby get 45 seconds to reconnect (`Lobbies:RestartGrace`). Once the match has started, one player leaving doesn't end it for the others. When everyone has been gone for 30 seconds (`Lobbies:AbandonedMatchGrace`), the lobby closes and the unfinished match is deleted, so it counts in nobody's statistics.
 
 ## Player statistics
 
 `GET /api/players/{playerId}/stats` returns a player's record: matches played and won, win rate, total, average and best match score, rounds played, average and best round score, perfect rounds, average distance, every map ranked by average round score (best first), and the 10 latest matches with placements. `GET /api/players/me/stats` returns the caller's own and needs a token.
 
-- Only **finished multiplayer matches** count. Singleplayer games aren't stored, and an abandoned match never finishes.
+- Only **finished multiplayer matches** count. Singleplayer games aren't stored, and a match that everyone left is deleted.
 - Stats are public (no email in them), since the game is competitive. Guests have stats too, but anyone who types the same nickname shares them; `isRegistered` tells them apart.
 - A shared first place counts as a win. A match played alone counts as played but is left out of the win rate.
 - Sums are computed in PostgreSQL (`PlayerStatsRepository`); averages and rankings in `PlayerStatsCalculator`.

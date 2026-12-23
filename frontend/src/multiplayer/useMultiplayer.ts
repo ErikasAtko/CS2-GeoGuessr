@@ -22,7 +22,7 @@ export function useMultiplayer(account: AuthSessionDto | null = null, intent: Mu
   const game = useMatch(identity, setError)
   const session = useLobbySession(identity, intent, enterMatch)
   const actions = useLobbyActions(identity, session.lobby, lobbyChanged, setError)
-  const catchUpWithMatch = useMatchCatchUp(identity, session.lobby, game, lobbyReopened, setError)
+  const catchUpWithMatch = useMatchCatchUp(identity, session.lobby, game, lobbyReopened, session.matchGone, setError)
   const connection = useLobbyConnection(session.lobby?.id ?? null, identity?.token ?? null, {
     onLobbyUpdated: lobbyChanged,
     onMatchStarted: enterMatch,

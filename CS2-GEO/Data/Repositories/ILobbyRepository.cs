@@ -14,6 +14,9 @@ public interface ILobbyRepository
     /// <summary>Ids of the lobbies created before that time whose match hasn't started.</summary>
     Task<List<int>> GetWaitingIdsAsync(DateTime createdBefore, CancellationToken cancellationToken);
 
+    /// <summary>Ids of the lobbies created before that time whose match is running.</summary>
+    Task<List<int>> GetInProgressIdsAsync(DateTime createdBefore, CancellationToken cancellationToken);
+
     /// <summary>
     /// Just the id for a join code, without loading or tracking the lobby. Callers use it to take the
     /// lobby's lock before reading its state: once EF tracks an entity, querying it again inside the
@@ -42,4 +45,10 @@ public interface ILobbyRepository
     /// changed on the lobby (a new host, its status).
     /// </summary>
     Task RemoveMembersAsync(Lobby lobby, IReadOnlyCollection<LobbyMembership> memberships, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finishes a lobby loaded by this repository, takes everyone out of it and deletes its running match with its
+    /// rounds, guesses and scores, all in one save. Matches it finished earlier stay.
+    /// </summary>
+    Task CloseWithoutResultsAsync(Lobby lobby, CancellationToken cancellationToken);
 }

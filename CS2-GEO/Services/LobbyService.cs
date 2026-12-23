@@ -152,6 +152,23 @@ public class LobbyService(
             await RemoveMembersAsync(lobby, gone);
     }
 
+    public async Task<bool> CloseIfAbandonedAsync(int lobbyId, CancellationToken cancellationToken)
+    {
+        // Same lock as guessing and closing a round, so the match can't finish while it is being deleted.
+        using var _ = await gate.AcquireAsync(lobbyId, cancellationToken);
+
+        var lobby = await lobbies.GetByIdAsync(lobbyId, cancellationToken);
+        if (lobby is null || lobby.Status != LobbyStatus.InProgress || presence.OnlinePlayers(lobbyId).Count > 0)
+            return false;
+
+        await lobbies.CloseWithoutResultsAsync(lobby, CancellationToken.None);
+
+        // For a player who came back at this very moment: their page would keep showing a match that is gone.
+        await notifier.LobbyUpdatedAsync(lobby.ToLobbyDto());
+        gate.Forget(lobbyId);
+        return true;
+    }
+
     // Call while holding the lobby's lock. The player who joined first of those staying becomes host if the
     // host is leaving, and the lobby closes when nobody stays: nobody could start it, and its code stops
     // letting anyone in.
