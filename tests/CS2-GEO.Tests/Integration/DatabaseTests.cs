@@ -24,18 +24,20 @@ public class DatabaseTests(Cs2GeoApiFactory factory)
         Assert.False(db.Database.HasPendingModelChanges());
     }
 
-    // The app seeds on every start. A restart must keep the data as it is, not add the maps again.
+    // The app seeds on every start. A restart with the same file must keep the data as it is, not add the maps
+    // again. Adding to and updating a database that has players is in SeederTests, on a database of its own.
     [Fact]
-    public async Task Seed_DatabaseAlreadyHasMaps_AddsNothing()
+    public async Task Seed_SameFileAgain_ChangesNothing()
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
         var mapsBefore = await db.Maps.CountAsync(Cancellation);
         var locationsBefore = await db.Locations.CountAsync(Cancellation);
 
-        await DatabaseSeeder.SeedAsync(db, SeedPath, Cancellation);
+        var result = await DatabaseSeeder.SeedAsync(db, SeedPath, Cancellation);
 
         Assert.True(mapsBefore > 0, "The test database should have been seeded at startup");
+        Assert.Equal(new SeedResult(0, 0, 0, 0), result);
         Assert.Equal(mapsBefore, await db.Maps.CountAsync(Cancellation));
         Assert.Equal(locationsBefore, await db.Locations.CountAsync(Cancellation));
     }

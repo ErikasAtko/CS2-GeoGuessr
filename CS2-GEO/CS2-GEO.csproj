@@ -27,6 +27,8 @@
 
     <ItemGroup>
         <Content Update="Data\Seed\seed.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <!-- A developer's own database password: copied next to the build for the tests (see TestDatabase), never published. -->
+        <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
     </ItemGroup>
 
 </Project>

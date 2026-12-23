@@ -1,0 +1,16 @@
+# Prometheus on the server (deploy/compose.yaml). prometheus.yml next to this file is for a developer's computer; both
+# use the same alert rules.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  # The dashboard and the alerts look for this job name.
+  - job_name: cs2geo-api
+    metrics_path: /metrics
+    static_configs:
+      # The app's container, reached inside Docker: nginx hides /metrics from the internet.
+      - targets: ["app:8080"]
